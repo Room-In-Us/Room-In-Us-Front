@@ -15,6 +15,7 @@ import type { ThemeResponse } from '../../../shared/types/theme';
 import type { ThemeIdPathParam } from '../../themeDetail/api/types';
 import type { ReservationRequestDateTimeInput } from '../../mypage/api/types';
 import type { ScheduleThemeSelection, ScheduleSubmitState } from '../model/types';
+import useDebouncedCallback from '../../../shared/hooks/useDebouncedCallback';
 
 type ScheduleItemSectionProps = {
   themeId?: ThemeIdPathParam;
@@ -42,7 +43,7 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
 
   const handleSearch = useCallback(async () => {
     const context = searchContext.current;
-    if (!context || context.keyword !== searchValue) return;
+    if (!context || context.keyword !== searchValue || searchValue.trim() === '') return;
     const generation = ++searchGeneration.current;
     const isCurrent = () => searchContext.current === context && searchGeneration.current === generation;
 
@@ -56,6 +57,12 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
       setThemes([]);
     }
   }, [searchValue]);
+
+  const { debouncedCallback: debounceSearch, cancel: cancelSearch } = useDebouncedCallback(handleSearch);
+  const searchImmediately = () => {
+    cancelSearch();
+    return handleSearch();
+  };
 
   // 테마 상세 정보 조회
   const fetchThemeById = useCallback(async (id: ThemeIdPathParam) => {
@@ -100,11 +107,12 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
 
   useEffect(() => {
     if (searchValue.trim() !== '') {
-      handleSearch();
+      debounceSearch();
     } else {
       setThemes([]);
     }
-  }, [searchValue, handleSearch]);
+    return cancelSearch;
+  }, [searchValue, debounceSearch, cancelSearch]);
 
   const handleItemClick = useCallback((theme: ThemeResponse) => {
     const unifiedData = {
@@ -176,14 +184,21 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
       <SearchSection>
         <InputBoxWrapper>
           <SearchTextWrapper>
-            <SearchIcon onClick={handleSearch} />
+            <SearchIcon onClick={searchImmediately} />
             <SearchInput
               type="text"
               placeholder="내가 예약한 테마는?"
               value={searchValue}
               onChange={(e) => {
+                cancelSearch();
                 searchGeneration.current += 1;
                 setSearchValue(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                  e.preventDefault();
+                  searchImmediately();
+                }
               }}
             />
           </SearchTextWrapper>
