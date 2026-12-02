@@ -11,13 +11,21 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 
 // Actual UI, atom defaults, converters and API functions run with a deferred,
 // local HTTP transport. Child UI and library widgets are inspected via props.
-function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, dev = true, hasResizeObserver = true, nativeShare = false, canShare = true, shareError, images = [], deferNativeShare = false, fontsReady = Promise.resolve() } = {}) {
+function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, dev = true, hasResizeObserver = true, nativeShare = false, canShare = true, shareError, images = [], imageResponse, snapshotImageState = {}, deferNativeShare = false, fontsReady = Promise.resolve() } = {}) {
   const atoms = sharedAtoms || { ...values }, slots = [], effects = [], layoutEffects = [], writes = [], stateWrites = [], requests = [], navigation = [], alerts = [], errors = [];
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
   const listeners = new Map(), copied = [], timers = [], mutations = [];
   const imageExports = [], objectUrls = [], revokedUrls = [], downloads = [], shares = [], observers = [], frames = [], nativeShareRequests = [];
-  const preview = { width: isMobile ? 343 : 600, getBoundingClientRect() { return { width: this.width }; }, querySelectorAll() { return images; } };
+  const snapshots = [], containers = [], imageRequests = [];
+  const preview = {
+    width: isMobile ? 343 : 600, getBoundingClientRect() { return { width: this.width }; }, querySelectorAll() { return images; },
+    cloneNode() {
+      const snapshotImages = images.map(image => ({ ...image, complete: true, naturalWidth: 100, ...snapshotImageState, removeAttribute() {}, addEventListener() {}, removeEventListener() {} }));
+      const snapshot = { style: {}, querySelectorAll() { return snapshotImages; } };
+      snapshots.push(snapshot); return snapshot;
+    },
+  };
   const browserEvents = {
     addEventListener(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); },
     removeEventListener(name, fn) { listeners.get(name)?.delete(fn); },
@@ -86,7 +94,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id.endsWith('/api/themeLikeAPI') && !deferLikes) return { postThemeLikeAPI: id => { mutations.push(['post', id]); return Promise.resolve(); }, deleteThemeLikeAPI: id => { mutations.push(['delete', id]); return Promise.resolve(); } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.includes('app/API')) return { api };
-      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.includes('/api/') || id.includes('/utils/')) {
+      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.includes('/api/') || id.includes('/utils/') || id.includes('/lib/')) {
         let target = path.resolve(path.dirname(filename), id);
         if (!path.extname(target)) target += '.ts';
         return load(target);
@@ -103,13 +111,24 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       module, exports: module.exports, require: requireModule, Date,
       window: { ...browserEvents, innerWidth: isMobile ? 375 : 1280, location: { href: 'https://localhost:5173/review/share', origin: 'https://localhost:5173' }, open: (...args) => navigation.push(args),
         setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; }, clearTimeout(id) { if (timers[id - 1]) timers[id - 1].cleared = true; } },
-      URL: BrowserURL, Blob, File: require('node:buffer').File,
+      URL: BrowserURL, Blob, File: require('node:buffer').File, AbortController,
+      fetch: async (url, options) => {
+        imageRequests.push({ url, options });
+        return imageResponse ? imageResponse(url, options) : new Response(new Blob(['image'], { type: 'image/png' }));
+      },
+      FileReader: class {
+        readAsDataURL(blob) { blob.arrayBuffer().then(buffer => { this.result = `data:${blob.type};base64,${Buffer.from(buffer).toString('base64')}`; this.onload?.(); }); }
+      },
       ResizeObserver: hasResizeObserver ? PreviewObserver : undefined,
       requestAnimationFrame(fn) { frames.push(fn); queueMicrotask(() => fn(16)); return frames.length; },
       navigator: { ...(nativeShare ? { canShare: () => canShare, share: async value => { shares.push(value); if (deferNativeShare) return new Promise((resolve, reject) => nativeShareRequests.push({ resolve, reject })); if (shareError) throw shareError; } } : {}), clipboard: { writeText: async value => { if (copyFails) throw Error('clipboard denied'); copied.push(value); } } },
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
       document: { ...browserEvents, fonts: { ready: fontsReady },
-        createElement() { return { click() { downloads.push({ href: this.href, download: this.download }); } }; },
+        createElement(tag) {
+          if (tag === 'a') return { click() { downloads.push({ href: this.href, download: this.download }); } };
+          const container = { style: {}, setAttribute() {}, appendChild(child) { this.child = child; }, remove() { this.removed = true; } };
+          containers.push(container); return container;
+        },
         body: { appendChild() {}, removeChild() {} },
       },
       alert: message => alerts.push(message), console: { log() {}, error: (...args) => errors.push(args) },
@@ -125,7 +144,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   };
   const text = node => Array.isArray(node) ? node.map(text).join('') : node == null || typeof node === 'boolean' ? '' : typeof node === 'object' ? text(node.props?.children) : String(node);
   return {
-    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, copied, timers, mutations, preview, observers, frames, imageExports, objectUrls, revokedUrls, downloads, shares, nativeShareRequests, render, nodes, text: () => text(tree), textOf: text,
+    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, copied, timers, mutations, preview, snapshots, containers, imageRequests, observers, frames, imageExports, objectUrls, revokedUrls, downloads, shares, nativeShareRequests, render, nodes, text: () => text(tree), textOf: text,
     children: name => nodes(node => String(node.type).endsWith('/' + name) || node.type === name),
     update(next) { Object.assign(props, next); return render(); },
     setRouteState(next) { routeState = next; return render(); },
@@ -288,11 +307,13 @@ test('4-29 list/completed navigation data preserve zero, null, empty values, par
   }
 });
 
-test('4-29 image priority, supported development proxies and production proxy URLs remain unchanged', async () => {
+test('share image priority and a single proxy preserve original hosts and signed queries in development and production', async () => {
   const url = 'https://firebasestorage.googleapis.com/v0/b/theme.png?alt=media&token=x';
   for (const [data, dev, expected] of [
-    [{ ...shareData(), thumbnailUrl: url }, true, '/storage-proxy/v0/b/theme.png?alt=media&token=x'],
+    [{ ...shareData(), thumbnailUrl: url }, true, `/api/image-proxy?url=${encodeURIComponent(url)}`],
     [{ ...shareData(), thumbnailUrl: url }, false, `/api/image-proxy?url=${encodeURIComponent(url)}`],
+    [{ ...shareData(), thumbnailUrl: 'https://storage.googleapis.com/bucket/theme.png?signature=a%2Bb' }, true, `/api/image-proxy?url=${encodeURIComponent('https://storage.googleapis.com/bucket/theme.png?signature=a%2Bb')}`],
+    [{ ...shareData(), thumbnailUrl: '//i.postimg.cc/theme.png' }, true, `/api/image-proxy?url=${encodeURIComponent('https://i.postimg.cc/theme.png')}`],
     [{ ...shareData(), thumbnailUrl: 'blob:photo' }, true, 'blob:photo'],
     [{ ...shareData(), thumbnailUrl: 'data:image/png;base64,x' }, true, 'data:image/png;base64,x'],
     [{ ...ownReview(), img: '/image.png', themeImg: '/legacy.png' }, true, '/image.png'],
@@ -304,13 +325,20 @@ test('4-29 image priority, supported development proxies and production proxy UR
   }
 });
 
-test('4-29 proxy failure retains direct-image preview, export restriction, upload alternative and final fallback', async () => {
+test('proxy failure retains direct-image preview and retries the original image for PNG export', async () => {
   const url = 'https://storage.googleapis.com/theme.png';
-  const m = mount(sharePage, { routeState: { reviewData: { ...shareData(), thumbnailUrl: url } } }); m.render(); await m.settle();
+  const image = { src: url };
+  const m = mount(sharePage, {
+    routeState: { reviewData: { ...shareData(), thumbnailUrl: url } }, images: [image, image],
+    imageResponse: async candidate => candidate.startsWith('/api/') ? new Response('denied', { status: 403 }) : new Response('png', { headers: { 'Content-Type': 'image/png' } }),
+  }); m.render(); await m.settle();
   previewImage(m).props.onError(); await m.settle(); assert.equal(previewImage(m).props.src, url);
-  m.click('공유하기'); assert.match(m.text(), /다운로드\/공유에는 사진 업로드/);
-  await m.click('이미지 다운로드현재 템플릿을 PNG 이미지로 저장해요.'); await m.settle();
-  assert.equal(m.imageExports.length, 0); assert.match(m.text(), /사진 업로드 이미지를 사용/);
+  m.click('공유하기');
+  const pending = m.click('이미지 다운로드현재 템플릿을 PNG 이미지로 저장해요.'); await m.settle();
+  assert.deepEqual(m.imageRequests.map(request => request.url), [`/api/image-proxy?url=${encodeURIComponent(url)}`, url]);
+  assert.ok(m.snapshots[0].querySelectorAll('img').every(image => image.src.startsWith('data:image/png;base64,')));
+  assert.equal(image.src, url);
+  m.imageExports[0].resolve(new Blob(['png'])); await pending; await m.settle(); assert.equal(m.downloads.length, 1);
   previewImage(m).props.onError(); await m.settle(); assert.match(previewImage(m).props.src, /thumbnailImg.png$/);
   m.setRouteState({ reviewData: { ...shareData(), thumbnailUrl: '/other.png' } }); await m.settle(); assert.equal(previewImage(m).props.src, '/other.png');
 });
@@ -335,12 +363,14 @@ test('4-29 PNG download preserves 1080px export options, filename, pending/close
   const backdrop = () => m.nodes(node => node.props.onClick && node.props.children?.props?.onClick)[0];
   let stopped = false; backdrop().props.children.props.onClick({ stopPropagation() { stopped = true; } }); assert.equal(stopped, true);
   const pending = m.click(downloadButton); await m.settle();
-  assert.equal(m.imageExports[0].node, m.preview); assert.deepEqual(plain(m.imageExports[0].options), { cacheBust: true, includeQueryParams: true, canvasWidth: 1080, canvasHeight: 1080, pixelRatio: 1 });
+  assert.equal(m.imageExports[0].node, m.snapshots[0]); assert.deepEqual(plain(m.imageExports[0].options), { cacheBust: false, includeQueryParams: true, canvasWidth: 1080, canvasHeight: 1080, pixelRatio: 1 });
   assert.equal(m.nodes(node => node.props.onClick && m.textOf(node) === downloadButton)[0].props.disabled, true);
   backdrop().props.onClick(); m.render(); assert.equal(m.nodes(node => node.props.$tone !== undefined).length, 1);
   m.imageExports[0].resolve(new Blob(['png'], { type: 'image/png' })); await pending; await m.settle();
-  assert.equal(m.downloads[0].download, '테마-이름-center-badge.png'); assert.ok(m.revokedUrls.includes(m.downloads[0].href)); assert.match(m.text(), /이미지를 다운로드했어요/);
-  assert.equal(m.frames.length, 4); backdrop().props.onClick(); m.render(); assert.equal(m.nodes(node => node.props.$tone !== undefined).length, 0);
+  assert.equal(m.downloads[0].download, '테마-이름-center-badge.png'); assert.equal(m.revokedUrls.includes(m.downloads[0].href), false); assert.match(m.text(), /이미지를 다운로드했어요/);
+  m.timers.find(timer => timer.ms === 60_000).fn(); assert.ok(m.revokedUrls.includes(m.downloads[0].href));
+  assert.equal(m.containers[0].removed, true);
+  assert.equal(m.frames.length, 2); backdrop().props.onClick(); m.render(); assert.equal(m.nodes(node => node.props.$tone !== undefined).length, 0);
 });
 
 test('4-29 native share, unsupported device download and AbortError retain existing guidance', async () => {
@@ -359,7 +389,7 @@ test('4-29 export failures keep error status and allow retry without changing so
     const data = shareData(), m = mount(sharePage, { routeState: { reviewData: data }, nativeShare: result === 'native-error', shareError: result === 'native-error' ? Error('share failed') : undefined }); m.render(); await m.settle(); m.click('공유하기');
     const pending = m.click(result === 'native-error' ? nativeShareButton : downloadButton); await m.settle();
     if (result === 'error') m.imageExports[0].reject(Error('render failed'));
-    else if (result === 'plain-error') m.imageExports[0].reject({ message: 'THEME_IMAGE_PROXY_REQUIRED' });
+    else if (result === 'plain-error') m.imageExports[0].reject({ message: 'REVIEW_IMAGE_UNAVAILABLE' });
     else if (result === 'primitive-error') m.imageExports[0].reject('render failed');
     else m.imageExports[0].resolve(result === 'null-blob' ? null : new Blob(['png']));
     await pending; await m.settle(); assert.equal(m.nodes(node => node.props.$tone !== undefined)[0].props.$tone, 'error');
@@ -368,13 +398,67 @@ test('4-29 export failures keep error status and allow retry without changing so
   }
 });
 
-test('4-29 export waits for image load/decode and disables cache busting for object URLs', async () => {
-  const handlers = new Map(); let decoded = 0;
-  const image = { currentSrc: 'blob:uploaded', complete: false, decode: async () => { decoded++; }, addEventListener(name, fn) { handlers.set(name, fn); }, removeEventListener(name) { handlers.delete(name); } };
+test('export embeds pending uploaded images before rasterization and keeps object URLs unchanged', async () => {
+  const image = { currentSrc: 'blob:uploaded', complete: false };
   const m = mount(sharePage, { images: [image] }); m.render(); await m.settle(); m.click('공유하기');
-  const pending = m.click(downloadButton); await m.settle(); assert.equal(m.imageExports.length, 0); assert.equal(m.timers[0].ms, 3000);
-  image.complete = true; handlers.get('load')(); await m.settle(); assert.equal(handlers.size, 0); assert.equal(m.imageExports[0].options.cacheBust, false); assert.equal(decoded, 2);
-  m.imageExports[0].resolve(new Blob(['png'])); await pending; assert.equal(m.timers[0].cleared, true);
+  const pending = m.click(downloadButton); await m.settle();
+  assert.equal(m.imageRequests[0].url, 'blob:uploaded'); assert.equal(m.imageExports[0].options.cacheBust, false);
+  assert.match(m.snapshots[0].querySelectorAll('img')[0].src, /^data:image\/png;base64,/); assert.equal(image.currentSrc, 'blob:uploaded');
+  m.imageExports[0].resolve(new Blob(['png'])); await pending; assert.equal(m.timers[0].cleared, true); assert.equal(m.containers[0].removed, true);
+});
+
+test('unreadable images never produce a blank PNG and a subsequent retry can recover', async () => {
+  let unavailable = true;
+  const m = await openShare({
+    images: [{ src: 'https://i.postimg.cc/theme.png' }],
+    imageResponse: async () => unavailable
+      ? new Response('<html>image unavailable</html>', { headers: { 'Content-Type': 'text/html' } })
+      : new Response('png', { headers: { 'Content-Type': 'image/png' } }),
+  });
+  await m.click(downloadButton); await m.settle();
+  assert.equal(m.imageRequests.length, 2); assert.equal(m.imageExports.length, 0); assert.equal(m.downloads.length, 0);
+  assert.match(m.text(), /사진을 불러오지 못했어요/); assert.equal(exportDisabled(m), false);
+  unavailable = false;
+  const retry = m.click(downloadButton); await m.settle();
+  m.imageExports[0].resolve(new Blob(['png'])); await retry; await m.settle();
+  assert.equal(m.downloads.length, 1); assert.equal(m.containers[0].removed, true);
+});
+
+test('an image that fails to decode cannot be exported and its temporary snapshot is removed', async () => {
+  for (const snapshotImageState of [{ naturalWidth: 0 }, { decode: async () => { throw Error('invalid image'); } }]) {
+    const m = await openShare({ images: [{ src: '/broken.png' }], snapshotImageState });
+    await m.click(downloadButton); await m.settle();
+    assert.equal(m.imageExports.length, 0); assert.equal(m.containers[0].removed, true);
+    assert.match(m.text(), /사진을 불러오지 못했어요/); assert.equal(exportDisabled(m), false);
+  }
+});
+
+test('a stalled proxy request is aborted and the original image is attempted without changing its query', async () => {
+  const url = 'https://i.postimg.cc/theme.png?signature=a%2Bb';
+  const m = await openShare({
+    images: [{ src: url }],
+    imageResponse: (candidate, { signal }) => candidate.startsWith('/api/')
+      ? new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(Error('timeout'))))
+      : Promise.resolve(new Response('png', { headers: { 'Content-Type': 'image/png' } })),
+  });
+  const pending = m.click(downloadButton); await m.settle(); assert.equal(m.imageExports.length, 0);
+  m.timers.find(timer => timer.ms === 15_000).fn(); await m.settle();
+  assert.equal(m.imageRequests[0].options.signal.aborted, true); assert.equal(m.imageRequests[1].url, url);
+  assert.equal(m.imageRequests[1].options.credentials, 'omit'); assert.equal(m.imageRequests[1].options.mode, 'cors');
+  m.imageExports[0].resolve(new Blob(['png'])); await pending; await m.settle(); assert.equal(m.downloads.length, 1);
+});
+
+test('changing the selected template during image fetching discards obsolete work before rasterization', async () => {
+  const fetches = [];
+  const m = await openShare({ images: [{ src: '/theme.png' }], imageResponse: () => new Promise(resolve => fetches.push(resolve)) });
+  const old = m.click(downloadButton); await m.settle();
+  chooseTemplate(m, 2); await m.settle();
+  const current = m.click(downloadButton); await m.settle(); assert.equal(fetches.length, 2);
+  fetches[0](new Response('old', { headers: { 'Content-Type': 'image/png' } })); await old; await m.settle();
+  assert.equal(m.imageExports.length, 0); assert.equal(exportDisabled(m), true);
+  fetches[1](new Response('current', { headers: { 'Content-Type': 'image/png' } })); await m.settle();
+  m.imageExports[0].resolve(new Blob(['png'])); await current; await m.settle();
+  assert.equal(m.downloads.length, 1); assert.equal(m.downloads[0].download, '테마-poster.png');
 });
 
 const listedIds = m => m.children('ReviewCard').map(node => node.props.data.reviewId);

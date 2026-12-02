@@ -3,7 +3,7 @@ import { createReadStream } from 'node:fs';
 import { access, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fetchAllowedImage, ImageProxyError } from './imageProxy.mjs';
+import { handleImageProxyRequest } from './imageProxyHandler.mjs';
 
 const serverRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const distDir = resolve(serverRoot, 'dist');
@@ -84,48 +84,11 @@ async function serveFile(request, response, filePath) {
   createReadStream(filePath).pipe(response);
 }
 
-async function handleImageProxy(request, response) {
-  if (!['GET', 'HEAD'].includes(request.method)) {
-    sendMethodNotAllowed(response, 'GET, HEAD');
-    return;
-  }
-
-  const requestUrl = new URL(request.url, `http://${request.headers.host}`);
-
-  try {
-    const proxiedImage = await fetchAllowedImage(requestUrl.searchParams.get('url'));
-
-    response.statusCode = 200;
-    setResponseHeaders(response, {
-      'Cache-Control': proxiedImage.cacheControl,
-      'Content-Length': proxiedImage.buffer.byteLength,
-      'Content-Type': proxiedImage.contentType,
-      ETag: proxiedImage.etag,
-      'Last-Modified': proxiedImage.lastModified,
-    });
-
-    if (request.method === 'HEAD') {
-      response.end();
-      return;
-    }
-
-    response.end(proxiedImage.buffer);
-  } catch (error) {
-    if (error instanceof ImageProxyError) {
-      sendJson(response, error.statusCode, { message: error.message });
-      return;
-    }
-
-    console.error('[image-proxy] upstream fetch failed:', error);
-    sendJson(response, 502, { message: 'Upstream image request failed.' });
-  }
-}
-
 async function handleRequest(request, response) {
   const requestUrl = new URL(request.url, `http://${request.headers.host}`);
 
   if (requestUrl.pathname === '/api/image-proxy') {
-    await handleImageProxy(request, response);
+    await handleImageProxyRequest(request, response);
     return;
   }
 
