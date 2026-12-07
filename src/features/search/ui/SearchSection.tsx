@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react
 import { getThemesAPI } from '../../../features/search/api/getSearchAPI';
 import CustomPagination from '../../../shared/components/CustomPagination';
 import useDevice from '../../../shared/hooks/useDevice';
+import useDebouncedCallback from '../../../shared/hooks/useDebouncedCallback';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import NoDataImg from '../../../shared/assets/images/common/noData/noDataImageLarge.png';
 import type { Location } from 'react-router-dom';
@@ -23,6 +24,7 @@ export default function SearchSection() {
   const navigationType = useNavigationType();
   const submittedKeyword = useRef<string | null>(navigationType === 'PUSH' ? keywordFromState : null);
   const [keyword, setKeyword] = useState(keywordFromState);
+  const isTypingSearch = useRef(false);
   const requestGeneration = useRef(0);
   const requestContext = useRef<{ keyword: string } | null>(null);
 
@@ -79,9 +81,17 @@ export default function SearchSection() {
     }
   }, [keyword]); 
 
+  const { debouncedCallback: debounceSearch, cancel: cancelSearch } = useDebouncedCallback(handleSearch);
+
   useEffect(() => {
-    handleSearch();
-  }, [handleSearch]);
+    // 최초 진입과 명시적 검색은 즉시 실행하고, 입력 변경만 지연한다.
+    if (!isTypingSearch.current || submittedKeyword.current === keyword) {
+      handleSearch();
+    } else {
+      debounceSearch();
+    }
+    return cancelSearch;
+  }, [keyword, handleSearch, debounceSearch, cancelSearch]);
 
   return (
     <Wrap>
@@ -90,11 +100,15 @@ export default function SearchSection() {
         type='text' 
         keyword={keyword} 
         setKeyword={(value) => {
+          cancelSearch();
+          requestGeneration.current += 1;
+          isTypingSearch.current = true;
           submittedKeyword.current = null;
           setKeyword(value);
         }}
         onSearch={(value = keyword) => {
           if (requestContext.current?.keyword !== keyword) return;
+          cancelSearch();
           submittedKeyword.current = value;
           if (value === keyword) return handleSearch();
           setKeyword(value);

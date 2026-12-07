@@ -5,6 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 const ts = require('typescript');
 const dayjs = require('dayjs');
+const { createTimers } = require('./helpers/fake-timers.cjs');
 
 const root = path.resolve(__dirname, '..');
 const cards = name => `src/features/mypage/ui/reservations/${name}.tsx`;
@@ -19,6 +20,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
   const listeners = new Map();
+  const clock = createTimers();
   let cursor = 0, changed = false, tree, unmounted = false;
   const setAtom = (key, value) => { atoms[key] = typeof value === 'function' ? value(atoms[key]) : value; writes.push({ key, value: atoms[key] }); changed = true; };
   const setter = key => { if (!setters.has(key)) setters.set(key, value => setAtom(key, value)); return setters.get(key); };
@@ -66,7 +68,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.includes('app/API')) return { api };
-      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.includes('/api/') || id.endsWith('/utils/dataUtils')) {
+      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.includes('/api/') || id.endsWith('/utils/dataUtils') || id.endsWith('/hooks/useDebouncedCallback')) {
         let target = path.resolve(path.dirname(filename), id);
         if (!path.extname(target)) target += '.ts';
         return load(target);
@@ -81,6 +83,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
     const code = ts.transpileModule(fs.readFileSync(source, 'utf8'), { fileName: source, compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(code, {
       module, exports: module.exports, require: requireModule, Date,
+      setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
       window: { innerWidth: isMobile ? 375 : 1280 },
       document: { addEventListener(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); }, removeEventListener(name, fn) { listeners.get(name)?.delete(fn); } },
       alert: message => alerts.push(message), console: { log() {}, error: (...args) => errors.push(args) },
@@ -96,7 +99,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   };
   const text = node => Array.isArray(node) ? node.map(text).join('') : node == null || typeof node === 'boolean' ? '' : typeof node === 'object' ? text(node.props?.children) : String(node);
   return {
-    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, render, nodes, text: () => text(tree), textOf: text,
+    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, render, nodes, advance: clock.advance, text: () => text(tree), textOf: text,
     children: name => nodes(node => String(node.type).endsWith('/' + name) || node.type === name),
     update(next) { Object.assign(props, next); return render(); },
     setAtom(key, value) { setAtom(key, value); return render(); },
@@ -191,7 +194,7 @@ function itemSection(props = {}, values = {}) {
 
 test('4-23 search retains request params, themeId keys, preview selection/clear and error-empty state', async () => {
   const { m, state } = itemSection(); assert.match(m.text(), /검색 결과가 표시됩니다/); assert.equal(m.children('ReservedCard')[0].props.data, null);
-  const search = value => { m.nodes(n => n.type === 'styled.input')[0].props.onChange({ target: { value } }); m.render(); };
+  const search = value => { m.nodes(n => n.type === 'styled.input')[0].props.onChange({ target: { value } }); m.render(); m.advance(300); };
   search('테마'); assert.deepEqual(plain(m.requests[0].config.params), { keyword: '테마', page: 1, size: 10000 });
   m.requests[0].resolve({ contents: [theme()] }); await m.settle();
   const result = m.nodes(n => n.key === '7' && n.props.onClick)[0]; result.props.onClick(); m.render(); await m.settle();
@@ -380,6 +383,7 @@ test('4-24 reservations page preserves responsive navigation, schedule reset and
 const changeSearch = (m, value) => {
   m.nodes(n => n.type === 'styled.input')[0].props.onChange({ target: { value } });
   m.render();
+  m.advance(300);
 };
 const enabledSubmit = m => m.nodes(n => n.props.$isEnabled === true && n.props.onClick)[0].props.onClick;
 const closeSchedule = m => m.nodes(n => n.props.onClick && String(n.type).includes('closeicon.svg'))[0].props.onClick();
@@ -388,6 +392,49 @@ const replaceModal = (m, reservationData = null) => m.setAtom('scheduleModalStat
 });
 const cacheWrites = m => m.writes.filter(write => write.key === 'reservationListState');
 const refreshPopup = m => m.children('PopUpModal').find(node => node.props.title === '예약 목록 갱신 실패').props;
+
+test('schedule search waits 300ms after the last keystroke on desktop and mobile', () => {
+  for (const isMobile of [false, true]) {
+    const m = mount(schedule('ScheduleItemSection'), { props: { isModal: true }, isMobile }); m.render();
+    const type = value => { m.nodes(n => n.type === 'styled.input')[0].props.onChange({ target: { value } }); m.render(); };
+    type('방'); m.advance(200); type('방탈출'); m.advance(299);
+    assert.equal(m.nodes(n => n.type === 'styled.input')[0].props.value, '방탈출');
+    assert.equal(m.requests.length, 0);
+    m.advance(1);
+    assert.deepEqual(plain(m.requests[0].config.params), { keyword: '방탈출', page: 1, size: 10000 });
+    m.advance(1000); assert.equal(m.requests.length, 1);
+  }
+});
+
+test('schedule Enter/button search runs immediately, cancels the timer and skips composing or blank input', () => {
+  for (const trigger of ['enter', 'button']) {
+    const { m } = itemSection();
+    const input = () => m.nodes(n => n.type === 'styled.input')[0].props;
+    input().onChange({ target: { value: '테마' } }); m.render();
+    let prevented = 0;
+    input().onKeyDown({ key: 'Enter', nativeEvent: { isComposing: true }, preventDefault() { prevented++; } });
+    input().onKeyDown({ key: 'Enter', keyCode: 229, nativeEvent: { isComposing: false }, preventDefault() { prevented++; } });
+    assert.equal(m.requests.length, 0); assert.equal(prevented, 0);
+    if (trigger === 'enter') input().onKeyDown({ key: 'Enter', nativeEvent: { isComposing: false }, preventDefault() { prevented++; } });
+    else m.nodes(n => n.props.onClick && String(n.type).includes('searchIcon.svg'))[0].props.onClick();
+    assert.equal(m.requests.length, 1);
+    m.advance(1000); assert.equal(m.requests.length, 1);
+    input().onChange({ target: { value: '   ' } }); m.render();
+    input().onKeyDown({ key: 'Enter', nativeEvent: { isComposing: false }, preventDefault() {} });
+    m.advance(1000); assert.equal(m.requests.length, 1); assert.match(m.text(), /검색 결과가 표시됩니다/);
+  }
+});
+
+test('clearing schedule search or unmounting cancels a queued request', () => {
+  for (const action of ['clear', 'unmount']) {
+    const { m } = itemSection();
+    const input = () => m.nodes(n => n.type === 'styled.input')[0].props;
+    input().onChange({ target: { value: '테마' } }); m.render(); m.advance(100);
+    if (action === 'clear') { input().onChange({ target: { value: '' } }); m.render(); }
+    else m.unmount();
+    m.advance(1000); assert.equal(m.requests.length, 0);
+  }
+});
 
 test('async search A → B → A accepts only the latest request, including stale errors and same-query retries', async () => {
   for (const isMobile of [false, true]) {

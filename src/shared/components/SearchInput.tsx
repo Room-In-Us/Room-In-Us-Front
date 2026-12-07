@@ -41,7 +41,7 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
         value={keyword}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setKeyword(e.target.value)}
         onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
             e.preventDefault();
             onSearch((e.target as HTMLInputElement).value);
           }

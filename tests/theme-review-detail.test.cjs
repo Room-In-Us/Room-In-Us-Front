@@ -4,6 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { createTimers } = require('./helpers/fake-timers.cjs');
 
 const root = path.resolve(__dirname, '..');
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -15,7 +16,8 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   const atoms = sharedAtoms || { ...values }, slots = [], effects = [], layoutEffects = [], writes = [], stateWrites = [], requests = [], navigation = [], alerts = [], errors = [];
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
-  const listeners = new Map(), copied = [], timers = [], mutations = [];
+  const listeners = new Map(), copied = [], mutations = [];
+  const clock = createTimers(), { timers } = clock;
   const dataLayer = [];
   let currentLoggedIn = loggedIn;
   let cursor = 0, changed = false, tree, unmounted = false;
@@ -66,7 +68,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id.endsWith('/api/themeLikeAPI') && !deferLikes) return { postThemeLikeAPI: id => { mutations.push(['post', id]); return Promise.resolve(); }, deleteThemeLikeAPI: id => { mutations.push(['delete', id]); return Promise.resolve(); } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.includes('app/API')) return { api };
-      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.includes('/api/') || id.includes('/utils/')) {
+      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/hooks/useDebouncedCallback')) {
         let target = path.resolve(path.dirname(filename), id);
         if (!path.extname(target)) target += '.ts';
         return load(target);
@@ -83,7 +85,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       module, exports: module.exports, require: requireModule, Date,
       window: { dataLayer, innerWidth: isMobile ? 375 : 1280, location: { href: 'https://localhost:5173/theme/7', pathname: '/theme/7' }, open: (...args) => navigation.push(args) },
       navigator: { clipboard: { writeText: async value => { if (copyFails) throw Error('clipboard denied'); copied.push(value); } } },
-      setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+      setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
       document: { addEventListener(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); }, removeEventListener(name, fn) { listeners.get(name)?.delete(fn); } },
       alert: message => alerts.push(message), console: { log() {}, error: (...args) => errors.push(args) },
     }, { filename: source });
@@ -98,7 +100,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   };
   const text = node => Array.isArray(node) ? node.map(text).join('') : node == null || typeof node === 'boolean' ? '' : typeof node === 'object' ? text(node.props?.children) : String(node);
   return {
-    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, copied, timers, mutations, dataLayer, render, nodes, text: () => text(tree), textOf: text,
+    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, copied, timers, mutations, dataLayer, render, nodes, advance: clock.advance, text: () => text(tree), textOf: text,
     children: name => nodes(node => String(node.type).endsWith('/' + name) || node.type === name),
     update(next) { Object.assign(props, next); return render(); },
     setParams(next) { for (const key of Object.keys(params)) delete params[key]; Object.assign(params, next); return render(); },
@@ -655,12 +657,63 @@ const exploreTheme = themeId => ({ themeId, themeName: `테마${themeId}`, locat
 const exploreCards = m => m.children('ContentCard');
 const exploreIds = m => exploreCards(m).map(node => node.props.data.themeId);
 const exploreCases = [
-  { name: 'search', file: 'src/features/search/ui/SearchSection.tsx', url: 'themes', change: (m, value) => { m.children('SearchInput')[0].props.setKeyword(value ? 'query-b' : 'query-a'); m.render(); } },
+  { name: 'search', file: 'src/features/search/ui/SearchSection.tsx', url: 'themes', change: (m, value) => { m.children('SearchInput')[0].props.setKeyword(value ? 'query-b' : 'query-a'); m.render(); m.advance(300); } },
   { name: 'genre', file: 'src/features/genre/ui/GenreContentSection.tsx', url: 'themes/genre', change: (m, value) => { m.children('SortFilter')[0].props.onSelect(value ? 'LOW_PRICE' : 'HIGH_SATISFACTION_LEVEL'); m.render(); } },
   { name: 'level', file: 'src/features/level/ui/LevelContentSection.tsx', url: 'themes/proficiency', change: (m, value) => { m.children('SortFilter')[0].props.onSelect(value ? 'LOW_PRICE' : 'HIGH_SATISFACTION_LEVEL'); m.render(); } },
   { name: 'favorites', file: 'src/features/mypage/ui/favorites/ContentCardSection.tsx', url: 'members/liked-themes', change: (m, value) => m.setAtom('headCountState', value ? 3 : 2) },
 ];
 const exploreRequests = (m, item) => m.requests.filter(request => request.url === item.url);
+
+test('search input stays responsive and sends only the final keyword after 300ms on desktop/mobile', async () => {
+  for (const isMobile of [false, true]) {
+    const m = mount(exploreCases[0].file, { isMobile, routeState: { keyword: '처음' } }); m.render();
+    assert.equal(m.requests.length, 1); // Initial navigation still searches immediately.
+    const type = value => { m.children('SearchInput')[0].props.setKeyword(value); m.render(); };
+    type('방'); m.advance(200); type('방탈출'); m.advance(299);
+    assert.equal(m.children('SearchInput')[0].props.keyword, '방탈출'); assert.equal(m.requests.length, 1);
+    m.requests[0].resolve({ contents: [exploreTheme(1)] }); await m.settle();
+    assert.deepEqual(exploreIds(m), []); // Old results are invalid during the debounce window.
+    m.advance(1); assert.equal(m.requests.length, 2);
+    assert.equal(m.requests[1].config.params.keyword, '방탈출');
+    m.requests[1].resolve({ contents: [exploreTheme(2)] }); await m.settle();
+    assert.deepEqual(exploreIds(m), [2]); assert.equal(m.dataLayer.length, 0);
+    m.advance(1000); assert.equal(m.requests.length, 2);
+  }
+});
+
+test('explicit search bypasses the delay without a duplicate request or analytics event', async () => {
+  const m = mount(exploreCases[0].file); m.render();
+  m.children('SearchInput')[0].props.setKeyword('테마'); m.render(); m.advance(100);
+  const submitted = m.children('SearchInput')[0].props.onSearch('테마');
+  assert.equal(m.requests.length, 2);
+  m.requests[1].resolve({ contents: [exploreTheme(2)] }); await submitted; await m.settle();
+  m.advance(1000); assert.equal(m.requests.length, 2);
+  assert.deepEqual(m.dataLayer.map(({ event }) => event), ['search_submit']);
+});
+
+test('clearing search replaces the queued query with the full list and unmount cancels pending work', () => {
+  const m = mount(exploreCases[0].file); m.render();
+  m.children('SearchInput')[0].props.setKeyword('테마'); m.render(); m.advance(100);
+  m.children('SearchInput')[0].props.setKeyword(''); m.render(); m.advance(300);
+  assert.equal(m.requests.length, 2); assert.equal(m.requests[1].config.params.keyword, undefined);
+  m.children('SearchInput')[0].props.setKeyword('다른 테마'); m.render(); m.unmount();
+  m.advance(1000); assert.equal(m.requests.length, 2);
+});
+
+test('shared search input updates text immediately and submits on Enter or click after composition', () => {
+  const inputs = [], submissions = [];
+  const m = mount('src/shared/components/SearchInput.tsx', { props: {
+    type: 'text', keyword: '방탈출', setKeyword: value => inputs.push(value), onSearch: value => submissions.push(value),
+  } }); m.render();
+  const input = m.nodes(n => n.type === 'styled.input')[0].props;
+  input.onChange({ target: { value: '방탈출 테마' } }); assert.deepEqual(inputs, ['방탈출 테마']);
+  const enter = { key: 'Enter', target: { value: '방탈출' }, nativeEvent: { isComposing: false }, preventDefault() {} };
+  input.onKeyDown({ ...enter, nativeEvent: { isComposing: true } });
+  input.onKeyDown({ ...enter, keyCode: 229 }); assert.deepEqual(submissions, []);
+  input.onKeyDown(enter);
+  m.nodes(n => n.props.onClick && String(n.type).includes('searchIcon.svg'))[0].props.onClick({ stopPropagation() {} });
+  assert.deepEqual(submissions, ['방탈출', '방탈출']);
+});
 
 for (const item of exploreCases) test(`async lists: ${item.name} A-B-A keeps the newest response`, async () => {
   const m = mount(item.file, { routeState: { keyword: 'query-a' } }); m.render();
@@ -747,6 +800,7 @@ test('search analytics counts one explicit submission and ignores typing request
   m.render();
   m.children('SearchInput')[0].props.setKeyword('mystery');
   m.render();
+  m.advance(300);
   const submitted = m.children('SearchInput')[0].props.onSearch('mystery');
   m.requests[2].resolve({ contents: [] });
   await submitted;
@@ -806,7 +860,7 @@ for (const item of exploreCases) test(`async lists: ${item.name} invalidates an 
     const states = m.stateWrites.length;
     if (finish === 'resolve') old.resolve({ contents: [exploreTheme(1)] }); else old.reject(Error('old failure'));
     await flush(); await flush(); assert.equal(m.stateWrites.length, states); assert.equal(listErrors(m).length, 0);
-    assert.equal(exploreRequests(m, item).length, 1); m.flushEffects();
+    assert.equal(exploreRequests(m, item).length, 1); m.flushEffects(); m.advance(300);
     exploreRequests(m, item)[1].resolve({ contents: [exploreTheme(2)] }); await m.settle(); assert.deepEqual(exploreIds(m), [2]);
   }
 });

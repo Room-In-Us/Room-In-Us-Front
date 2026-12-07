@@ -1,5 +1,4 @@
 import { track } from '../shared/utils/analytics';
-import { toBlob } from 'html-to-image';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import styled, { css } from 'styled-components';
@@ -8,6 +7,7 @@ import ShareIcon from '../shared/assets/icons/themeDetail/shareIcon.svg?react';
 import CopyIcon from '../shared/assets/icons/location/copyIcon.svg?react';
 import CloseIcon from '../shared/assets/icons/common/cancelIcon.svg?react';
 import { formatDateToDot, mapRecommendedHeadcount, reviewEnumConversion } from '../shared/utils/dataUtils';
+import { exportReviewImage, toProxyImageUrl } from '../features/review/lib/reviewShareImage';
 
 import type { ChangeEvent } from 'react';
 import type { Location } from 'react-router-dom';
@@ -53,7 +53,6 @@ type ShareDisplayData = {
 type TemplateContentProps = { templateId: TemplateId; data: ShareDisplayData; backgroundImage: string; compact?: boolean };
 type ShareOperation = { generation: number };
 
-const SHARE_IMAGE_SIZE = 1080;
 const TEMPLATE_THUMB_SIZE = 96;
 
 const fallbackReview: ReviewShareData = {
@@ -116,66 +115,12 @@ const templates: { id: TemplateId; name: string; description: string }[] = [
   },
 ];
 
-function toProxyImageUrl(imageUrl: string): string {
-  if (!imageUrl || imageUrl.startsWith('blob:') || imageUrl.startsWith('data:') || imageUrl.startsWith('/')) {
-    return imageUrl;
-  }
-
-  try {
-    const parsedUrl = new URL(imageUrl);
-    const isSameOrigin = typeof window !== 'undefined' && parsedUrl.origin === window.location.origin;
-
-    if (isSameOrigin) {
-      return imageUrl;
-    }
-
-    if (!import.meta.env.DEV) {
-      return `/api/image-proxy?url=${encodeURIComponent(imageUrl)}`;
-    }
-
-    const proxyPrefixByHost: Partial<Record<string, string>> = {
-      'firebasestorage.googleapis.com': '/storage-proxy',
-      'storage.googleapis.com': '/storage-proxy',
-      'naverbooking-phinf.pstatic.net': '/pstatic-proxy',
-      'xn--2e0b040a4xj.com': '/jigubyeol-proxy',
-      '지구별.com': '/jigubyeol-proxy',
-    };
-    const proxyPrefix = proxyPrefixByHost[parsedUrl.hostname];
-
-    if (!proxyPrefix) {
-      return imageUrl;
-    }
-
-    return `${proxyPrefix}${parsedUrl.pathname}${parsedUrl.search}`;
-  } catch {
-    return imageUrl;
-  }
-}
-
 function getRawReviewThemeImageUrl(reviewData: ReviewShareData): string {
   return reviewData?.thumbnailUrl || reviewData?.img || reviewData?.themeImg || ThumbnailImg;
 }
 
 function getReviewThemeImageUrl(reviewData: ReviewShareData): string {
   return toProxyImageUrl(getRawReviewThemeImageUrl(reviewData));
-}
-
-function isCrossOriginImageUrl(imageUrl: string): boolean {
-  if (!imageUrl || imageUrl.startsWith('blob:') || imageUrl.startsWith('data:') || imageUrl.startsWith('/')) {
-    return false;
-  }
-
-  try {
-    const parsedUrl = new URL(imageUrl);
-
-    if (typeof window === 'undefined') {
-      return true;
-    }
-
-    return parsedUrl.origin !== window.location.origin;
-  } catch {
-    return false;
-  }
 }
 
 function ReviewSharePage() {
@@ -189,7 +134,6 @@ function ReviewSharePage() {
   const [shareMessage, setShareMessage] = useState('');
   const [shareMessageTone, setShareMessageTone] = useState<ShareMessageTone>('default');
   const [previewSceneSize, setPreviewSceneSize] = useState(0);
-  const [isThemeImageUsingDirectUrl, setIsThemeImageUsingDirectUrl] = useState(false);
 
   const selected = templates.find((template) => template.id === selectedTemplate) ?? templates[0];
   const reviewData = state?.reviewData ?? fallbackReview;
@@ -199,11 +143,9 @@ function ReviewSharePage() {
   const backgroundImage = backgroundMode === 'upload' && uploadedImage ? uploadedImage : themeImageUrl;
   const templatePreviewSize = previewSceneSize || 1;
   const templatePreviewScale = TEMPLATE_THUMB_SIZE / templatePreviewSize;
-  const isThemeImageExportRestricted =
-    backgroundMode === 'theme' && isThemeImageUsingDirectUrl && isCrossOriginImageUrl(rawThemeImageUrl);
   const exportContext = useMemo(() => ({
-    reviewData, selectedTemplate, backgroundMode, uploadedImage, backgroundImage, isThemeImageExportRestricted,
-  }), [reviewData, selectedTemplate, backgroundMode, uploadedImage, backgroundImage, isThemeImageExportRestricted]);
+    reviewData, selectedTemplate, backgroundMode, uploadedImage, backgroundImage,
+  }), [reviewData, selectedTemplate, backgroundMode, uploadedImage, backgroundImage]);
   const currentExportContext = useRef<typeof exportContext | null>(null);
   const exportGeneration = useRef(0);
   const pendingExport = useRef<ShareOperation | null>(null);
@@ -270,7 +212,6 @@ function ReviewSharePage() {
 
   useEffect(() => {
     setThemeImageUrl(proxiedThemeImageUrl);
-    setIsThemeImageUsingDirectUrl(false);
   }, [proxiedThemeImageUrl]);
 
   useLayoutEffect(() => {
@@ -314,15 +255,13 @@ function ReviewSharePage() {
     };
   }, [uploadedImage]);
 
-  const handleThemeImageError = () => {
-    if (themeImageUrl !== rawThemeImageUrl && rawThemeImageUrl && rawThemeImageUrl !== ThumbnailImg) {
-      setThemeImageUrl(rawThemeImageUrl);
-      setIsThemeImageUsingDirectUrl(true);
-      return;
-    }
-
-    setThemeImageUrl(ThumbnailImg);
-    setIsThemeImageUsingDirectUrl(false);
+  const handleThemeImageError = (failedUrl: string) => {
+    setThemeImageUrl(current => {
+      if (current !== failedUrl) return current;
+      return current !== rawThemeImageUrl && rawThemeImageUrl && rawThemeImageUrl !== ThumbnailImg
+        ? rawThemeImageUrl
+        : ThumbnailImg;
+    });
   };
 
   const handleUpload = (event: ChangeEvent<HTMLInputElement>) => {
@@ -343,14 +282,6 @@ function ReviewSharePage() {
   };
 
   const handleOpenShareModal = () => {
-    if (isThemeImageExportRestricted) {
-      updateShareMessage(
-        '테마 사진은 미리보기로는 보이지만 서버 설정 때문에 다운로드/공유에는 사진 업로드를 이용해 주세요.',
-      );
-      setIsShareModalOpen(true);
-      return;
-    }
-
     updateShareMessage('지원 기기에서는 바로 공유할 수 있고, 그렇지 않으면 다운로드로 이어져요.');
     setIsShareModalOpen(true);
   };
@@ -365,10 +296,6 @@ function ReviewSharePage() {
     if (!isCurrentExport(operation)) return null;
     if (!previewRef.current) {
       throw new Error('공유할 미리보기를 찾을 수 없습니다.');
-    }
-
-    if (isThemeImageExportRestricted) {
-      throw new Error('THEME_IMAGE_PROXY_REQUIRED');
     }
 
     return exportReviewImage(previewRef.current, () => isCurrentExport(operation));
@@ -397,8 +324,8 @@ function ReviewSharePage() {
       console.error('[ReviewSharePage] 이미지 다운로드 실패:', error);
       const shareError = error != null && (typeof error === 'object' || typeof error === 'function') ? error : {};
       updateShareMessage(
-        'message' in shareError && shareError.message === 'THEME_IMAGE_PROXY_REQUIRED'
-          ? '테마 사진은 현재 서버 설정 때문에 저장할 수 없어요. 사진 업로드 이미지를 사용해 주세요.'
+        'message' in shareError && shareError.message === 'REVIEW_IMAGE_UNAVAILABLE'
+          ? '사진을 불러오지 못했어요. 다시 시도하거나 사진 업로드로 다른 이미지를 선택해 주세요.'
           : '이미지 다운로드에 실패했어요. 잠시 후 다시 시도해 주세요.',
         'error',
       );
@@ -443,9 +370,9 @@ function ReviewSharePage() {
       trackExport(method, 'fail');
       if ('name' in shareError && shareError.name === 'AbortError') {
         updateShareMessage('공유가 취소되었어요.', 'default');
-      } else if ('message' in shareError && shareError.message === 'THEME_IMAGE_PROXY_REQUIRED') {
+      } else if ('message' in shareError && shareError.message === 'REVIEW_IMAGE_UNAVAILABLE') {
         updateShareMessage(
-          '테마 사진은 현재 서버 설정 때문에 공유할 수 없어요. 사진 업로드 이미지를 사용해 주세요.',
+          '사진을 불러오지 못했어요. 다시 시도하거나 사진 업로드로 다른 이미지를 선택해 주세요.',
           'error',
         );
       } else {
@@ -500,7 +427,7 @@ function ReviewSharePage() {
               src={backgroundImage}
               alt=""
               draggable="false"
-              onError={backgroundMode === 'theme' ? handleThemeImageError : undefined}
+              onError={backgroundMode === 'theme' ? () => handleThemeImageError(backgroundImage) : undefined}
             />
             <CanvasShade />
             <Overlay $template={selectedTemplate}>
@@ -530,7 +457,7 @@ function ReviewSharePage() {
                       src={backgroundImage}
                       alt=""
                       draggable="false"
-                      onError={backgroundMode === 'theme' ? handleThemeImageError : undefined}
+                      onError={backgroundMode === 'theme' ? () => handleThemeImageError(backgroundImage) : undefined}
                     />
                     <CanvasShade />
                     <Overlay $template={template.id}>
@@ -751,87 +678,6 @@ function createShareFileName(themeName: ReviewShareData['themeName'], templateNa
   return `${safeThemeName || 'review-share'}-${templateName}.png`;
 }
 
-async function exportReviewImage(node: HTMLDivElement, isCurrent: () => boolean): Promise<Blob | null> {
-  await waitForPreviewStabilization(node);
-  if (!isCurrent()) return null;
-  const shouldCacheBust = shouldEnableCacheBust(node);
-
-  const blob = await toBlob(node, {
-    cacheBust: shouldCacheBust,
-    includeQueryParams: true,
-    canvasWidth: SHARE_IMAGE_SIZE,
-    canvasHeight: SHARE_IMAGE_SIZE,
-    pixelRatio: 1,
-  });
-  if (!isCurrent()) return null;
-
-  if (!blob) {
-    throw new Error('이미지 변환에 실패했습니다.');
-  }
-
-  return blob;
-}
-
-function shouldEnableCacheBust(node: HTMLDivElement): boolean {
-  const images = Array.from(node.querySelectorAll('img'));
-  return !images.some((image) => isLocalObjectUrl(image.currentSrc || image.src));
-}
-
-function isLocalObjectUrl(url: string): boolean {
-  return typeof url === 'string' && (url.startsWith('blob:') || url.startsWith('data:'));
-}
-
-async function waitForPreviewStabilization(node: HTMLDivElement): Promise<void> {
-  if (document.fonts?.ready) {
-    await document.fonts.ready;
-  }
-
-  await waitForNodeImages(node);
-  await waitForNextFrame();
-  await waitForNodeImages(node);
-  await waitForNextFrame();
-}
-
-async function waitForNodeImages(node: HTMLDivElement): Promise<void> {
-  const images = Array.from(node.querySelectorAll('img'));
-  await Promise.all(images.map(waitForImageElement));
-}
-
-async function waitForImageElement(image: HTMLImageElement): Promise<void> {
-  if (image.complete) {
-    if (image.decode) {
-      await image.decode().catch(() => {});
-    }
-    return;
-  }
-
-  await new Promise<void>((resolve) => {
-    const timer = window.setTimeout(resolve, 3000);
-
-    const finish = () => {
-      window.clearTimeout(timer);
-      image.removeEventListener('load', finish);
-      image.removeEventListener('error', finish);
-      resolve();
-    };
-
-    image.addEventListener('load', finish, { once: true });
-    image.addEventListener('error', finish, { once: true });
-  });
-
-  if (image.decode) {
-    await image.decode().catch(() => {});
-  }
-}
-
-function waitForNextFrame(): Promise<number> {
-  return new Promise<number>((resolve) => {
-    requestAnimationFrame(() => {
-      requestAnimationFrame(resolve);
-    });
-  });
-}
-
 function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -840,7 +686,7 @@ function downloadBlob(blob: Blob, fileName: string): void {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export default ReviewSharePage;
