@@ -17,7 +17,7 @@ function mount(relative, { values = {}, props = {}, sharedAtoms, isMobile = fals
   const requests = [], authChecks = [], navigation = [], alerts = [], errors = [], timers = [], stateWrites = [], writes = [], cleanedUrls = [];
   const items = new Map(Object.entries(storage));
   const localStorage = { getItem: key => items.get(key) ?? null, setItem: (key, value) => items.set(key, String(value)), removeItem: key => items.delete(key) };
-  const window = { location: { pathname: '/auth/callback', href: 'https://localhost:5173/auth/callback' }, history: { replaceState: (...args) => cleanedUrls.push(args) }, open: (...args) => navigation.push(args) };
+  const window = { location: { pathname: '/auth/callback', href: 'https://localhost:5173/auth/callback' }, history: { state: { idx: 0 }, replaceState: (...args) => cleanedUrls.push(args) }, open: (...args) => navigation.push(args) };
   const navigate = (...args) => navigation.push(args);
   let cursor = 0, changed = false, tree, unmounted = false;
   const setter = key => {
@@ -163,6 +163,7 @@ test('4-31 callback prioritizes userCode, cleans the URL and keeps successful OA
   assert.equal(signup.localStorage.getItem('userCode'), 'code-a'); assert.equal(signup.localStorage.getItem('accessToken'), null); assert.equal(signup.authChecks.length, 0); assert.deepEqual(plain(signup.navigation), [['/signup']]); assert.equal(signup.cleanedUrls.length, 1);
   const login = mount(ui('AuthCallback.ts'), { search: '?accessToken=oauth-token' }); login.render(); assert.equal(login.localStorage.getItem('accessToken'), 'oauth-token'); assert.equal(login.authChecks.length, 1); assert.deepEqual(plain(login.authChecks[0].config), { force: true }); assert.equal(login.navigation.length, 0);
   login.authChecks[0].resolve(memberInfo()); await login.settle(); assert.deepEqual(plain(login.navigation), [['/home']]); assert.equal(login.cleanedUrls.length, 1);
+  for (const callback of [signup, login]) assert.equal(callback.cleanedUrls[0][0], callback.window.history.state);
   const stale = mount(ui('AuthCallback.ts'), { search: '?accessToken=stale-token' }); stale.render(); stale.authChecks[0].resolve(null); await stale.settle(); assert.equal(stale.navigation.length, 0); assert.equal(stale.cleanedUrls.length, 0);
   const empty = mount(ui('AuthCallback.ts')); empty.render(); assert.equal(empty.authChecks.length, 0); assert.equal(empty.navigation.length, 0);
 });

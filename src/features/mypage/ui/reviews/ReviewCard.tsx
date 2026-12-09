@@ -276,10 +276,7 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
           <BtnWrapper>
             <PrimaryBtnGroup>
               <Btn
-                onClick={() =>
-                  navigate(`/theme/${themeId}/review/${reviewId}`,
-                    { state: { backButtonText: '내 후기 목록으로 돌아가기' } })
-                }
+                onClick={() => navigate(`/theme/${themeId}/review/${reviewId}`)}
               >
                 <BtnText>후기 상세보기</BtnText>
               </Btn>

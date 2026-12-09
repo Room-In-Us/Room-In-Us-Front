@@ -21,6 +21,7 @@ import useAuthSession from "../shared/hooks/useAuthSession";
 import ScheduleModal from "../features/schedule/ui/ScheduleModal";
 import { scheduleModalState } from "../features/schedule/modal/scheduleAtom";
 import PopUpModal from "../shared/components/PopUpModal";
+import { hasAppBackHistory, navigateBackWithinApp } from '../shared/utils/navigation';
 import type { Location } from 'react-router-dom';
 import type { ThemePriceResponse } from '../features/themeDetail/api/types';
 import type { DetailNavigationState, ThemeDetailView } from '../features/themeDetail/model/themeDetailView';
@@ -105,10 +106,10 @@ function ThemeDetailPage() {
       {/* 돌아가기 버튼 */}
       {!isMobile && (
         <BackButtonWrapper>
-          <StyledLeftArrowIcon onClick={() => navigate(-1)}/>
-          <BackButtonText onClick={() => navigate(-1)}>
-            {backButtonText || '테마 선택으로 돌아가기'}
-          </BackButtonText>
+          <BackButton type="button" onClick={() => navigateBackWithinApp(navigate)}>
+            <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
+            {hasAppBackHistory() ? backButtonText || '테마 선택으로 돌아가기' : '홈으로 돌아가기'}
+          </BackButton>
         </BackButtonWrapper>
       )}
 
@@ -237,21 +238,22 @@ const PageWrapper = styled.div`
 
 const BackButtonWrapper = styled.div`
   width: 70rem;
-  display: flex;
-  align-items: center;
 `;
 
 const StyledLeftArrowIcon = styled(LeftArrowIcon)`
   width: 1.25rem;
   height: 1.25rem;
-  cursor: pointer;
   fill: var(--RIU_Monochrome-500, #515467);
 `;
 
-const BackButtonText = styled.div`
-  padding-left: 0.625rem;
+const BackButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625em;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--RIU_Monochrome-500, #515467);
-  text-align: center;
   font-family: 'Pretendard-Medium';
   font-size: 1rem;
   line-height: normal;

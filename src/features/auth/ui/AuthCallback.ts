@@ -28,7 +28,7 @@ const AuthCallback = () => {
       if (userCode) {
         localStorage.setItem('userCode', userCode);
         // URL 정리
-        window.history.replaceState({}, document.title, window.location.pathname);
+        window.history.replaceState(window.history.state, document.title, window.location.pathname);
         navigate('/signup');
         return;
       }
@@ -45,7 +45,7 @@ const AuthCallback = () => {
         }
 
         // URL 정리
-        window.history.replaceState({}, document.title, window.location.pathname);
+        window.history.replaceState(window.history.state, document.title, window.location.pathname);
         navigate('/home');
       }
     };

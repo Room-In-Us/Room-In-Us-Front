@@ -1,7 +1,7 @@
 import styled from 'styled-components';
 import { useState, useEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useMatch } from 'react-router-dom';
 import type { Location } from 'react-router-dom';
 import useDevice from '../../shared/hooks/useDevice';
 import MenuIcon from '../../shared/assets/icons/common/menuIcon.svg?react';
@@ -20,6 +20,8 @@ import useAuthSession from '../hooks/useAuthSession';
 import { clearTrackedUserId, navigateAfterAnalytics, track } from '../utils/analytics';
 import { clearAuthSession } from '../auth/authSession';
 import { getAuthSessionGeneration, invalidateAuthSession, isAuthSessionCurrent } from '../auth/sessionState';
+import { hasAppBackHistory, navigateBackWithinApp } from '../utils/navigation';
+import { getThemeDetailPath } from '../../features/themeDetail/lib/themeDetailPath';
 
 type HeaderProps = Record<string, never>;
 type DeviceProps = { isDesktop: boolean; isTablet: boolean };
@@ -63,7 +65,9 @@ function Header() {
   const isAuthPage = authPages.includes(location.pathname);
 
   // 테마상세/후기상세 페이지 여부
-  const isDetailPage = location.pathname.startsWith('/theme/');
+  const reviewDetailMatch = useMatch('/theme/:themeId/review/:reviewId');
+  const reviewThemeId = reviewDetailMatch?.params.themeId;
+  const isDetailPage = location.pathname.toLowerCase().startsWith('/theme/');
 
   // 메뉴 열고 닫기
   const handleMenu = () => {
@@ -218,8 +222,18 @@ function Header() {
       {isMobile && (
         <>
           <MobileHeaderWrapper hasScrolled={hasScrolled}>
-            {isDetailPage ? (
-              <StyledLeftArrowIcon onClick={() => navigate(-1)} />
+            {reviewThemeId != null ? (
+              <DetailBackButton as={Link} to={getThemeDetailPath(reviewThemeId)} replace aria-label="테마 상세로 돌아가기">
+                <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
+              </DetailBackButton>
+            ) : isDetailPage ? (
+              <DetailBackButton
+                type="button"
+                aria-label={hasAppBackHistory() ? '뒤로 가기' : '홈으로 돌아가기'}
+                onClick={() => navigateBackWithinApp(navigate)}
+              >
+                <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
+              </DetailBackButton>
             ) : (
               <StyledMenuIcon onClick={() => handleMenu()} />
             )}
@@ -437,6 +451,14 @@ const StyledMenuIcon = styled(MenuIcon)`
 
 const StyledLeftArrowIcon = styled(LeftArrowIcon)`
   width: 1.5625rem;
+`;
+
+const DetailBackButton = styled.button`
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 `;
 
 const MenuWrapper = styled.div<{ isVisible: boolean }>`

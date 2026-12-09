@@ -226,7 +226,7 @@ test('4-28 review card preserves desktop/mobile nullable/zero labels, detail rou
       const src = m.nodes(node => node.type === 'styled.img')[0].props.src;
       if (image === 'theme.png') assert.equal(src, image); else assert.match(src, /thumbnailImg.png$/);
       assert.match(m.text(), /0.0/); assert.match(m.text(), /0개 사용/); assert.doesNotMatch(m.text(), /분 남김/);
-      if (!isMobile) { m.click('후기 상세보기'); assert.deepEqual(plain(m.navigation[0]), ['/theme/7/review/21', { state: { backButtonText: '내 후기 목록으로 돌아가기' } }]); }
+      if (!isMobile) { m.click('후기 상세보기'); assert.deepEqual(plain(m.navigation[0]), ['/theme/7/review/21']); }
       else assert.equal(m.children('ReviewActionDropDown')[0].props.anchorRef.current, null);
     }
   }
