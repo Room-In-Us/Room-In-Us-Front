@@ -4,6 +4,7 @@ const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { matchPath } = require('react-router-dom');
 const { createTimers } = require('./helpers/fake-timers.cjs');
 
 const root = path.resolve(__dirname, '..');
@@ -12,7 +13,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 
 // Actual UI, atom defaults, converters and API functions run with a deferred,
 // local HTTP transport. Child UI and library widgets are inspected via props.
-function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false } = {}) {
+function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, pathname = '/theme/7', history = { state: { idx: 0 } } } = {}) {
   const atoms = sharedAtoms || { ...values }, slots = [], effects = [], layoutEffects = [], writes = [], stateWrites = [], requests = [], navigation = [], alerts = [], errors = [];
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
@@ -58,7 +59,14 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
       if (id === 'styled-components') return { __esModule: true, default: styled, css };
       if (id === 'dayjs' || id === 'date-fns' || id === 'prop-types' || id === 'axios') return require(id);
-      if (id === 'react-router-dom') return { useNavigate: () => (...args) => navigation.push(args), useParams: () => params, useLocation: () => ({ state: routeState }), useNavigationType: () => 'POP' };
+      if (id === 'react-router-dom') return {
+        Link: 'router-link',
+        useNavigate: () => (...args) => navigation.push(args),
+        useParams: () => params,
+        useLocation: () => ({ pathname, state: routeState }),
+        useMatch: pattern => matchPath(pattern, pathname),
+        useNavigationType: () => 'POP',
+      };
       if (id === 'recoil') return {
         atom(config) { defaults.set(config.key, config.default); if (!Object.hasOwn(atoms, config.key)) atoms[config.key] = structuredClone(config.default); return config.key; },
         atomFamily(config) { return parameter => `${config.key}:${String(parameter)}`; },
@@ -68,7 +76,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id.endsWith('/api/themeLikeAPI') && !deferLikes) return { postThemeLikeAPI: id => { mutations.push(['post', id]); return Promise.resolve(); }, deleteThemeLikeAPI: id => { mutations.push(['delete', id]); return Promise.resolve(); } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.includes('app/API')) return { api };
-      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/hooks/useDebouncedCallback')) {
+      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/lib/themeDetailPath') || id.endsWith('/hooks/useDebouncedCallback')) {
         let target = path.resolve(path.dirname(filename), id);
         if (!path.extname(target)) target += '.ts';
         return load(target);
@@ -83,7 +91,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
     const code = ts.transpileModule(fs.readFileSync(source, 'utf8'), { fileName: source, compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(code, {
       module, exports: module.exports, require: requireModule, Date,
-      window: { dataLayer, innerWidth: isMobile ? 375 : 1280, location: { href: 'https://localhost:5173/theme/7', pathname: '/theme/7' }, open: (...args) => navigation.push(args) },
+      window: { dataLayer, history, innerWidth: isMobile ? 375 : 1280, location: { href: `https://localhost:5173${pathname}`, pathname }, open: (...args) => navigation.push(args), addEventListener() {}, removeEventListener() {} },
       navigator: { clipboard: { writeText: async value => { if (copyFails) throw Error('clipboard denied'); copied.push(value); } } },
       setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
       document: { addEventListener(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); }, removeEventListener(name, fn) { listeners.get(name)?.delete(fn); } },
@@ -257,7 +265,7 @@ test('4-26 info keeps empty and optional display policies, price branch, clipboa
 
 test('4-26 theme page preserves parallel detail/price mapping, initial objects, navigation, review refetch and responsive actions', async () => {
   for (const isMobile of [false, true]) {
-    const m = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, routeState: { backButtonText: '목록으로' }, isMobile, loggedIn: true }); m.render();
+    const m = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, routeState: { backButtonText: '목록으로' }, history: { state: { idx: 1 } }, isMobile, loggedIn: true }); m.render();
     assert.deepEqual(plain(m.children('ThemeOverviewCard')[0].props.themeData), {}); assert.deepEqual(m.requests.map(request => request.url), ['themes/7', 'themes/7/price']);
     const data = themeDetail(), prices = [{ headcount: 2, price: 15000 }]; m.requests[0].resolve(data); m.requests[1].resolve(prices); await m.settle();
     assert.equal(m.children('ThemeOverviewCard')[0].props.themeData, data); assert.equal(m.children('ThemeInfoSection')[0].props.themePrice, prices);
@@ -268,6 +276,24 @@ test('4-26 theme page preserves parallel detail/price mapping, initial objects, 
       m.click('일정 추가하기'); assert.equal(m.atoms.scheduleModalState.isOpen, true); assert.equal(m.children('ScheduleModal')[0].props.themeId, '7');
     }
   }
+});
+
+test('theme details use home when browser history has no prior app entry, including on mobile', () => {
+  const history = { state: { idx: 0 }, length: 3 };
+  const desktop = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, history });
+  desktop.render();
+  desktop.click('홈으로 돌아가기');
+  assert.deepEqual(plain(desktop.navigation), [['/home', { replace: true }]]);
+
+  const mobile = mount('src/shared/components/Header.tsx', { isMobile: true, history });
+  mobile.render();
+  mobile.nodes(node => node.props['aria-label'] === '홈으로 돌아가기')[0].props.onClick();
+  assert.deepEqual(plain(mobile.navigation), [['/home', { replace: true }]]);
+
+  history.state.idx = 1;
+  mobile.render();
+  mobile.nodes(node => node.props['aria-label'] === '뒤로 가기')[0].props.onClick();
+  assert.deepEqual(plain(mobile.navigation), [['/home', { replace: true }], [-1]]);
 });
 
 test('4-26 theme page hides previous detail/price immediately and protects A → B → A including stale errors', async () => {
@@ -376,12 +402,31 @@ test('4-27 review page keeps independent theme fetch, modal props, backdrop with
     m.setAtom('scheduleModalState', { isOpen: true, mode: 'add', reservation: null }); assert.equal(m.children('ScheduleModal')[0].props.themeId, '7');
     assert.equal(m.nodes(node => Object.hasOwn(node.props, 'ModalBackdrop')).length, 0);
     m.setParams({ themeId: '7' }); await m.settle(); assert.equal(m.requests.length, 1); assert.equal(m.children('ThemeOverviewCard')[0].props.themeData.themeId, 7); assert.equal(m.children('ReviewInfoSection')[0].props.reviewId, undefined);
-    if (!isMobile) { m.click('테마 상세로 돌아가기'); assert.deepEqual(m.navigation, [[-1]]); }
+    if (!isMobile) {
+      const link = m.nodes(node => node.type === 'styled(router-link)' && m.textOf(node) === '테마 상세로 돌아가기')[0];
+      assert.equal(link.props.to, '/theme/7');
+      assert.equal(link.props.replace, true);
+    }
     else {
       m.nodes(node => node.props.onClick && JSON.stringify(node.props.children).includes('more.svg'))[0].props.onClick(); m.render();
       m.click('후기 작성하기'); assert.equal(m.atoms.reviewModalState, true);
     }
   }
+});
+
+test('shared review URLs link back to the theme before the API returns, including on mobile', () => {
+  const desktop = mount('src/pages/ReviewDetailPage.tsx', { params: { themeId: '007', reviewId: '21' } });
+  desktop.render();
+  const desktopLink = desktop.nodes(node => node.type === 'styled(router-link)')[0];
+  assert.equal(desktopLink.props.to, '/theme/007');
+  assert.equal(desktopLink.props.replace, true);
+
+  const mobile = mount('src/shared/components/Header.tsx', { pathname: '/theme/007/review/21', isMobile: true });
+  mobile.render();
+  const mobileLink = mobile.nodes(node => node.props['aria-label'] === '테마 상세로 돌아가기')[0];
+  assert.equal(mobileLink.props.as, 'router-link');
+  assert.equal(mobileLink.props.to, '/theme/007');
+  assert.equal(mobileLink.props.replace, true);
 });
 
 test('4-27 review page theme A → B → A hides old data, ignores stale outcomes and preserves missing-ID/failure UI', async () => {

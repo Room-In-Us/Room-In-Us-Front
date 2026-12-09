@@ -4,6 +4,7 @@ import { access, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handleImageProxyRequest } from './imageProxyHandler.mjs';
+import { handleSharePreviewRequest } from './sharePreview.mjs';
 
 const serverRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const distDir = resolve(serverRoot, 'dist');
@@ -112,6 +113,14 @@ async function handleRequest(request, response) {
   } catch {
     // Fall through to SPA index.html.
   }
+
+  const servedPreview = await handleSharePreviewRequest(request, response, {
+    pathname: requestUrl.pathname,
+    indexPath,
+    apiBaseUrl: process.env.VITE_SERVER_URL_API,
+    siteUrl: process.env.VITE_SITE_URL,
+  });
+  if (servedPreview) return;
 
   await serveFile(request, response, indexPath);
 }
