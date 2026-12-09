@@ -1,7 +1,7 @@
 import { openTrackedReservation, track } from '../shared/utils/analytics';
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
-import { useNavigate, useLocation, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import LeftArrowIcon from "../shared/assets/icons/common/arrow/leftArrow.svg?react";
 import ThemeOverviewCard from "../features/themeDetail/ui/ThemeOverviewCard";
 import ReviewInfoSection from "../features/reviewDetail/ui/ReviewInfoSection";
@@ -9,6 +9,7 @@ import { useRecoilValue, useSetRecoilState } from 'recoil';
 import ReviewWriteModal from "../features/review/ui/ReviewWriteModal";
 import { reviewModalState } from "../features/themeDetail/model/reviewAtom";
 import { getThemeDetailAPI } from "../features/themeDetail/api/themeDetailAPI";
+import { getThemeDetailPath } from "../features/themeDetail/lib/themeDetailPath";
 import useDevice from "../shared/hooks/useDevice";
 import MoreIcon from "../shared/assets/icons/common/more.svg?react";
 import CloseIcon from "../shared/assets/icons/survey/modalCancelIcon.svg?react"
@@ -19,8 +20,7 @@ import useAuthSession from "../shared/hooks/useAuthSession";
 import ScheduleModal from "../features/schedule/ui/ScheduleModal";
 import { scheduleModalState } from "../features/schedule/modal/scheduleAtom";
 import PopUpModal from "../shared/components/PopUpModal";
-import type { Location } from 'react-router-dom';
-import type { DetailNavigationState, ThemeDetailView } from '../features/themeDetail/model/themeDetailView';
+import type { ThemeDetailView } from '../features/themeDetail/model/themeDetailView';
 
 function ReviewDetailPage() {
   // 상태 관리
@@ -33,7 +33,6 @@ function ReviewDetailPage() {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   const navigate = useNavigate();
-  const location: Location<DetailNavigationState | null> = useLocation();
   const { themeId, reviewId } = useParams();
   const [resolvedThemeId, setResolvedThemeId] = useState(themeId);
   const requestGeneration = useRef(0);
@@ -78,12 +77,12 @@ function ReviewDetailPage() {
   return (
     <PageWrapper>
       {/* 돌아가기 버튼 */}
-      {!isMobile && (
+      {!isMobile && themeId != null && (
         <BackButtonWrapper>
-          <StyledLeftArrowIcon onClick={() => navigate(-1)}/>
-          <BackButtonText onClick={() => navigate(-1)}>
-            {location.state?.backButtonText || '테마 상세로 돌아가기'}
-          </BackButtonText>
+          <BackLink to={getThemeDetailPath(themeId)} replace>
+            <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
+            테마 상세로 돌아가기
+          </BackLink>
         </BackButtonWrapper>
       )}
 
@@ -197,25 +196,23 @@ const PageWrapper = styled.div`
 
 const BackButtonWrapper = styled.div`
   width: 70rem;
-  display: flex;
-  align-items: center;
 `;
 
 const StyledLeftArrowIcon = styled(LeftArrowIcon)`
   width: 1.25rem;
   height: 1.25rem;
-  cursor: pointer;
   fill: var(--RIU_Monochrome-500, #515467);
 `;
 
-const BackButtonText = styled.div`
-  padding-left: 0.625rem;
+const BackLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625em;
   color: var(--RIU_Monochrome-500, #515467);
-  text-align: center;
   font-family: 'Pretendard-Medium';
   font-size: 1rem;
   line-height: normal;
-  cursor: pointer;
+  text-decoration: none;
 `;
 
 const ContentWrapper = styled.div`

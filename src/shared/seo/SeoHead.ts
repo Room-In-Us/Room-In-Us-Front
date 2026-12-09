@@ -36,6 +36,10 @@ function SeoHead(): null {
   const location = useLocation();
 
   useEffect(() => {
+    const serverPreview = document.head.querySelector('meta[name="room-in-us:share-preview"]');
+    if (serverPreview?.getAttribute('content') === location.pathname) return;
+    serverPreview?.remove();
+
     const seo = getSeoForPath(location.pathname);
     const title = seo.title || DEFAULT_SEO.title;
     const description = seo.description || DEFAULT_SEO.description;

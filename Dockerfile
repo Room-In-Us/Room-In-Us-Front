@@ -15,6 +15,8 @@ RUN npm run build
 
 FROM node:20-alpine AS runner
 WORKDIR /app
+ARG VITE_SERVER_URL_API
+ENV VITE_SERVER_URL_API=$VITE_SERVER_URL_API
 ENV NODE_ENV=production
 ENV PORT=80
 COPY --from=builder /app/dist ./dist
