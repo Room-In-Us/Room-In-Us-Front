@@ -181,13 +181,13 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
       missingFields.push(fieldNames.level);
     }
 
-    // horrorLevel 검증
-    if (data.horrorLevel === null || data.horrorLevel === undefined || data.horrorLevel === 0) {
+    // horrorLevel 검증: 0점(없음)은 유효한 선택 (#328)
+    if (data.horrorLevel === null || data.horrorLevel === undefined) {
       missingFields.push(fieldNames.horrorLevel);
     }
 
-    // activityLevel 검증
-    if (data.activityLevel === null || data.activityLevel === undefined || data.activityLevel === 0) {
+    // activityLevel 검증: 0점(없음)은 유효한 선택 (#328)
+    if (data.activityLevel === null || data.activityLevel === undefined) {
       missingFields.push(fieldNames.activityLevel);
     }
 

@@ -90,3 +90,9 @@ export const FEEDBACK_TEXT_MAP = {
     "적당해요","제법 잘 꾸몄어요","분위기 좋았어요","디테일에 감탄했어요","현실보다 더 몰입돼요!"
   ],
 } satisfies Record<string, string[]>;
+
+// 0점(「없음」)을 고를 수 있는 항목과 0점 문구. 공식 공포도는 0~5라 공포도·활동성만 허용 (#328)
+export const ZERO_FEEDBACK_TEXT_MAP: Partial<Record<keyof typeof FEEDBACK_TEXT_MAP, string>> = {
+  공포도: "공포 요소가 없어요",
+  활동성: "움직임이 거의 없어요",
+};

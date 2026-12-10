@@ -542,7 +542,8 @@ test('4-21 original score/evaluation rules now run before both requests and keep
   const fields = ['satisfactionLevel', 'level', 'horrorLevel', 'activityLevel', 'storyLevel', 'interiorLevel'];
   for (const isEditMode of [false, true]) {
     for (const field of fields) {
-      for (const value of [null, undefined, 0]) {
+      // 공포도·활동성 0점은 「없음」 선택이라 유효하다 (#328)
+      for (const value of ['horrorLevel', 'activityLevel'].includes(field) ? [null, undefined] : [null, undefined, 0]) {
         const m = await reviewModal({ isEditMode, reviewId: 81 }); m.setDraft(7, { [field]: value }); const draft = m.atoms[familyKey(7)];
         await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.equal(m.atoms[familyKey(7)], draft);
         assert.equal(m.children('PopUpModal')[0].props.messageList.length, 1);
@@ -552,6 +553,35 @@ test('4-21 original score/evaluation rules now run before both requests and keep
     await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.deepEqual(plain(m.children('PopUpModal')[0].props.messageList), ['총평 선택']);
     m.setDraft(7, { review: 'FLOWER', participantList: [{ proficiency: '', remark: '' }, { remark: '' }] });
     await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.match(m.children('PopUpModal')[0].props.messageList[0], /1, 2번의 숙련도/);
+  }
+});
+
+test('#328 horror/activity accept 0 (없음) while satisfaction/level stay 0.5+', async () => {
+  // 공포도·활동성 입력칸만 「없음」 버튼을 갖고, 누르면 0을 넘기며 0점 문구를 보여준다
+  for (const [label, zero] of [['공포도', true], ['활동성', true], ['난이도', false], ['스토리', false], ['인테리어', false]]) {
+    const m = mount(ui('InputBox.tsx'), { props: { label, placeholder: '', value: '', rateValue: null, rateOnChange() {}, onChange() {} } }); m.render();
+    assert.equal(Boolean(m.children('StarRating')[0].props.zeroText), zero, label);
+    // #322 제목 옆 점수: 0점은 「⭐ 0」으로 보이고 null/undefined만 숨긴다
+    m.update({ rateValue: 0 }); assert.equal(m.text().startsWith(`${label}*⭐ 0`), true, label);
+    m.update({ rateValue: undefined }); assert.equal(m.text().includes('⭐'), false, label);
+  }
+  const values = [];
+  const stars = mount(ui('StarRating.tsx'), { props: { value: null, zeroText: '공포 요소가 없어요', onChange: value => values.push(value) } }); stars.render();
+  const zeroButton = () => stars.nodes(n => n.type === 'styled.button')[0];
+  assert.equal(stars.text().includes('공포 요소가 없어요'), false);
+  zeroButton().props.onClick(); assert.deepEqual(values, [0]);
+  stars.update({ value: 0 }); assert.equal(zeroButton().props.$selected, true); assert.match(stars.text(), /공포 요소가 없어요/);
+  stars.update({ value: null }); assert.equal(zeroButton().props.$selected, false);
+  // 제출 검증: 0은 통과, null은 여전히 막힌다. 총평·난이도 0은 계속 막힌다
+  for (const isEditMode of [false, true]) {
+    const ok = await reviewModal({ isEditMode, reviewId: 81 }); ok.setDraft(7, { horrorLevel: 0, activityLevel: 0 });
+    const pending = submitReview(ok); assert.equal(ok.requests.length, 1);
+    assert.equal(ok.requests[0].data.horrorLevel, 0); assert.equal(ok.requests[0].data.activityLevel, 0);
+    ok.requests[0].resolve(isEditMode ? 'updated' : { reviewId: 82 }); await pending;
+    for (const change of [{ horrorLevel: null }, { activityLevel: undefined }, { satisfactionLevel: 0 }, { level: 0 }]) {
+      const ng = await reviewModal({ isEditMode, reviewId: 81 }); ng.setDraft(7, change);
+      await submitReview(ng); await ng.settle(); assert.equal(ng.requests.length, 0, JSON.stringify(change));
+    }
   }
 });
 

@@ -1,6 +1,6 @@
 import styled from 'styled-components';
 import StarRating from './StarRating';
-import { clothOptions, FEEDBACK_TEXT_MAP } from '../modal/reviewDataList';
+import { clothOptions, FEEDBACK_TEXT_MAP, ZERO_FEEDBACK_TEXT_MAP } from '../modal/reviewDataList';
 import UnselectedIcon from '../../../shared/assets/icons/common/filterIcon/unselected.svg';
 import SelectedIcon from '../../../shared/assets/icons/common/filterIcon/selected.svg';
 import type { ChangeEventHandler } from 'react';
@@ -29,12 +29,13 @@ export default function InputBox({ rateValue, rateOnChange, label, placeholder, 
       <Wrap4>       
         <ItemText>{label}</ItemText>
         <Asterisk2>*</Asterisk2>
-        {rateValue ? <ValueText>{`⭐ ${rateValue}`}</ValueText> : null}
+        {rateValue != null ? <ValueText>{`⭐ ${rateValue}`}</ValueText> : null}
       </Wrap4>
       <StarRating
         value={rateValue}
         onChange={rateOnChange}
         feedbackTexts={FEEDBACK_TEXT_MAP[label]}
+        zeroText={ZERO_FEEDBACK_TEXT_MAP[label]}
       />
       <InputWrapper>
         <ThoughtInput placeholder={placeholder} value={value} onChange={onChange} />
