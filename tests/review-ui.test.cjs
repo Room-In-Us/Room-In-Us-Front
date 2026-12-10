@@ -888,3 +888,9 @@ test('#324 mobile headcount info button opens on tap and closes on re-tap or out
   assert.equal(popup(), undefined); assert.equal(m.listeners.document.get('touchstart').size, 0);
   m.unmount();
 });
+
+test('공포도 0점·1점 문구는 기획 확정 문구를 사용한다 (#342)', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/features/review/modal/reviewDataList.ts'), 'utf8');
+  assert.match(source, /공포도: "공포 요소가 없었어요"/);
+  assert.match(source, /"전혀 안 무서웠어요","살짝 으스스한 요소가 있어요"/);
+});
