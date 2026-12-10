@@ -331,8 +331,10 @@ const ComponentWrapper = styled.div`
 
 const ImageSection = styled.div<{ imgUrl?: string }>`
   border-radius: 0.625rem;
-  height: 35.625rem;
-  align-self: stretch;
+  /* 첫 화면에 포스터·테마명·버튼이 함께 보이도록 뷰포트 높이에 맞춰 축소 (2:3 비율 유지) */
+  height: clamp(18.75rem, calc(100vh - 21.25rem), 35.625rem);
+  aspect-ratio: 2 / 3;
+  align-self: center;
   background-image: url(${props => props.imgUrl});
   background-position: center;
   background-size: cover;
