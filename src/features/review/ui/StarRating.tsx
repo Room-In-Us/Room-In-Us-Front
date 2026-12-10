@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
 import styled from "styled-components";
 import StarIcon from "../../../shared/assets/icons/reviewWrite/star.svg";
 import EmptyStar from "../../../shared/assets/icons/reviewWrite/starEmpty.svg";
@@ -11,9 +12,11 @@ type StarRatingProps = {
   feedbackTexts?: string[];
   // 있으면 「없음」(0점) 선택을 허용하고 0점일 때 이 문구를 보여준다 (#328)
   zeroText?: string;
+  // true면 「없음」 버튼 없이 첫 별 왼쪽 영역 탭/hover, 왼쪽 끝까지 드래그, ←/Home 키로 0점을 고른다 (#342)
+  zeroAtEdge?: boolean;
 };
 
-export default function StarRating({ value = 0, onChange, feedbackTexts, zeroText }: StarRatingProps) {
+export default function StarRating({ value = 0, onChange, feedbackTexts, zeroText, zeroAtEdge }: StarRatingProps) {
   const [hovered, setHovered] = useState<number | null>(null);
 
   const handleMouseEnter = (value: number) => setHovered(value);
@@ -21,6 +24,40 @@ export default function StarRating({ value = 0, onChange, feedbackTexts, zeroTex
   const handleClick = (val: number) => onChange?.(val);
 
   const rating = hovered !== null ? hovered : value;
+  const dragging = useRef(false);
+  const edge = Boolean(zeroText && zeroAtEdge);
+  const min = edge ? 0 : 0.5;
+
+  // 별 영역 안의 가로 위치를 0.5 단위 점수로 바꾼다. 왼쪽 끝을 벗어나면 최소값(0점 허용 시 0)
+  const valueFromPointer = (e: PointerEvent<HTMLDivElement>) => {
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    const ratio = width > 0 ? (e.clientX - left) / width : 0;
+    if (ratio <= 0) return min;
+    return Math.min(5, Math.max(0.5, Math.ceil(ratio * 10) / 2));
+  };
+
+  const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    dragging.current = true;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setHovered(null);
+    handleClick(valueFromPointer(e));
+  };
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (dragging.current) handleClick(valueFromPointer(e));
+  };
+  const handlePointerEnd = () => { dragging.current = false; };
+
+  // 슬라이더 키보드 조작: ←/↓ 0.5 감소, →/↑ 0.5 증가, Home 최소값(0점 허용 시 0), End 5
+  const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    let next: number;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') next = value == null ? min : Math.max(min, value - 0.5);
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') next = value == null ? 0.5 : Math.min(5, value + 0.5);
+    else if (e.key === 'Home') next = min;
+    else if (e.key === 'End') next = 5;
+    else return;
+    e.preventDefault();
+    handleClick(next);
+  };
 
   const renderStars = () => {
     return Array.from({ length: 5 }, (_, i) => {
@@ -50,8 +87,27 @@ export default function StarRating({ value = 0, onChange, feedbackTexts, zeroTex
 
   return (
     <Container>
-      <Stars onMouseLeave={handleMouseLeave}>
-        {zeroText && (
+      <Stars
+        onMouseLeave={handleMouseLeave}
+        {...(edge && {
+          role: 'slider',
+          tabIndex: 0,
+          'aria-label': '별점',
+          'aria-valuemin': min,
+          'aria-valuemax': 5,
+          'aria-valuenow': value ?? undefined,
+          'aria-valuetext': feedbackText.trim() || undefined,
+          onPointerDown: handlePointerDown,
+          onPointerMove: handlePointerMove,
+          onPointerUp: handlePointerEnd,
+          onPointerCancel: handlePointerEnd,
+          onKeyDown: handleKeyDown,
+        })}
+      >
+        {edge && (
+          <ZeroZone onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)} />
+        )}
+        {zeroText && !edge && (
           <ZeroButton type="button" $selected={value === 0} onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)}>
             없음
           </ZeroButton>
@@ -81,6 +137,14 @@ const Stars = styled.div`
   align-items: center;
   position: relative;
   gap: 0.375em;
+  touch-action: pan-y;
+  user-select: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--RIU_Primary-100, #718FF2);
+    outline-offset: 0.25em;
+    border-radius: 5px;
+  }
 
   @media (max-width: 1024px) {
   }
@@ -140,4 +204,15 @@ const ZeroButton = styled.button<{ $selected: boolean }>`
   @media (max-width: 768px) {
     font-size: 0.625em;
   }
+`;
+
+// 첫 별 왼쪽 바깥의 투명한 탭 영역: 누르면 0점 (레이아웃은 밀지 않음)
+const ZeroZone = styled.div`
+  position: absolute;
+  top: 0;
+  left: -1.5em;
+  width: 1.5em;
+  height: 100%;
+  z-index: 1;
+  cursor: pointer;
 `;
