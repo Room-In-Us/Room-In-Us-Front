@@ -353,9 +353,20 @@ test('4-27 stars retain half/full/empty ratings, empty versus undefined comments
     const icons = m.nodes(node => String(node.type).includes('/reviewWrite/star'));
     assert.equal(icons.length, 5); assert.equal(icons.filter(node => String(node.type).includes('/star.svg')).length, rating === 2.5 ? 2 : rating === 5 ? 5 : 0);
     assert.equal(icons.filter(node => String(node.type).includes('starhalf')).length, rating === 2.5 ? 1 : 0);
-    assert.match(m.text(), /작성된 내용이 없습니다/); assert.equal(m.nodes(node => node.props.selected === true).length, 0);
+    assert.doesNotMatch(m.text(), /작성된 내용이 없습니다/); assert.equal(m.nodes(node => node.props.selected === true).length, 0);
     m.update({ recommendedCloth: 'PANTS', comment: undefined }); assert.equal(m.nodes(node => node.props.selected === true).length, 2); assert.doesNotMatch(m.text(), /작성된 내용이 없습니다/);
   }
+});
+
+test('#318 star sections hide empty comments and keep only the rating', () => {
+  const dividers = m => m.nodes(node => node.type === 'styled.hr').length;
+  for (const comment of ['', '   ', undefined, null]) {
+    const m = mount(reviewUI('StarRatingSection'), { props: { type: '난이도', rating: 3, comment } }); m.render();
+    assert.equal(m.text(), '난이도'); assert.equal(dividers(m), 0);
+    m.update({ type: '활동성', recommendedCloth: null }); assert.equal(dividers(m), 1); assert.doesNotMatch(m.text(), /작성된 내용이 없습니다/);
+  }
+  const m = mount(reviewUI('StarRatingSection'), { props: { type: '스토리', rating: 4, comment: '스토리 좋아요' } }); m.render();
+  assert.equal(m.text(), '스토리스토리 좋아요'); assert.equal(dividers(m), 1);
 });
 
 test('4-27 review detail preserves DTO mapping, null escape/time, zero hints and valid numeric ratios', async () => {
