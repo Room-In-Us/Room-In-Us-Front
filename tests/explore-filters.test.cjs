@@ -461,7 +461,7 @@ const priceText = (headCount, price, props = {}) => {
   const m = mount('src/shared/components/ContentCard.tsx', { props: { data: { ...theme(1), price }, headCount, ...props } });
   const text = cardText(m.render()).replace(/\s+/g, ' ');
   m.unmount();
-  return (text.match(/(?:1인)?₩.*$/) || [''])[0].trim();
+  return (text.match(/(?:1인|혼방가)?₩.*$/) || [''])[0].trim();
 };
 
 test('ContentCard: list cards show per-person price next to the total for 2+ people', () => {
@@ -470,10 +470,16 @@ test('ContentCard: list cards show per-person price next to the total for 2+ peo
 });
 
 test('ContentCard: per-person price is not duplicated for 1 person', () => {
-  assert.equal(priceText(1, 20000), '₩ 20000');
+  assert.equal(priceText(1, 20000), '혼방가₩ 20000');
 });
 
 test('ContentCard: home and search cards keep the existing per-person minimum price format', () => {
   assert.equal(priceText(2, 20000, { type: 'home' }), '1인₩ 20000 ~');
   assert.equal(priceText(2, 20000, { type: 'search' }), '1인₩ 20000 ~');
+});
+
+test('ContentCard: 1-person list price is labelled as solo price (혼방가)', () => {
+  assert.equal(priceText(1, 20000), '혼방가₩ 20000');
+  assert.doesNotMatch(priceText(3, 60000), /혼방가/);
+  assert.doesNotMatch(priceText(2, 20000, { type: 'home' }), /혼방가/);
 });
