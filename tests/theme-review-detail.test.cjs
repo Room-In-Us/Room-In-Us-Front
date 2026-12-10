@@ -76,7 +76,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id.endsWith('/api/themeLikeAPI') && !deferLikes) return { postThemeLikeAPI: id => { mutations.push(['post', id]); return Promise.resolve(); }, deleteThemeLikeAPI: id => { mutations.push(['delete', id]); return Promise.resolve(); } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.includes('app/API')) return { api };
-      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/lib/themeDetailPath') || id.endsWith('/hooks/useDebouncedCallback')) {
+      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.endsWith('/filter/filterAtoms') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/lib/themeDetailPath') || id.endsWith('/hooks/useDebouncedCallback')) {
         let target = path.resolve(path.dirname(filename), id);
         if (!path.extname(target)) target += '.ts';
         return load(target);
@@ -328,7 +328,7 @@ test('4-27 participants keep nullable fields, writer order, desktop/mobile info 
   for (const isMobile of [false, true]) {
     const m = mount(reviewUI('PlayMemberSection'), { isMobile, props: { participantList: reviewDetail().participantList } }); m.render();
     assert.match(m.text(), /P1방고수글쓴이P2-/); assert.doesNotMatch(m.text(), /・/);
-    if (isMobile) m.nodes(node => node.props.onClick && String(node.type).includes('infoIcon.svg'))[0].props.onClick();
+    if (isMobile) m.nodes(node => node.props['aria-label'] === '루미너스 숙련도 방 수 기준 안내')[0].props.onClick();
     else m.nodes(node => node.props.onMouseEnter)[0].props.onMouseEnter();
     m.render(); assert.equal(m.children('InfoBox').length, 1); assert.equal(m.listeners.get('mousedown').size, 1); assert.equal(m.listeners.get('touchstart').size, 1);
     const inside = {}; m.nodes(node => node.props.ref)[0].props.ref.current = { contains: value => value === inside };
@@ -336,6 +336,27 @@ test('4-27 participants keep nullable fields, writer order, desktop/mobile info 
     m.dispatch('touchstart', { target: null }); assert.equal(m.nodes(node => node.props.$isInfoOpen === true).length, 0);
     m.update({ participantList: [] }); await m.settle(); assert.doesNotMatch(m.text(), /글쓴이/);
     m.unmount(); assert.equal(m.listeners.get('mousedown').size, 0); assert.equal(m.listeners.get('touchstart').size, 0);
+  }
+});
+
+test('#335 mobile proficiency info buttons open on tap and close on re-tap or outside tap', () => {
+  for (const relative of ['src/features/level/ui/LevelTabSection.tsx', reviewUI('PlayMemberSection')]) {
+    const m = mount(relative, { isMobile: true, props: { participantList: reviewDetail().participantList } }); m.render();
+    const button = () => m.nodes(n => n.props['aria-label'] === '루미너스 숙련도 방 수 기준 안내')[0];
+    const popup = () => m.nodes(n => Object.hasOwn(n.props, '$isInfoOpen'))[0];
+    const tap = target => { m.dispatch('touchstart', { target }); m.dispatch('mousedown', { target }); button().props.onClick(); m.render(); };
+    assert.equal(button().props.type, 'button', relative); assert.equal(button().props['aria-expanded'], false); assert.equal(popup(), undefined);
+    tap('icon');
+    assert.equal(button().props['aria-expanded'], true); assert.equal(popup().props.$isInfoOpen, true); assert.equal(m.children('InfoBox').length, 1);
+    assert.equal(m.nodes(n => Object.hasOwn(n.props, 'isInfoOpen')).length, 0);
+    const wrapper = m.nodes(n => n.props.ref && [].concat(n.props.children).includes(button()))[0];
+    wrapper.props.ref.current = { contains: node => node === 'icon' };
+    tap('icon');
+    assert.equal(button().props['aria-expanded'], false, relative); assert.equal(popup(), undefined);
+    tap('icon'); wrapper.props.ref.current = { contains: node => node === 'icon' };
+    m.dispatch('touchstart', { target: 'outside' });
+    assert.equal(popup(), undefined); assert.equal(m.listeners.get('touchstart').size, 0);
+    m.unmount();
   }
 });
 
@@ -353,9 +374,20 @@ test('4-27 stars retain half/full/empty ratings, empty versus undefined comments
     const icons = m.nodes(node => String(node.type).includes('/reviewWrite/star'));
     assert.equal(icons.length, 5); assert.equal(icons.filter(node => String(node.type).includes('/star.svg')).length, rating === 2.5 ? 2 : rating === 5 ? 5 : 0);
     assert.equal(icons.filter(node => String(node.type).includes('starhalf')).length, rating === 2.5 ? 1 : 0);
-    assert.match(m.text(), /작성된 내용이 없습니다/); assert.equal(m.nodes(node => node.props.selected === true).length, 0);
+    assert.doesNotMatch(m.text(), /작성된 내용이 없습니다/); assert.equal(m.nodes(node => node.props.selected === true).length, 0);
     m.update({ recommendedCloth: 'PANTS', comment: undefined }); assert.equal(m.nodes(node => node.props.selected === true).length, 2); assert.doesNotMatch(m.text(), /작성된 내용이 없습니다/);
   }
+});
+
+test('#318 star sections hide empty comments and keep only the rating', () => {
+  const dividers = m => m.nodes(node => node.type === 'styled.hr').length;
+  for (const comment of ['', '   ', undefined, null]) {
+    const m = mount(reviewUI('StarRatingSection'), { props: { type: '난이도', rating: 3, comment } }); m.render();
+    assert.equal(m.text(), '난이도'); assert.equal(dividers(m), 0);
+    m.update({ type: '활동성', recommendedCloth: null }); assert.equal(dividers(m), 1); assert.doesNotMatch(m.text(), /작성된 내용이 없습니다/);
+  }
+  const m = mount(reviewUI('StarRatingSection'), { props: { type: '스토리', rating: 4, comment: '스토리 좋아요' } }); m.render();
+  assert.equal(m.text(), '스토리스토리 좋아요'); assert.equal(dividers(m), 1);
 });
 
 test('4-27 review detail preserves DTO mapping, null escape/time, zero hints and valid numeric ratios', async () => {
@@ -825,6 +857,22 @@ for (const item of exploreCases.filter(item => item.name !== 'favorites')) test(
   m.children('CustomPagination')[0].props.onPageChange(2); m.render(); await m.settle();
   requests[1].resolve({ contents: [exploreTheme(2)] }); await m.settle();
   assert.equal(m.children('CustomPagination')[0].props.currentPage, 2); assert.equal(exploreIds(m)[0], 117); assert.equal(requests.length, 3);
+});
+
+test('async lists: favorites pages on the server (16 desktop / 4 mobile), resets on headcount and clamps a vanished last page', async () => {
+  const item = exploreCases.find(entry => entry.name === 'favorites'), m = mount(item.file); m.render();
+  const sent = () => exploreRequests(m, item).map(({ config: { params } }) => [params.headcount, params.page, params.size]);
+  exploreRequests(m, item)[0].resolve({ contents: Array.from({ length: 16 }, (_, i) => exploreTheme(i + 1)), totalPages: 3 }); await m.settle();
+  assert.equal(exploreCards(m).length, 16); assert.equal(m.children('CustomPagination')[0].props.totalPages, 3);
+  m.children('CustomPagination')[0].props.onPageChange(3); m.render(); await m.settle();
+  exploreRequests(m, item)[1].resolve({ contents: [], totalPages: 2 }); await m.settle(); // 다른 곳에서 찜 해제해 3페이지가 사라짐
+  assert.equal(m.children('CustomPagination')[0].props.currentPage, 2);
+  exploreRequests(m, item)[2].resolve({ contents: [exploreTheme(17)], totalPages: 2 }); await m.settle();
+  assert.equal(exploreCards(m)[0].props.listPosition, 17);
+  m.setAtom('headCountState', 3); await m.settle();
+  assert.deepEqual(sent(), [[2, 1, 16], [2, 3, 16], [2, 2, 16], [3, 1, 16]]); // 인원수 변경은 옛 페이지 요청 없이 1페이지만
+  const mobile = mount(item.file, { isMobile: true }); mobile.render();
+  assert.equal(exploreRequests(mobile, item)[0].config.params.size, 4);
 });
 
 test('async lists: search explicit retries with the same keyword have independent generations and preserve raw query arguments', async () => {

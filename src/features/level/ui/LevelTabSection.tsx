@@ -45,8 +45,8 @@ export default function LevelTabSection() {
   }, [navigate, setActiveLevel]);
 
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      // document에 전달되는 mousedown의 대상은 DOM Node 또는 null이다.
+    function handleClickOutside(e: MouseEvent | TouchEvent) {
+      // document에 전달되는 포인터 이벤트의 대상은 DOM Node 또는 null이다.
       if (infoRef.current && !infoRef.current.contains(e.target as Node | null)) {
         setIsInfoOpen(false);
       }
@@ -54,10 +54,12 @@ export default function LevelTabSection() {
 
     if (isInfoOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
     };
   }, [isInfoOpen]);
 
@@ -73,14 +75,22 @@ export default function LevelTabSection() {
                 onMouseLeave={() => setIsInfoOpen(false)}
               >
                 <InfoIcon src={CircleInfoIcon} />
-                <InfoPopup ref={infoRef} isInfoOpen={isInfoOpen}>
+                <InfoPopup ref={infoRef} $isInfoOpen={isInfoOpen}>
                   <InfoBox />
                 </InfoPopup>
               </IconWrapper>)}
-              {isMobile && (<IconWrapper>
-                <InfoIcon src={CircleInfoIcon} onClick={() => setIsInfoOpen(prev => !prev)} />
+              {/* 아이콘까지 ref 범위에 넣어 아이콘 재탭 시 바깥 클릭으로 닫혔다 다시 열리지 않게 한다. */}
+              {isMobile && (<IconWrapper ref={infoRef}>
+                <InfoButton
+                  type="button"
+                  aria-label="루미너스 숙련도 방 수 기준 안내"
+                  aria-expanded={isInfoOpen}
+                  onClick={() => setIsInfoOpen(prev => !prev)}
+                >
+                  <InfoIcon src={CircleInfoIcon} alt="" />
+                </InfoButton>
                 {isInfoOpen && (
-                  <InfoPopup ref={infoRef}>
+                  <InfoPopup $isInfoOpen>
                     <InfoBox />
                   </InfoPopup>
                 )}
@@ -224,9 +234,18 @@ const IconWrapper = styled.div`
   display: inline-block;
 `;
 
-const InfoPopup = styled.div<{ isInfoOpen?: boolean }>`
-  visibility: ${({ isInfoOpen }) => (isInfoOpen ? 'visible' : 'hidden')};
-  opacity: ${({ isInfoOpen }) => (isInfoOpen ? '1' : '0')};
+const InfoButton = styled.button`
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+`;
+
+const InfoPopup = styled.div<{ $isInfoOpen?: boolean }>`
+  visibility: ${({ $isInfoOpen }) => ($isInfoOpen ? 'visible' : 'hidden')};
+  opacity: ${({ $isInfoOpen }) => ($isInfoOpen ? '1' : '0')};
   transition: all 0.2s ease-in-out;
   position: absolute;
   top: 100%;

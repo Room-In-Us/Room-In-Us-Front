@@ -255,6 +255,10 @@ const ThoughtInput = styled.textarea`
   background: none;
   resize: none;
 
+  &::placeholder {
+    color: var(--RIU_Monochrome-80, #A1A4B5);
+  }
+
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {

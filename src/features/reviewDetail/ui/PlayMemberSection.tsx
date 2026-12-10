@@ -52,10 +52,18 @@ function PlayMemberSection({ participantList }: PlayMemberSectionProps) {
             </InfoPopup>
           </IconWrapper>
         ) : (
-          <IconWrapper>
-            <StyledInfoIcon onClick={() => setIsInfoOpen((prev) => !prev)} />
+          // 아이콘까지 ref 범위에 넣어 아이콘 재탭 시 바깥 클릭으로 닫혔다 다시 열리지 않게 한다.
+          <IconWrapper ref={infoRef}>
+            <InfoButton
+              type="button"
+              aria-label="루미너스 숙련도 방 수 기준 안내"
+              aria-expanded={isInfoOpen}
+              onClick={() => setIsInfoOpen((prev) => !prev)}
+            >
+              <StyledInfoIcon />
+            </InfoButton>
             {isInfoOpen && (
-              <InfoPopup ref={infoRef} $isInfoOpen>
+              <InfoPopup $isInfoOpen>
                 <InfoBox />
               </InfoPopup>
             )}
@@ -129,6 +137,15 @@ const IconWrapper = styled.div`
   position: relative;
   display: inline-flex;
   align-items: center;
+`;
+
+const InfoButton = styled.button`
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 `;
 
 const InfoPopup = styled.div<{ $isInfoOpen: boolean }>`

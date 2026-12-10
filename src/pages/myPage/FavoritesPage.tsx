@@ -49,13 +49,17 @@ const PageWrapper = styled.div`
   align-items: center;
 `;
 
+// 카드 4열(숙련도·장르 목록과 같은 70rem), 태블릿 2열
 const ContentWrapper = styled.div`
-  width: 36.25rem;
+  width: 70rem;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2.5rem;
 
+  @media (max-width: 1024px) {
+    width: 43.3125rem;
+  }
   @media (max-width: 768px) {
     width: 21.6875em;
     gap: 1.25rem;

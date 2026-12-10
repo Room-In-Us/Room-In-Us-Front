@@ -3,7 +3,6 @@ import PropTypes from "prop-types";
 import StarIcon from "../../../shared/assets/icons/reviewWrite/star.svg?react";
 import EmptyStar from "../../../shared/assets/icons/reviewWrite/starEmpty.svg?react";
 import HalfStar from '../../../shared/assets/icons/reviewWrite/starhalf.svg?react';
-import NoDataIcon from "../../../shared/assets/images/common/noData/noDataImageSmall.png";
 import type { ThemeReviewRecommendedCloth } from '../../../shared/types/review';
 
 type StarRatingSectionProps = {
@@ -14,6 +13,8 @@ type StarRatingSectionProps = {
 };
 
 function StarRatingSection({ type, rating, comment, recommendedCloth }: StarRatingSectionProps) {
+  const hasComment = typeof comment === 'string' && comment.trim() !== '';
+
   // 별 배열 생성
   const renderStars = () => {
     return Array.from({ length: 5 }).map((_, i) => {
@@ -47,20 +48,13 @@ function StarRatingSection({ type, rating, comment, recommendedCloth }: StarRati
           {/* 별점 */}
           <StarRatingWrapper>{renderStars()}</StarRatingWrapper>
         </TitleWrapper>
-      <Divider/>
-      {/* 설명 */}
-      {comment !== '' ? (
+      {(hasComment || type === '활동성') && <Divider/>}
+      {/* 설명: 내용이 없으면 별점만 표시 (#318) */}
+      {hasComment && (
         <Description>
           {comment}
         </Description>
-      ) : (
-        <NoDataWrapper>
-          <StyledNoDataIcon src={NoDataIcon}/>
-          <NoDataText>
-            작성된 내용이 없습니다.
-          </NoDataText>
-        </NoDataWrapper>
-      ) }
+      )}
 
       {/* 복장 추천 */}
       {type === '활동성' &&
@@ -232,42 +226,5 @@ const ClothText = styled.div<{ selected: boolean }>`
 
   @media (max-width: 768px) {
     font-size: 0.625rem;
-  }
-`;
-
-const NoDataWrapper = styled.div`
-  height: 18.75rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 1rem;
-  align-self: stretch;
-
-  @media (max-width: 768px) {
-    height: 10.625rem;
-    gap: 0.3125rem;
-  }
-`;
-
-const StyledNoDataIcon = styled.img`
-  width: 3.75rem;
-  height: 3.75rem;
-
-  @media (max-width: 768px) {
-    width: 3.125rem;
-    height: 3.125rem;
-  }
-`;
-
-const NoDataText = styled.div`
-  color: var(--RIU_Monochrome-90, #9192A5);
-  text-align: center;
-  font-family: 'Pretendard-Medium';
-  font-size: 0.75rem;
-  line-height: 150%;
-
-  @media (max-width: 768px) {
-    font-size: 0.6875rem;
   }
 `;

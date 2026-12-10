@@ -9,9 +9,11 @@ type StarRatingProps = {
   value?: number | null;
   onChange?: (value: number) => void;
   feedbackTexts?: string[];
+  // 있으면 「없음」(0점) 선택을 허용하고 0점일 때 이 문구를 보여준다 (#328)
+  zeroText?: string;
 };
 
-export default function StarRating({ value = 0, onChange, feedbackTexts }: StarRatingProps) {
+export default function StarRating({ value = 0, onChange, feedbackTexts, zeroText }: StarRatingProps) {
   const [hovered, setHovered] = useState<number | null>(null);
 
   const handleMouseEnter = (value: number) => setHovered(value);
@@ -42,11 +44,20 @@ export default function StarRating({ value = 0, onChange, feedbackTexts }: StarR
 
   const texts = feedbackTexts?.length ? feedbackTexts : FEEDBACK_TEXT;
 
-  const feedbackText = rating !== null && rating > 0 ? texts[Math.round(rating * 2) - 1] : '\u00A0';
+  const feedbackText = rating !== null && rating > 0
+    ? texts[Math.round(rating * 2) - 1]
+    : rating === 0 && zeroText ? zeroText : '\u00A0';
 
   return (
     <Container>
-      <Stars onMouseLeave={handleMouseLeave}>{renderStars()}</Stars>
+      <Stars onMouseLeave={handleMouseLeave}>
+        {zeroText && (
+          <ZeroButton type="button" $selected={value === 0} onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)}>
+            없음
+          </ZeroButton>
+        )}
+        {renderStars()}
+      </Stars>
       <FeedbackText>{feedbackText}</FeedbackText>
     </Container>
   );
@@ -67,6 +78,7 @@ const StarWrapper = styled.div`
 
 const Stars = styled.div`
   display: flex;
+  align-items: center;
   position: relative;
   gap: 0.375em;
 
@@ -113,4 +125,19 @@ const Half = styled.div<{ $right?: boolean }>`
   height: 100%;
   z-index: 1;
   cursor: pointer;
+`;
+
+const ZeroButton = styled.button<{ $selected: boolean }>`
+  padding: 0.25em 0.5em;
+  border-radius: 0.3125em;
+  border: 1px solid ${({ $selected }) => ($selected ? 'var(--RIU_Primary-100, #718FF2)' : 'var(--RIU_Monochrome-60, #C4C6D1)')};
+  background: none;
+  color: ${({ $selected }) => ($selected ? 'var(--RIU_Primary-100, #718FF2)' : 'var(--RIU_Monochrome-100, #818496)')};
+  font-family: Pretendard-Medium;
+  font-size: 0.75em;
+  cursor: pointer;
+
+  @media (max-width: 768px) {
+    font-size: 0.625em;
+  }
 `;

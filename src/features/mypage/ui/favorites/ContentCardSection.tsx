@@ -6,6 +6,8 @@ import { useRecoilValue } from "recoil";
 import { headCountState } from "../../model/favoriteAtom";
 import NoDataImg from "../../../../shared/assets/images/common/noData/noDataImageLarge.png";
 import type { ThemeResponse } from "../../../../shared/types/theme";
+import CustomPagination from "../../../../shared/components/CustomPagination";
+import useDevice from "../../../../shared/hooks/useDevice";
 
 export default function ContentCardSection() {
 
@@ -13,14 +15,24 @@ export default function ContentCardSection() {
 	const headCount = useRecoilValue(headCountState);
 
 	const [themeList, setThemeList] = useState<ThemeResponse[]>([]);
+
+	// 페이지네이션 상태 (숙련도·장르 목록과 같은 개수, 페이지는 서버에서 나눠 받음)
+	const { isMobile } = useDevice();
+	const itemsPerPage = isMobile ? 4 : 16;
+	const [currentPage, setCurrentPage] = useState(1);
+	const [totalPages, setTotalPages] = useState(1);
+	const sectionTopRef = useRef<HTMLDivElement>(null);
+	const pageKey = `${headCount}-${itemsPerPage}`;
+	const lastPageKey = useRef(pageKey);
+
 	const requestGeneration = useRef(0);
-	const requestContext = useRef({ headCount });
+	const requestContext = useRef({ headCount, currentPage, itemsPerPage });
 
 	useLayoutEffect(() => {
-		requestContext.current = { headCount };
+		requestContext.current = { headCount, currentPage, itemsPerPage };
 		requestGeneration.current += 1;
 		return () => { requestGeneration.current += 1; };
-	}, [headCount]);
+	}, [headCount, currentPage, itemsPerPage]);
 
 	const handleUnlike = (themeId: ThemeResponse['themeId']) => {
 		setThemeList(prevList => 
@@ -33,15 +45,29 @@ export default function ContentCardSection() {
 	};
 
 	useEffect(() => {
+		// 인원수·페이지 크기가 바뀌면 1페이지부터 다시 받는다 (옛 페이지로 한 번 더 요청하지 않음)
+		if (lastPageKey.current !== pageKey) {
+			lastPageKey.current = pageKey;
+			if (currentPage !== 1) {
+				setCurrentPage(1);
+				return;
+			}
+		}
 		let active = true;
 		const generation = ++requestGeneration.current;
 		const isCurrent = () => active && requestGeneration.current === generation
-			&& requestContext.current.headCount === headCount;
+			&& requestContext.current.headCount === headCount
+			&& requestContext.current.currentPage === currentPage
+			&& requestContext.current.itemsPerPage === itemsPerPage;
 		const fetchData = async () => {
 			try {
-				const response = await getFavoriteThemesAPI(headCount, 1, 1000);
+				const response = await getFavoriteThemesAPI(headCount, currentPage, itemsPerPage);
 				if (!isCurrent()) return;
 				setThemeList(response.contents);
+				// 찜 해제로 마지막 페이지가 사라졌으면 남은 마지막 페이지로 옮긴다
+				const lastPage = Math.max(response.totalPages || 1, 1);
+				setTotalPages(lastPage);
+				if (currentPage > lastPage) setCurrentPage(lastPage);
 
 				const initialLikes: Record<ThemeResponse['themeId'], boolean> = {};
 				response.contents.forEach(item => {
@@ -54,12 +80,19 @@ export default function ContentCardSection() {
 		};
 		fetchData();
 		return () => { active = false; };
-	}, [headCount]);
+	}, [headCount, currentPage, itemsPerPage, pageKey]);
 
+	const handlePageChange = (page: number) => {
+		if (page < 1 || page > totalPages) return;
+		setCurrentPage(page);
+	};
+
+	// ponytail: 찜 해제한 카드는 지금 페이지에서 숨기기만 한다(해제 API가 끝나기 전에 onUnlike가 불려 바로 재조회하면 옛 목록이 온다).
+	// 페이지를 옮기면 서버 기준으로 다시 받으므로 해제 개수만큼 다음 페이지 항목이 앞당겨져 한 번 건너뛸 수 있다. 문제 되면 해제 API 완료 뒤 현재 페이지 재조회.
 	const visibleThemeList = themeList.filter((item) => item.isLiked !== false);
 
 	return (
-		<Wrapper>
+		<Wrapper ref={sectionTopRef}>
 			{visibleThemeList.length === 0 ? (
 			<NoDataWrapper>
 			<img src={NoDataImg} alt="찜한 방탈출 없음" />
@@ -68,32 +101,62 @@ export default function ContentCardSection() {
 			</NonDataTextWrapper>
 			</NoDataWrapper>
 			) : (
-				visibleThemeList.map((items, index) => (
+				<ListWrapper>
+				{visibleThemeList.map((items, index) => (
 					<ContentCard
 						listName="찜한테마"
-						listPosition={index + 1}
+						listPosition={(currentPage - 1) * itemsPerPage + index + 1}
 						key={items.themeId}
 						data={{ ...items, price: items.price != null ? items.price * headCount : null }}
 						headCount={headCount}
 						onUnlike={handleUnlike}
 						backButtonText="내가 찜한 테마 목록으로 돌아가기"
 					/>
-				))
+				))}
+				</ListWrapper>
+			)}
+
+			{/* 페이지네이션 (한 페이지 카드를 모두 해제해도 다른 페이지로 갈 수 있게 유지) */}
+			{(visibleThemeList.length > 0 || totalPages > 1) && (
+				<CustomPagination
+					currentPage={currentPage}
+					totalPages={totalPages}
+					onPageChange={handlePageChange}
+					scrollTargetRef={sectionTopRef}
+				/>
 			)}
 		</Wrapper>
 	)
 }
 
 const Wrapper = styled.div`
-	display: flex;
-	justify-content: space-between;
-	align-items: flex-start;
-	align-content: flex-start;
-	row-gap: 1.25em;
-	align-self: stretch;
-	flex-wrap: wrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 1.875rem;
 
+  @media (max-width: 1024px) {
+    gap: 1.40625rem;
+  }
   @media (max-width: 768px) {
+    gap: 0.625rem;
+  }
+`;
+
+// 숙련도·장르 목록(LevelContentSection) ListWrapper와 같은 배치
+const ListWrapper = styled.div`
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+
+  @media (max-width: 1024px) {
+    gap: 0.9375rem;
+    justify-content: space-between;
+  }
+  @media (max-width: 768px) {
+    gap: 0.625rem;
     justify-content: center;
   }
 `;

@@ -291,7 +291,7 @@ test('4-19 first section preserves nullable rating, evaluation, 500 limit, image
   }
 });
 
-test('4-19 third section preserves five scores/comments, 200 limit, clothing and existing zero-to-null ratio', () => {
+test('4-19 third section preserves five scores/comments, 200 limit, clothing and zero ratio', () => {
   const fields = ['level', 'horrorLevel', 'activityLevel', 'storyLevel', 'interiorLevel'];
   const comments = ['levelComment', 'horrorComment', 'activityComment', 'storyComment', 'interiorComment'];
   for (const isMobile of [false, true]) {
@@ -306,9 +306,34 @@ test('4-19 third section preserves five scores/comments, 200 limit, clothing and
     }
     m.children('InputBox')[2].props.handleSelect('PANTS'); m.render(); assert.equal(m.atoms[familyKey(7)].recommendedCloth, 'PANTS');
     m.children('InputBox')[2].props.handleSelect(null); m.children('RangeItem')[0].props.onChange(0); m.render();
-    assert.equal(m.atoms[familyKey(7)].recommendedCloth, null); assert.equal(m.atoms[familyKey(7)].lockRatio, null);
+    assert.equal(m.atoms[familyKey(7)].recommendedCloth, null); assert.equal(m.atoms[familyKey(7)].lockRatio, 0);
     m.children('RangeItem')[0].props.onChange(60); m.render(); assert.equal(m.atoms[familyKey(7)].lockRatio, 6);
   }
+});
+
+test('#322 titles show the current star score and lock ratio next to the label', { skip: !!process.env.REVIEW_UI_BASELINE }, () => {
+  const box = mount(ui('InputBox.tsx'), { props: { label: '난이도', placeholder: '', value: '', rateValue: null, rateOnChange() {}, onChange() {} } }); box.render();
+  assert.equal(box.text().includes('⭐'), false);
+  for (const [rateValue, shown] of [[3.5, '⭐ 3.5'], [5, '⭐ 5']]) { box.update({ rateValue }); assert.equal(box.text().startsWith(`난이도*${shown}`), true); }
+  for (const isMobile of [false, true]) {
+    const m = mount(ui('ReviewThird.tsx'), { isMobile, props: { themeData: { themeId: 7 } } }); m.render();
+    assert.equal(m.text().includes('장치/자물쇠 비율*5:5'), true);
+    m.children('RangeItem')[0].props.onChange(70); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*7:3'), true);
+    m.children('RangeItem')[0].props.onChange(0); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*0:10'), true);
+  }
+});
+
+test('#336 lock ratio 0:10 is stored as 0, not null, and survives submit', async () => {
+  for (const isMobile of [false, true]) {
+    const m = mount(ui('ReviewThird.tsx'), { isMobile, props: { themeData: { themeId: 7 } } }); m.render();
+    for (const [value, ratio] of [[0, 0], [4, 0], [10, 1], [0, 0]]) {
+      m.children('RangeItem')[0].props.onChange(value); m.render(); assert.equal(m.atoms[familyKey(7)].lockRatio, ratio);
+    }
+    assert.equal(m.children('RangeItem')[0].props.value, 0); assert.equal(m.text().includes('장치/자물쇠 비율*0:10'), true);
+  }
+  const modal = await reviewModal({ isEditMode: false });
+  modal.setDraft(7, { lockRatio: 0 }); const pending = submitReview(modal);
+  assert.equal(modal.requests[0].data.lockRatio, 0); modal.requests[0].resolve({ reviewId: 82 }); await pending;
 });
 
 test('4-19 participant callbacks preserve raw proficiency, note, owner/delete behavior', () => {
@@ -530,7 +555,8 @@ test('4-21 original score/evaluation rules now run before both requests and keep
   const fields = ['satisfactionLevel', 'level', 'horrorLevel', 'activityLevel', 'storyLevel', 'interiorLevel'];
   for (const isEditMode of [false, true]) {
     for (const field of fields) {
-      for (const value of [null, undefined, 0]) {
+      // 공포도·활동성 0점은 「없음」 선택이라 유효하다 (#328)
+      for (const value of ['horrorLevel', 'activityLevel'].includes(field) ? [null, undefined] : [null, undefined, 0]) {
         const m = await reviewModal({ isEditMode, reviewId: 81 }); m.setDraft(7, { [field]: value }); const draft = m.atoms[familyKey(7)];
         await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.equal(m.atoms[familyKey(7)], draft);
         assert.equal(m.children('PopUpModal')[0].props.messageList.length, 1);
@@ -540,6 +566,35 @@ test('4-21 original score/evaluation rules now run before both requests and keep
     await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.deepEqual(plain(m.children('PopUpModal')[0].props.messageList), ['총평 선택']);
     m.setDraft(7, { review: 'FLOWER', participantList: [{ proficiency: '', remark: '' }, { remark: '' }] });
     await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.match(m.children('PopUpModal')[0].props.messageList[0], /1, 2번의 숙련도/);
+  }
+});
+
+test('#328 horror/activity accept 0 (없음) while satisfaction/level stay 0.5+', async () => {
+  // 공포도·활동성 입력칸만 「없음」 버튼을 갖고, 누르면 0을 넘기며 0점 문구를 보여준다
+  for (const [label, zero] of [['공포도', true], ['활동성', true], ['난이도', false], ['스토리', false], ['인테리어', false]]) {
+    const m = mount(ui('InputBox.tsx'), { props: { label, placeholder: '', value: '', rateValue: null, rateOnChange() {}, onChange() {} } }); m.render();
+    assert.equal(Boolean(m.children('StarRating')[0].props.zeroText), zero, label);
+    // #322 제목 옆 점수: 0점은 「⭐ 0」으로 보이고 null/undefined만 숨긴다
+    m.update({ rateValue: 0 }); assert.equal(m.text().startsWith(`${label}*⭐ 0`), true, label);
+    m.update({ rateValue: undefined }); assert.equal(m.text().includes('⭐'), false, label);
+  }
+  const values = [];
+  const stars = mount(ui('StarRating.tsx'), { props: { value: null, zeroText: '공포 요소가 없어요', onChange: value => values.push(value) } }); stars.render();
+  const zeroButton = () => stars.nodes(n => n.type === 'styled.button')[0];
+  assert.equal(stars.text().includes('공포 요소가 없어요'), false);
+  zeroButton().props.onClick(); assert.deepEqual(values, [0]);
+  stars.update({ value: 0 }); assert.equal(zeroButton().props.$selected, true); assert.match(stars.text(), /공포 요소가 없어요/);
+  stars.update({ value: null }); assert.equal(zeroButton().props.$selected, false);
+  // 제출 검증: 0은 통과, null은 여전히 막힌다. 총평·난이도 0은 계속 막힌다
+  for (const isEditMode of [false, true]) {
+    const ok = await reviewModal({ isEditMode, reviewId: 81 }); ok.setDraft(7, { horrorLevel: 0, activityLevel: 0 });
+    const pending = submitReview(ok); assert.equal(ok.requests.length, 1);
+    assert.equal(ok.requests[0].data.horrorLevel, 0); assert.equal(ok.requests[0].data.activityLevel, 0);
+    ok.requests[0].resolve(isEditMode ? 'updated' : { reviewId: 82 }); await pending;
+    for (const change of [{ horrorLevel: null }, { activityLevel: undefined }, { satisfactionLevel: 0 }, { level: 0 }]) {
+      const ng = await reviewModal({ isEditMode, reviewId: 81 }); ng.setDraft(7, change);
+      await submitReview(ng); await ng.settle(); assert.equal(ng.requests.length, 0, JSON.stringify(change));
+    }
   }
 });
 
@@ -794,4 +849,22 @@ test('async autofill: returning A-B-A preserves an explicit owner clear in the s
   m.update({ themeData: { themeId: 7 } }); const writes = m.writes.length;
   m.requests[2].resolve({ proficiency: 'MASTER' }); m.requests[0].resolve({ proficiency: 'MASTER' }); await m.settle();
   assert.equal(m.atoms[familyKey(7)].participantList[0].proficiency, null); assert.equal(m.atoms[familyKey(8)].participantList[0].proficiency, 'JUNIOR'); assert.equal(m.writes.length, writes);
+});
+
+test('#324 mobile headcount info button opens on tap and closes on re-tap or outside tap', { skip: !!process.env.REVIEW_UI_BASELINE }, () => {
+  const m = mount(ui('ReviewSecond.tsx'), { isMobile: true, props: { themeData: { themeId: 324 } } }); m.render();
+  const button = () => m.nodes(n => n.props['aria-label'] === '루미너스 숙련도 방 수 기준 안내')[0];
+  const popup = () => m.nodes(n => Object.hasOwn(n.props, '$isInfoOpen'))[0];
+  const tap = target => { m.dispatch('document', 'touchstart', { target }); m.dispatch('document', 'mousedown', { target }); button().props.onClick(); m.render(); };
+  assert.equal(button().props.type, 'button'); assert.equal(button().props['aria-expanded'], false); assert.equal(popup(), undefined);
+  tap('icon');
+  assert.equal(button().props['aria-expanded'], true); assert.equal(popup().props.$isInfoOpen, true); assert.match(String(popup().props.children.type), /InfoBox$/);
+  const wrapper = m.nodes(n => n.props.ref && [].concat(n.props.children).includes(button()))[0];
+  wrapper.props.ref.current = { contains: node => node === 'icon' };
+  tap('icon');
+  assert.equal(button().props['aria-expanded'], false); assert.equal(popup(), undefined);
+  tap('icon'); wrapper.props.ref.current = { contains: node => node === 'icon' };
+  m.dispatch('document', 'touchstart', { target: 'outside' });
+  assert.equal(popup(), undefined); assert.equal(m.listeners.document.get('touchstart').size, 0);
+  m.unmount();
 });
