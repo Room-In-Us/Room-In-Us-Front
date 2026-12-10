@@ -29,6 +29,7 @@ export default function InputBox({ rateValue, rateOnChange, label, placeholder, 
       <Wrap4>       
         <ItemText>{label}</ItemText>
         <Asterisk2>*</Asterisk2>
+        {rateValue ? <ValueText>{`⭐ ${rateValue}`}</ValueText> : null}
       </Wrap4>
       <StarRating
         value={rateValue}
@@ -189,4 +190,9 @@ const Asterisk2 = styled.div`
   @media (max-width: 768px) {
     font-size: 0.75em;
   }
+`;
+
+// 항목 제목 오른쪽 현재 선택값 (#322)
+export const ValueText = styled(Asterisk2)`
+  margin-left: 0.25em;
 `;
