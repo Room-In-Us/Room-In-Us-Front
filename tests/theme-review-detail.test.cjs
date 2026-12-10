@@ -328,7 +328,7 @@ test('4-27 participants keep nullable fields, writer order, desktop/mobile info 
   for (const isMobile of [false, true]) {
     const m = mount(reviewUI('PlayMemberSection'), { isMobile, props: { participantList: reviewDetail().participantList } }); m.render();
     assert.match(m.text(), /P1방고수글쓴이P2-/); assert.doesNotMatch(m.text(), /・/);
-    if (isMobile) m.nodes(node => node.props.onClick && String(node.type).includes('infoIcon.svg'))[0].props.onClick();
+    if (isMobile) m.nodes(node => node.props['aria-label'] === '루미너스 숙련도 방 수 기준 안내')[0].props.onClick();
     else m.nodes(node => node.props.onMouseEnter)[0].props.onMouseEnter();
     m.render(); assert.equal(m.children('InfoBox').length, 1); assert.equal(m.listeners.get('mousedown').size, 1); assert.equal(m.listeners.get('touchstart').size, 1);
     const inside = {}; m.nodes(node => node.props.ref)[0].props.ref.current = { contains: value => value === inside };
@@ -336,6 +336,27 @@ test('4-27 participants keep nullable fields, writer order, desktop/mobile info 
     m.dispatch('touchstart', { target: null }); assert.equal(m.nodes(node => node.props.$isInfoOpen === true).length, 0);
     m.update({ participantList: [] }); await m.settle(); assert.doesNotMatch(m.text(), /글쓴이/);
     m.unmount(); assert.equal(m.listeners.get('mousedown').size, 0); assert.equal(m.listeners.get('touchstart').size, 0);
+  }
+});
+
+test('#335 mobile proficiency info buttons open on tap and close on re-tap or outside tap', () => {
+  for (const relative of ['src/features/level/ui/LevelTabSection.tsx', reviewUI('PlayMemberSection')]) {
+    const m = mount(relative, { isMobile: true, props: { participantList: reviewDetail().participantList } }); m.render();
+    const button = () => m.nodes(n => n.props['aria-label'] === '루미너스 숙련도 방 수 기준 안내')[0];
+    const popup = () => m.nodes(n => Object.hasOwn(n.props, '$isInfoOpen'))[0];
+    const tap = target => { m.dispatch('touchstart', { target }); m.dispatch('mousedown', { target }); button().props.onClick(); m.render(); };
+    assert.equal(button().props.type, 'button', relative); assert.equal(button().props['aria-expanded'], false); assert.equal(popup(), undefined);
+    tap('icon');
+    assert.equal(button().props['aria-expanded'], true); assert.equal(popup().props.$isInfoOpen, true); assert.equal(m.children('InfoBox').length, 1);
+    assert.equal(m.nodes(n => Object.hasOwn(n.props, 'isInfoOpen')).length, 0);
+    const wrapper = m.nodes(n => n.props.ref && [].concat(n.props.children).includes(button()))[0];
+    wrapper.props.ref.current = { contains: node => node === 'icon' };
+    tap('icon');
+    assert.equal(button().props['aria-expanded'], false, relative); assert.equal(popup(), undefined);
+    tap('icon'); wrapper.props.ref.current = { contains: node => node === 'icon' };
+    m.dispatch('touchstart', { target: 'outside' });
+    assert.equal(popup(), undefined); assert.equal(m.listeners.get('touchstart').size, 0);
+    m.unmount();
   }
 });
 
