@@ -795,3 +795,21 @@ test('async autofill: returning A-B-A preserves an explicit owner clear in the s
   m.requests[2].resolve({ proficiency: 'MASTER' }); m.requests[0].resolve({ proficiency: 'MASTER' }); await m.settle();
   assert.equal(m.atoms[familyKey(7)].participantList[0].proficiency, null); assert.equal(m.atoms[familyKey(8)].participantList[0].proficiency, 'JUNIOR'); assert.equal(m.writes.length, writes);
 });
+
+test('#324 mobile headcount info button opens on tap and closes on re-tap or outside tap', { skip: !!process.env.REVIEW_UI_BASELINE }, () => {
+  const m = mount(ui('ReviewSecond.tsx'), { isMobile: true, props: { themeData: { themeId: 324 } } }); m.render();
+  const button = () => m.nodes(n => n.props['aria-label'] === '루미너스 숙련도 방 수 기준 안내')[0];
+  const popup = () => m.nodes(n => Object.hasOwn(n.props, '$isInfoOpen'))[0];
+  const tap = target => { m.dispatch('document', 'touchstart', { target }); m.dispatch('document', 'mousedown', { target }); button().props.onClick(); m.render(); };
+  assert.equal(button().props.type, 'button'); assert.equal(button().props['aria-expanded'], false); assert.equal(popup(), undefined);
+  tap('icon');
+  assert.equal(button().props['aria-expanded'], true); assert.equal(popup().props.$isInfoOpen, true); assert.match(String(popup().props.children.type), /InfoBox$/);
+  const wrapper = m.nodes(n => n.props.ref && [].concat(n.props.children).includes(button()))[0];
+  wrapper.props.ref.current = { contains: node => node === 'icon' };
+  tap('icon');
+  assert.equal(button().props['aria-expanded'], false); assert.equal(popup(), undefined);
+  tap('icon'); wrapper.props.ref.current = { contains: node => node === 'icon' };
+  m.dispatch('document', 'touchstart', { target: 'outside' });
+  assert.equal(popup(), undefined); assert.equal(m.listeners.document.get('touchstart').size, 0);
+  m.unmount();
+});

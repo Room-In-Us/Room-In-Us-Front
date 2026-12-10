@@ -114,8 +114,8 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
 
   // info 팝업 효과
   useEffect(() => {
-    function handleClickOutside(e: MouseEvent) {
-      // document의 mousedown target은 DOM Node 또는 null이다.
+    function handleClickOutside(e: MouseEvent | TouchEvent) {
+      // document의 포인터 이벤트 target은 DOM Node 또는 null이다.
       if (infoRef.current && !infoRef.current.contains(e.target as Node | null)) {
         setIsInfoOpen(false);
       }
@@ -123,10 +123,12 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
 
     if (isInfoOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('touchstart', handleClickOutside);
     }
 
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
     };
   }, [isInfoOpen]);
 
@@ -464,10 +466,18 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
             <Wrap>
               <ItemText>플레이 인원</ItemText>
               <Asterisk2>*</Asterisk2>
-              <IconWrapper>
-                <CircleInfoIcon onClick={() => setIsInfoOpen(prev => !prev)} />
+              {/* 아이콘까지 ref 범위에 넣어 아이콘 재탭 시 바깥 클릭으로 닫혔다 다시 열리지 않게 한다. */}
+              <IconWrapper ref={infoRef}>
+                <InfoButton
+                  type="button"
+                  aria-label="루미너스 숙련도 방 수 기준 안내"
+                  aria-expanded={isInfoOpen}
+                  onClick={() => setIsInfoOpen(prev => !prev)}
+                >
+                  <CircleInfoIcon />
+                </InfoButton>
                 {isInfoOpen && (
-                  <InfoPopup ref={infoRef}>
+                  <InfoPopup $isInfoOpen>
                     <InfoBox />
                   </InfoPopup>
                 )}
@@ -656,6 +666,15 @@ const Asterisk2 = styled.div`
 const IconWrapper = styled.div`
   position: relative;
   display: inline-block;
+`;
+
+const InfoButton = styled.button`
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 `;
 
 const InfoPopup = styled.div<{ $isInfoOpen?: boolean }>`
