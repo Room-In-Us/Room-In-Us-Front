@@ -96,10 +96,17 @@ export default function VisitDatePicker({ disabled, themeId, onChange, value }: 
 
   const [isOpen, setIsOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
+  // 상단 「yyyy년 M월」을 누르면 라이브러리 기본 월·연 선택 화면(showMonthYearPicker)으로 전환
+  const [isMonthView, setIsMonthView] = useState(false);
   const [review, setReview] = useRecoilState(reviewStateFamily(themeId));
 
   const handleChange = (date: Date | null) => {
     if (!date) return;
+    // 월·연 선택 화면에서 고른 달은 확정하지 않고 그 달의 날짜 화면으로 돌아감
+    if (isMonthView) {
+      setIsMonthView(false);
+      return;
+    }
     const formatted = format(date, 'yyyy-MM-dd'); 
     if (themeId != null) {
       setReview((prev) => ({
@@ -120,16 +127,13 @@ export default function VisitDatePicker({ disabled, themeId, onChange, value }: 
     setTimeout(() => {
       setIsOpen(false);
       setIsClosing(false);
+      setIsMonthView(false);
     }, 200);
   };
 
   const handleToggle = () => {
     if (isOpen) {
-      setIsClosing(true);
-      setTimeout(() => {
-        setIsOpen(false);
-        setIsClosing(false);
-      }, 200); 
+      handleClose();
     } else {
       setIsOpen(true); 
     }
@@ -145,21 +149,26 @@ export default function VisitDatePicker({ disabled, themeId, onChange, value }: 
     <StyledDatePickerWrapper>
       <StyledDatePicker
         open={isOpen}
-        shouldCloseOnSelect
         onClickOutside={handleClose}
         disabled={disabled}
         calendarClassName={isClosing ? "fade-out" : "fade-in"}
-        selected={selectedDate}
+        // 월·연 선택 화면에서는 선택값을 비워, 이미 선택된 달을 눌러도 onChange가 호출되게 함
+        selected={isMonthView ? null : selectedDate}
         onChange={handleChange}
+        showMonthYearPicker={isMonthView}
+        // 월을 골라도 닫히지 않고 고른 달(preSelection)을 유지
+        shouldCloseOnSelect={!isMonthView}
+        // 기본 absolute는 후기 모달 Scroll(overflow-y: auto, overflow-x: hidden) 안에서 잘림 → 화면 기준 fixed로 배치
+        popperProps={{ strategy: 'fixed' }}
         locale={ko}
         dateFormat="yyyy.MM.dd"
-        renderCustomHeader={({ date, decreaseMonth, increaseMonth }) => (
+        renderCustomHeader={({ date, decreaseMonth, increaseMonth, decreaseYear, increaseYear }) => (
           <CalendarHeader>
-            <LeftArrowBtn onClick={decreaseMonth}>◀</LeftArrowBtn>
-            <MonthText>
-              {date.getFullYear()}년 {date.getMonth() + 1}월
+            <LeftArrowBtn onClick={isMonthView ? decreaseYear : decreaseMonth}>◀</LeftArrowBtn>
+            <MonthText type="button" onClick={() => setIsMonthView((prev) => !prev)}>
+              {date.getFullYear()}년{isMonthView ? '' : ` ${date.getMonth() + 1}월`}
             </MonthText>
-            <RightArrowBtn onClick={increaseMonth}>▶</RightArrowBtn>
+            <RightArrowBtn onClick={isMonthView ? increaseYear : increaseMonth}>▶</RightArrowBtn>
           </CalendarHeader>
         )}
         customInput={<CustomDateInput onToggle={handleToggle} />}
@@ -282,7 +291,11 @@ const RightArrowBtn = styled(RightArrow)`
   cursor: pointer;
 `;
 
-const MonthText = styled.span`
+const MonthText = styled.button`
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
   color: var(--RIU_Monochrome-500, #515467);
   font-family: Pretendard-Bold;
   font-size: 0.875em;
