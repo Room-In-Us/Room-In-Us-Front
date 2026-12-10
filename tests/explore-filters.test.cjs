@@ -25,9 +25,10 @@ const theme = themeId => ({
 });
 
 // All API modules use this local transport. No HTTP, browser or credentials are used.
-function mount(relative, { mobile = false, props = {}, ref = null, themes = Array.from({ length: 18 }, (_, i) => theme(i + 1)) } = {}) {
+function mount(relative, { mobile = false, props = {}, ref = null, recoilStore = new Map(), themes = Array.from({ length: 18 }, (_, i) => theme(i + 1)) } = {}) {
   let cursor = 0, pending = [], tree, changed = true;
   const slots = [], requests = [], navigation = [], recoilWrites = [];
+  const recoilSetters = new Map();
   const cache = new Map();
   let result = themes, failure = false;
   const jsx = (type, props, key) => ({ type, props: props || {}, key });
@@ -91,8 +92,20 @@ function mount(relative, { mobile = false, props = {}, ref = null, themes = Arra
       if (id === 'styled-components') return { __esModule: true, default: styled };
       if (id === 'prop-types') return require('prop-types');
       if (id === 'react-router-dom') return { useNavigate: () => navigate };
+      // 같은 recoilStore를 넘기면 다시 마운트해도 Recoil 값이 유지된다.
       if (id === 'recoil') return {
-        useRecoilValue: atom => atom === 'level' ? 'BEGINNER' : 'SENTIMENTAL',
+        atom: config => config,
+        useRecoilValue: atom => recoilStore.has(atom.key) ? recoilStore.get(atom.key) : atom.default,
+        // 실제 Recoil처럼 setter는 atom마다 같은 함수를 돌려준다.
+        useRecoilState: atom => {
+          const read = () => recoilStore.has(atom.key) ? recoilStore.get(atom.key) : atom.default;
+          if (!recoilSetters.has(atom.key)) recoilSetters.set(atom.key, value => {
+            const next = typeof value === 'function' ? value(read()) : value;
+            if (!Object.is(read(), next)) changed = true;
+            recoilStore.set(atom.key, next);
+          });
+          return [read(), recoilSetters.get(atom.key)];
+        },
         useSetRecoilState: () => value => recoilWrites.push(value),
       };
       if (id.includes('app/API')) return { api };
@@ -102,8 +115,7 @@ function mount(relative, { mobile = false, props = {}, ref = null, themes = Arra
         isOpen: true, toggleDropdown() {}, position: { top: 0, left: 0 },
         triggerRef: { current: null }, dropdownRef: { current: null }, reset() {},
       }) };
-      if (id.includes('genreAtom')) return { activeGenreState: 'genre' };
-      if (id.includes('levelAtom')) return { activeLevelState: 'level' };
+      if (/(genreAtom|levelAtom|filterAtoms)$/.test(id)) return load(path.resolve(path.dirname(filename), id + '.ts'));
       if (id.includes('scheduleAtom')) return { scheduleModalState: 'schedule' };
       if (id.includes('/styles/')) return new Proxy({}, { get: (_, key) => String(key) });
       if (id.includes('/utils/')) return {
@@ -282,6 +294,27 @@ for (const [feature, title] of [['genre', 'Genre'], ['level', 'Level']]) {
     assert.equal(Object.hasOwn(lastQuery(m), 'zoneIdList'), false);
     assert.equal(listCount(), initialCount + 4);
     sheet.unmount(); m.unmount();
+  });
+
+  test(`${feature}: remounting after theme detail keeps filters and page`, async () => {
+    const recoilStore = new Map();
+    const first = mount(relative, { recoilStore }); await first.settle();
+    first.child('PeopleFilter').props.onSelect(4); await first.settle();
+    first.child('SortFilter').props.onSelect('LOW_PRICE'); await first.settle();
+    await first.child('RegionFilter').props.onZoneSelect('강남'); await first.settle();
+    first.child('CustomPagination').props.onPageChange(2); await first.settle();
+    first.unmount();
+
+    const back = mount(relative, { recoilStore }); await back.settle();
+    assert.equal(back.child('CustomPagination').props.currentPage, 2);
+    assert.equal(back.child('PeopleFilter').props.selected, 4);
+    assert.equal(back.child('SortFilter').props.selected, 'LOW_PRICE');
+    assert.deepEqual(plain(back.child('RegionFilter').props.selectedZones), ['강남']);
+    assert.equal(lastQuery(back).headcount, 4); assert.equal(lastQuery(back).sortOption, 'LOW_PRICE');
+    assert.equal(lastQuery(back).regionId, 1); assert.equal(lastQuery(back).zoneIdList, '11');
+    back.child('PeopleFilter').props.onSelect(3); await back.settle();
+    assert.equal(back.child('CustomPagination').props.currentPage, 1);
+    back.unmount();
   });
 
   test(`${feature}: empty API response preserves the no-data branch`, async () => {
