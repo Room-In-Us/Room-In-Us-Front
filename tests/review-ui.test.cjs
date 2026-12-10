@@ -291,7 +291,7 @@ test('4-19 first section preserves nullable rating, evaluation, 500 limit, image
   }
 });
 
-test('4-19 third section preserves five scores/comments, 200 limit, clothing and existing zero-to-null ratio', () => {
+test('4-19 third section preserves five scores/comments, 200 limit, clothing and zero ratio', () => {
   const fields = ['level', 'horrorLevel', 'activityLevel', 'storyLevel', 'interiorLevel'];
   const comments = ['levelComment', 'horrorComment', 'activityComment', 'storyComment', 'interiorComment'];
   for (const isMobile of [false, true]) {
@@ -306,7 +306,7 @@ test('4-19 third section preserves five scores/comments, 200 limit, clothing and
     }
     m.children('InputBox')[2].props.handleSelect('PANTS'); m.render(); assert.equal(m.atoms[familyKey(7)].recommendedCloth, 'PANTS');
     m.children('InputBox')[2].props.handleSelect(null); m.children('RangeItem')[0].props.onChange(0); m.render();
-    assert.equal(m.atoms[familyKey(7)].recommendedCloth, null); assert.equal(m.atoms[familyKey(7)].lockRatio, null);
+    assert.equal(m.atoms[familyKey(7)].recommendedCloth, null); assert.equal(m.atoms[familyKey(7)].lockRatio, 0);
     m.children('RangeItem')[0].props.onChange(60); m.render(); assert.equal(m.atoms[familyKey(7)].lockRatio, 6);
   }
 });
@@ -321,6 +321,19 @@ test('#322 titles show the current star score and lock ratio next to the label',
     m.children('RangeItem')[0].props.onChange(70); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*7:3'), true);
     m.children('RangeItem')[0].props.onChange(0); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*0:10'), true);
   }
+});
+
+test('#336 lock ratio 0:10 is stored as 0, not null, and survives submit', async () => {
+  for (const isMobile of [false, true]) {
+    const m = mount(ui('ReviewThird.tsx'), { isMobile, props: { themeData: { themeId: 7 } } }); m.render();
+    for (const [value, ratio] of [[0, 0], [4, 0], [10, 1], [0, 0]]) {
+      m.children('RangeItem')[0].props.onChange(value); m.render(); assert.equal(m.atoms[familyKey(7)].lockRatio, ratio);
+    }
+    assert.equal(m.children('RangeItem')[0].props.value, 0); assert.equal(m.text().includes('장치/자물쇠 비율*0:10'), true);
+  }
+  const modal = await reviewModal({ isEditMode: false });
+  modal.setDraft(7, { lockRatio: 0 }); const pending = submitReview(modal);
+  assert.equal(modal.requests[0].data.lockRatio, 0); modal.requests[0].resolve({ reviewId: 82 }); await pending;
 });
 
 test('4-19 participant callbacks preserve raw proficiency, note, owner/delete behavior', () => {
