@@ -838,6 +838,22 @@ for (const item of exploreCases.filter(item => item.name !== 'favorites')) test(
   assert.equal(m.children('CustomPagination')[0].props.currentPage, 2); assert.equal(exploreIds(m)[0], 117); assert.equal(requests.length, 3);
 });
 
+test('async lists: favorites pages on the server (16 desktop / 4 mobile), resets on headcount and clamps a vanished last page', async () => {
+  const item = exploreCases.find(entry => entry.name === 'favorites'), m = mount(item.file); m.render();
+  const sent = () => exploreRequests(m, item).map(({ config: { params } }) => [params.headcount, params.page, params.size]);
+  exploreRequests(m, item)[0].resolve({ contents: Array.from({ length: 16 }, (_, i) => exploreTheme(i + 1)), totalPages: 3 }); await m.settle();
+  assert.equal(exploreCards(m).length, 16); assert.equal(m.children('CustomPagination')[0].props.totalPages, 3);
+  m.children('CustomPagination')[0].props.onPageChange(3); m.render(); await m.settle();
+  exploreRequests(m, item)[1].resolve({ contents: [], totalPages: 2 }); await m.settle(); // 다른 곳에서 찜 해제해 3페이지가 사라짐
+  assert.equal(m.children('CustomPagination')[0].props.currentPage, 2);
+  exploreRequests(m, item)[2].resolve({ contents: [exploreTheme(17)], totalPages: 2 }); await m.settle();
+  assert.equal(exploreCards(m)[0].props.listPosition, 17);
+  m.setAtom('headCountState', 3); await m.settle();
+  assert.deepEqual(sent(), [[2, 1, 16], [2, 3, 16], [2, 2, 16], [3, 1, 16]]); // 인원수 변경은 옛 페이지 요청 없이 1페이지만
+  const mobile = mount(item.file, { isMobile: true }); mobile.render();
+  assert.equal(exploreRequests(mobile, item)[0].config.params.size, 4);
+});
+
 test('async lists: search explicit retries with the same keyword have independent generations and preserve raw query arguments', async () => {
   const item = exploreCases[0], m = mount(item.file, { routeState: { keyword: ' raw query ' } }); m.render();
   const oldSearch = m.children('SearchInput')[0].props.onSearch;
