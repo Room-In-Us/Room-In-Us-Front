@@ -65,6 +65,8 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
   const showPerPerson = type === 'home' || type === 'search';
 
   // 목록 카드는 price가 기준 인원 총액이므로, 2인 이상이면 1인당 가격을 함께 표기
+  // 목록 카드에서 1인 기준 가격은 혼방가(혼자 방탈출)로 표기
+  const isSoloPrice = !showPerPerson && headCount === 1;
   const perPersonPrice = !showPerPerson && price != null && headCount > 1 ? Math.round(price / headCount) : null;
 
   // 이미지 로드 실패 시, 기본 썸네일로 변경
@@ -194,6 +196,7 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
           ) : (
             <PriceWrapper>
               {showPerPerson && '1인'}
+              {isSoloPrice && '혼방가'}
               <Price>₩ {formatNumberWithCommas(price ?? 0)} {showPerPerson && '~'}</Price>
               {perPersonPrice !== null && (
                 <PerPersonPrice>(1인 ₩ {formatNumberWithCommas(perPersonPrice)})</PerPersonPrice>

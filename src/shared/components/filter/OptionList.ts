@@ -18,6 +18,10 @@ export const peopleOptions: PeopleOption[] = [
   { value: 6, label: "6인" }
 ];
 
+// 가격 기준 필터 라벨: 1인 기준은 혼방가(혼자 방탈출)로 표기 (#345)
+export const getPriceBasisLabel = (headCount: number | null | undefined): string =>
+  headCount === 1 ? '혼방가' : `${headCount ?? ''}인 기준 가격`;
+
 export const sortOptions: SortOption[] = [
   {value: "HIGH_SATISFACTION_LEVEL", label: "만족도 높은 순", icon: FilterIcon1 },
   {value: "MANY_REVIEW", label: "후기 많은 순", icon: FilterIcon2 },
