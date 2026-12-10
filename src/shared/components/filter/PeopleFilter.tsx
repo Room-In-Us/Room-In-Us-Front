@@ -17,7 +17,7 @@ import SelectedIcon from '../../assets/icons/common/filterIcon/selected.svg';
 import Icon1 from '../../assets/icons/genre/camera.svg';
 import useDevice from "../../hooks/useDevice";
 import useDropdown from "../../hooks/useDropDown";
-import { peopleOptions } from "./OptionList";
+import { getPriceBasisLabel, peopleOptions } from "./OptionList";
 import type { FilterSelectionHandle } from './filterTypes';
 
 type PeopleFilterProps = {
@@ -57,7 +57,7 @@ const PeopleFilter = forwardRef<FilterSelectionHandle<number>, PeopleFilterProps
       <FilterContainer ref={filterRef} onClick={toggleDropdown}>
         <FilterTextWrapper>
           <FilterIcon src={Icon1} />
-          <FilterText>{peopleOptions.find((o) => o.value === selected)?.label} 기준 가격</FilterText>
+          <FilterText>{getPriceBasisLabel(selected)}</FilterText>
         </FilterTextWrapper>
         <DropDownIcon src={DropDownImg} $isRotated={isOpen}/>
       </FilterContainer>

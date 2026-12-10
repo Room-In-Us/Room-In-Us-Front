@@ -452,3 +452,43 @@ test('ContentCard: themeId is used for detail navigation and schedule preview re
   assert.deepEqual(plain(m.recoilWrites[0]), { isOpen: false, mode: 'add', reservation: null });
   m.unmount();
 });
+
+// styled-components are stubbed in this harness, so price text is collected from the element tree.
+const cardText = node => Array.isArray(node) ? node.map(cardText).join('')
+  : node && typeof node === 'object' ? cardText(node.props?.children)
+  : typeof node === 'string' || typeof node === 'number' ? String(node) : '';
+const priceText = (headCount, price, props = {}) => {
+  const m = mount('src/shared/components/ContentCard.tsx', { props: { data: { ...theme(1), price }, headCount, ...props } });
+  const text = cardText(m.render()).replace(/\s+/g, ' ');
+  m.unmount();
+  return (text.match(/(?:1인|혼방가)?₩.*$/) || [''])[0].trim();
+};
+
+test('ContentCard: list cards show per-person price next to the total for 2+ people', () => {
+  assert.equal(priceText(3, 60000), '₩ 60000 (1인 ₩ 20000)');
+  assert.equal(priceText(2, 50000), '₩ 50000 (1인 ₩ 25000)');
+});
+
+test('ContentCard: per-person price is not duplicated for 1 person', () => {
+  assert.equal(priceText(1, 20000), '혼방가₩ 20000');
+});
+
+test('ContentCard: home and search cards keep the existing per-person minimum price format', () => {
+  assert.equal(priceText(2, 20000, { type: 'home' }), '1인₩ 20000 ~');
+  assert.equal(priceText(2, 20000, { type: 'search' }), '1인₩ 20000 ~');
+});
+
+test('ContentCard: 1-person list price is labelled as solo price (혼방가)', () => {
+  assert.equal(priceText(1, 20000), '혼방가₩ 20000');
+  assert.doesNotMatch(priceText(3, 60000), /혼방가/);
+  assert.doesNotMatch(priceText(2, 20000, { type: 'home' }), /혼방가/);
+});
+
+test('가격 기준 필터는 1인 선택 시 혼방가로 표기한다 (#345)', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  assert.match(read('src/shared/components/filter/OptionList.ts'), /headCount === 1 \? '혼방가' : `\$\{headCount \?\? ''\}인 기준 가격`/);
+  for (const p of ['src/shared/components/filter/PeopleFilter.tsx', 'src/features/location/ui/filter/LocationPeopleFilter.tsx', 'src/features/mypage/ui/favorites/FavoriteDropDown.tsx']) {
+    const s = read(p); assert.match(s, /getPriceBasisLabel\(/, p); assert.doesNotMatch(s, /기준 가격</, p);
+  }
+});

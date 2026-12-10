@@ -574,17 +574,37 @@ test('#328 horror/activity accept 0 (없음) while satisfaction/level stay 0.5+'
   for (const [label, zero] of [['공포도', true], ['활동성', true], ['난이도', false], ['스토리', false], ['인테리어', false]]) {
     const m = mount(ui('InputBox.tsx'), { props: { label, placeholder: '', value: '', rateValue: null, rateOnChange() {}, onChange() {} } }); m.render();
     assert.equal(Boolean(m.children('StarRating')[0].props.zeroText), zero, label);
+    assert.equal(Boolean(m.children('StarRating')[0].props.zeroAtEdge), label === '공포도', label);
     // #322 제목 옆 점수: 0점은 「⭐ 0」으로 보이고 null/undefined만 숨긴다
     m.update({ rateValue: 0 }); assert.equal(m.text().startsWith(`${label}*⭐ 0`), true, label);
     m.update({ rateValue: undefined }); assert.equal(m.text().includes('⭐'), false, label);
   }
   const values = [];
-  const stars = mount(ui('StarRating.tsx'), { props: { value: null, zeroText: '공포 요소가 없어요', onChange: value => values.push(value) } }); stars.render();
-  const zeroButton = () => stars.nodes(n => n.type === 'styled.button')[0];
+  const stars = mount(ui('StarRating.tsx'), { props: { value: null, zeroText: '공포 요소가 없어요', zeroAtEdge: true, onChange: value => values.push(value) } }); stars.render();
+  const slider = () => stars.nodes(n => n.props.role === 'slider')[0];
+  assert.equal(stars.nodes(n => n.type === 'styled.button').length, 0); // 「없음」 버튼은 없다
   assert.equal(stars.text().includes('공포 요소가 없어요'), false);
-  zeroButton().props.onClick(); assert.deepEqual(values, [0]);
-  stars.update({ value: 0 }); assert.equal(zeroButton().props.$selected, true); assert.match(stars.text(), /공포 요소가 없어요/);
-  stars.update({ value: null }); assert.equal(zeroButton().props.$selected, false);
+  // 왼쪽 끝 탭 영역(첫 별 왼쪽 바깥)을 누르면 0점
+  stars.nodes(n => typeof n.props.onClick === 'function' && typeof n.props.onMouseEnter === 'function' && !n.props.$right)[0].props.onClick(); assert.deepEqual(values, [0]);
+  stars.update({ value: 0 }); assert.match(stars.text(), /공포 요소가 없어요/); assert.equal(slider().props['aria-valuenow'], 0); assert.equal(slider().props['aria-valuemin'], 0);
+  // 드래그/스와이프: 별 영역 왼쪽 밖으로 밀면 0, 안쪽은 0.5 단위, 오른쪽 밖은 5
+  const at = clientX => ({ clientX, pointerId: 1, currentTarget: { getBoundingClientRect: () => ({ left: 100, width: 100 }), setPointerCapture() {} } });
+  values.length = 0; stars.update({ value: null });
+  slider().props.onPointerMove(at(150)); assert.deepEqual(values, []); // 누르기 전 이동은 무시
+  slider().props.onPointerDown(at(150)); slider().props.onPointerMove(at(120)); slider().props.onPointerMove(at(90)); slider().props.onPointerMove(at(100)); slider().props.onPointerMove(at(260));
+  assert.deepEqual(values, [2.5, 1, 0, 0, 5]);
+  slider().props.onPointerUp(); values.length = 0; slider().props.onPointerMove(at(90)); assert.deepEqual(values, []);
+  slider().props.onPointerDown(at(90)); assert.deepEqual(values, [0]); // 왼쪽 끝 바깥 탭도 0
+  // 키보드: ←/Home 으로 0 선택, 0 아래로는 내려가지 않음, 총평(0점 비허용)은 최소 0.5
+  const key = (m, k, v) => { const calls = []; m.update({ value: v }); m.nodes(n => n.props.role === 'slider')[0].props.onKeyDown({ key: k, preventDefault: () => calls.push('pd') }); return calls; };
+  values.length = 0;
+  key(stars, 'ArrowLeft', null); key(stars, 'ArrowLeft', 0.5); key(stars, 'ArrowLeft', 0); key(stars, 'Home', 3); key(stars, 'ArrowRight', 0); key(stars, 'End', 1); assert.equal(key(stars, 'a', 1).length, 0);
+  assert.deepEqual(values, [0, 0, 0, 0, 0.5, 5]);
+  // 활동성(버튼 방식 유지)·총평은 슬라이더/왼쪽 끝 영역 없이 develop 동작 그대로: 활동성은 「없음」 버튼, 총평은 0점 없음
+  const legacy = mount(ui('StarRating.tsx'), { props: { value: null, zeroText: '움직임이 거의 없어요', onChange: value => values.push(value) } }); legacy.render();
+  values.length = 0; assert.equal(legacy.nodes(n => n.props.role === 'slider').length, 0);
+  legacy.nodes(n => n.type === 'styled.button')[0].props.onClick(); assert.deepEqual(values, [0]);
+  const plain5 = mount(ui('StarRating.tsx'), { props: { value: null } }); plain5.render(); assert.equal(plain5.nodes(n => n.props.role === 'slider').length, 0);
   // 제출 검증: 0은 통과, null은 여전히 막힌다. 총평·난이도 0은 계속 막힌다
   for (const isEditMode of [false, true]) {
     const ok = await reviewModal({ isEditMode, reviewId: 81 }); ok.setDraft(7, { horrorLevel: 0, activityLevel: 0 });
@@ -867,4 +887,10 @@ test('#324 mobile headcount info button opens on tap and closes on re-tap or out
   m.dispatch('document', 'touchstart', { target: 'outside' });
   assert.equal(popup(), undefined); assert.equal(m.listeners.document.get('touchstart').size, 0);
   m.unmount();
+});
+
+test('공포도 0점·1점 문구는 기획 확정 문구를 사용한다 (#342)', () => {
+  const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/features/review/modal/reviewDataList.ts'), 'utf8');
+  assert.match(source, /공포도: "공포 요소가 없었어요"/);
+  assert.match(source, /"전혀 안 무서웠어요","살짝 으스스한 요소가 있어요"/);
 });

@@ -36,6 +36,7 @@ export default function InputBox({ rateValue, rateOnChange, label, placeholder, 
         onChange={rateOnChange}
         feedbackTexts={FEEDBACK_TEXT_MAP[label]}
         zeroText={ZERO_FEEDBACK_TEXT_MAP[label]}
+        zeroAtEdge={label === '공포도'}
       />
       <InputWrapper>
         <ThoughtInput placeholder={placeholder} value={value} onChange={onChange} />
