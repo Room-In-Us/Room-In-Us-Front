@@ -64,6 +64,9 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
   // 가격 정보 표시 타입
   const showPerPerson = type === 'home' || type === 'search';
 
+  // 목록 카드는 price가 기준 인원 총액이므로, 2인 이상이면 1인당 가격을 함께 표기
+  const perPersonPrice = !showPerPerson && price != null && headCount > 1 ? Math.round(price / headCount) : null;
+
   // 이미지 로드 실패 시, 기본 썸네일로 변경
   useEffect(() => {
     if (!img) {
@@ -192,6 +195,9 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
             <PriceWrapper>
               {showPerPerson && '1인'}
               <Price>₩ {formatNumberWithCommas(price ?? 0)} {showPerPerson && '~'}</Price>
+              {perPersonPrice !== null && (
+                <PerPersonPrice>(1인 ₩ {formatNumberWithCommas(perPersonPrice)})</PerPersonPrice>
+              )}
             </PriceWrapper>
           )}
           {isMobile && (
@@ -612,6 +618,7 @@ const PriceSection = styled.div`
 `;
 
 const PriceWrapper = styled.div`
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.234375rem;
@@ -661,6 +668,8 @@ const StyledCautionIcon = styled(CautionIcon)`
 `;
 
 const Price = styled.div`
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--RIU_Primary-80, #8DA3FF);
   font-family: 'Pretendard-ExtraBold';
   font-size: 0.84375rem;
@@ -670,5 +679,22 @@ const Price = styled.div`
   }
   @media (max-width: 768px) {
     font-size: 0.75rem;
+  }
+`;
+
+const PerPersonPrice = styled.div`
+  min-width: 0;
+  font-size: 0.75rem;
+
+  // 말줄임 표시
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  @media (max-width: 1024px) {
+    font-size: 0.5625rem;
+  }
+  @media (max-width: 768px) {
+    font-size: 0.6875rem;
   }
 `;
