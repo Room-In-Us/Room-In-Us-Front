@@ -6,6 +6,7 @@ import ThumbnailImg from '../shared/assets/images/common/thumbnailImg.png';
 import ShareIcon from '../shared/assets/icons/themeDetail/shareIcon.svg?react';
 import CopyIcon from '../shared/assets/icons/location/copyIcon.svg?react';
 import CloseIcon from '../shared/assets/icons/common/cancelIcon.svg?react';
+import WatermarkLogo from '../shared/assets/icons/landing/landingTextLogo1.svg?react';
 import { formatDateToDot, mapRecommendedHeadcount, reviewEnumConversion } from '../shared/utils/dataUtils';
 import { exportReviewImage, toProxyImageUrl } from '../features/review/lib/reviewShareImage';
 
@@ -301,7 +302,7 @@ function ReviewSharePage() {
     return exportReviewImage(previewRef.current, () => isCurrentExport(operation));
   };
 
-  const trackExport = (method: 'native_share' | 'download', result: 'success' | 'fail') => {
+  const trackExport = (method: 'native_share' | 'download' | 'copy', result: 'success' | 'fail') => {
     if (state?.themeId == null) return;
     track('review_share_export', { theme_id: state.themeId, template_name: templateCodes[selectedTemplate], method, result });
   };
@@ -327,6 +328,46 @@ function ReviewSharePage() {
         'message' in shareError && shareError.message === 'REVIEW_IMAGE_UNAVAILABLE'
           ? '사진을 불러오지 못했어요. 다시 시도하거나 사진 업로드로 다른 이미지를 선택해 주세요.'
           : '이미지 다운로드에 실패했어요. 잠시 후 다시 시도해 주세요.',
+        'error',
+      );
+    } finally {
+      finishExport(operation);
+    }
+  };
+
+  const handleImageCopy = async () => {
+    if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
+      updateShareMessage('이 브라우저에서는 이미지 복사를 지원하지 않아요. 이미지 다운로드를 이용해 주세요.', 'error');
+      return;
+    }
+    const operation = beginExport();
+    if (!operation) return;
+    updateShareMessage('이미지를 만드는 중이에요.', 'default');
+    let exportError: unknown;
+    // Safari는 사용자 제스처 안에서 write를 호출해야 하므로 완성된 Blob 대신 Promise를 바로 넘긴다.
+    const blobPromise = exportCurrentPreview(operation).then((blob) => {
+      if (!blob) throw new Error('REVIEW_IMAGE_EXPORT_CANCELLED');
+      return blob;
+    }, (error: unknown) => {
+      exportError = error;
+      throw error;
+    });
+    blobPromise.catch(() => {});
+
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
+      if (!isCurrentExport(operation)) return;
+      trackExport('copy', 'success');
+      updateShareMessage('이미지를 복사했어요. 원하는 곳에 붙여 넣어 주세요.', 'success');
+    } catch (error) {
+      if (!isCurrentExport(operation)) return;
+      trackExport('copy', 'fail');
+      console.error('[ReviewSharePage] 이미지 복사 실패:', exportError ?? error);
+      const copyError = exportError != null && typeof exportError === 'object' ? exportError : {};
+      updateShareMessage(
+        'message' in copyError && copyError.message === 'REVIEW_IMAGE_UNAVAILABLE'
+          ? '사진을 불러오지 못했어요. 다시 시도하거나 사진 업로드로 다른 이미지를 선택해 주세요.'
+          : '이미지를 복사하지 못했어요. 이미지 다운로드를 이용해 주세요.',
         'error',
       );
     } finally {
@@ -433,6 +474,7 @@ function ReviewSharePage() {
             <Overlay $template={selectedTemplate}>
               <TemplateContent templateId={selectedTemplate} data={displayData} backgroundImage={backgroundImage} />
             </Overlay>
+            <Watermark aria-hidden="true" />
           </RecordCanvas>
         </PreviewPanel>
 
@@ -482,7 +524,7 @@ function ReviewSharePage() {
               <ModalHeader>
                 <ModalTitle>후기 공유</ModalTitle>
                 <ModalDescription>
-                  현재 선택한 템플릿을 이미지로 저장하거나,
+                  현재 선택한 템플릿을 이미지로 저장·복사하거나,
                   <br />
                   다른 앱으로 바로 공유할 수 있어요.
                 </ModalDescription>
@@ -517,6 +559,19 @@ function ReviewSharePage() {
                 </ShareOptionIconWrapper>
                 <ShareOptionTitle>이미지 다운로드</ShareOptionTitle>
                 <ShareOptionDescription>현재 템플릿을 PNG 이미지로 저장해요.</ShareOptionDescription>
+              </ShareOptionButton>
+
+              <ShareOptionButton
+                type="button"
+                onClick={handleImageCopy}
+                disabled={isSharePending}
+                $variant="download"
+              >
+                <ShareOptionIconWrapper $variant="download">
+                  <StyledDownloadIcon />
+                </ShareOptionIconWrapper>
+                <ShareOptionTitle>이미지 복사</ShareOptionTitle>
+                <ShareOptionDescription>현재 템플릿을 클립보드에 복사해 바로 붙여 넣을 수 있어요.</ShareOptionDescription>
               </ShareOptionButton>
             </ShareOptionGrid>
 
@@ -873,6 +928,20 @@ const CanvasBackgroundImage = styled.img`
   pointer-events: none;
   user-select: none;
   z-index: 0;
+`;
+
+// 모든 템플릿 하단 중앙의 빈 여백(템플릿 패딩 1.5em 이상)에 작게 표시하고 PNG 보내기에도 그대로 포함한다.
+const Watermark = styled(WatermarkLogo)`
+  position: absolute;
+  left: 50%;
+  bottom: 0.35em;
+  z-index: 3;
+  width: 2.25em; /* 원본 비율 220:78 */
+  height: 0.8em;
+  opacity: 0.85;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 0.25em rgba(0, 0, 0, 0.45));
+  pointer-events: none;
 `;
 
 const CanvasShade = styled.div<{ $gradient?: string }>`

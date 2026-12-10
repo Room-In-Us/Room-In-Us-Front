@@ -11,13 +11,13 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 
 // Actual UI, atom defaults, converters and API functions run with a deferred,
 // local HTTP transport. Child UI and library widgets are inspected via props.
-function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, dev = true, hasResizeObserver = true, nativeShare = false, canShare = true, shareError, images = [], imageResponse, snapshotImageState = {}, deferNativeShare = false, fontsReady = Promise.resolve() } = {}) {
+function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, dev = true, hasResizeObserver = true, nativeShare = false, canShare = true, shareError, images = [], imageResponse, snapshotImageState = {}, deferNativeShare = false, fontsReady = Promise.resolve(), clipboardImage } = {}) {
   const atoms = sharedAtoms || { ...values }, slots = [], effects = [], layoutEffects = [], writes = [], stateWrites = [], requests = [], navigation = [], alerts = [], errors = [];
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
   const listeners = new Map(), copied = [], timers = [], mutations = [];
   const imageExports = [], objectUrls = [], revokedUrls = [], downloads = [], shares = [], observers = [], frames = [], nativeShareRequests = [];
-  const snapshots = [], containers = [], imageRequests = [];
+  const snapshots = [], containers = [], imageRequests = [], clipboardWrites = [];
   const preview = {
     width: isMobile ? 343 : 600, getBoundingClientRect() { return { width: this.width }; }, querySelectorAll() { return images; },
     cloneNode() {
@@ -121,7 +121,8 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       },
       ResizeObserver: hasResizeObserver ? PreviewObserver : undefined,
       requestAnimationFrame(fn) { frames.push(fn); queueMicrotask(() => fn(16)); return frames.length; },
-      navigator: { ...(nativeShare ? { canShare: () => canShare, share: async value => { shares.push(value); if (deferNativeShare) return new Promise((resolve, reject) => nativeShareRequests.push({ resolve, reject })); if (shareError) throw shareError; } } : {}), clipboard: { writeText: async value => { if (copyFails) throw Error('clipboard denied'); copied.push(value); } } },
+      navigator: { ...(nativeShare ? { canShare: () => canShare, share: async value => { shares.push(value); if (deferNativeShare) return new Promise((resolve, reject) => nativeShareRequests.push({ resolve, reject })); if (shareError) throw shareError; } } : {}), clipboard: { writeText: async value => { if (copyFails) throw Error('clipboard denied'); copied.push(value); }, ...(clipboardImage ? { write: async items => { const blob = await items[0].items['image/png']; if (clipboardImage !== 'ok') throw clipboardImage; clipboardWrites.push(blob); } } : {}) } },
+      ClipboardItem: clipboardImage ? class { constructor(items) { this.items = items; } } : undefined,
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
       document: { ...browserEvents, fonts: { ready: fontsReady },
         createElement(tag) {
@@ -144,7 +145,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   };
   const text = node => Array.isArray(node) ? node.map(text).join('') : node == null || typeof node === 'boolean' ? '' : typeof node === 'object' ? text(node.props?.children) : String(node);
   return {
-    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, copied, timers, mutations, preview, snapshots, containers, imageRequests, observers, frames, imageExports, objectUrls, revokedUrls, downloads, shares, nativeShareRequests, render, nodes, text: () => text(tree), textOf: text,
+    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, copied, timers, mutations, preview, snapshots, containers, imageRequests, observers, frames, imageExports, objectUrls, revokedUrls, downloads, shares, nativeShareRequests, clipboardWrites, render, nodes, text: () => text(tree), textOf: text,
     children: name => nodes(node => String(node.type).endsWith('/' + name) || node.type === name),
     update(next) { Object.assign(props, next); return render(); },
     setRouteState(next) { routeState = next; return render(); },
@@ -355,6 +356,7 @@ test('4-29 upload keeps object URL replacement/cleanup and resize-listener fallb
 });
 
 const downloadButton = '이미지 다운로드현재 템플릿을 PNG 이미지로 저장해요.';
+const copyButton = '이미지 복사현재 템플릿을 클립보드에 복사해 바로 붙여 넣을 수 있어요.';
 const nativeShareButton = '다른 앱으로 공유현재 템플릿을 원하는 앱으로 바로 공유할 수 있어요.';
 
 test('4-29 PNG download preserves 1080px export options, filename, pending/close behavior and blob cleanup', async () => {
@@ -381,6 +383,27 @@ test('4-29 native share, unsupported device download and AbortError retain exist
     else if (kind === 'cancel') { assert.match(m.text(), /공유가 취소되었어요/); assert.equal(m.downloads.length, 0); }
     else { assert.equal(m.downloads.length, 1); assert.match(m.text(), /먼저 이미지를 저장/); }
     assert.equal(m.nodes(node => node.props.onClick && m.textOf(node) === nativeShareButton)[0].props.disabled, false);
+  }
+});
+
+test('image copy passes a pending PNG to the clipboard and guides to download when unsupported or denied', async () => {
+  for (const kind of ['unsupported', 'ok', 'denied', 'image-unavailable']) {
+    const m = mount(sharePage, { routeState: { reviewData: shareData() }, clipboardImage: kind === 'unsupported' ? undefined : kind === 'denied' ? Object.assign(Error('denied'), { name: 'NotAllowedError' }) : 'ok' });
+    m.render(); await m.settle(); m.click('공유하기');
+    const pending = m.click(copyButton); await m.settle();
+    if (kind === 'unsupported') {
+      await pending; assert.equal(m.imageExports.length, 0); assert.match(m.text(), /이미지 복사를 지원하지 않아요. 이미지 다운로드를 이용해 주세요/); continue;
+    }
+    assert.equal(m.nodes(node => node.props.onClick && m.textOf(node) === copyButton)[0].props.disabled, true);
+    if (kind === 'image-unavailable') m.imageExports[0].reject({ message: 'REVIEW_IMAGE_UNAVAILABLE' });
+    else m.imageExports[0].resolve(new Blob(['png'], { type: 'image/png' }));
+    await pending; await m.settle();
+    if (kind === 'ok') { assert.equal(m.clipboardWrites.length, 1); assert.match(m.text(), /이미지를 복사했어요/); }
+    else {
+      assert.equal(m.clipboardWrites.length, 0); assert.equal(m.nodes(node => node.props.$tone !== undefined)[0].props.$tone, 'error');
+      assert.match(m.text(), kind === 'denied' ? /복사하지 못했어요. 이미지 다운로드를 이용해 주세요/ : /사진을 불러오지 못했어요/);
+    }
+    assert.equal(m.downloads.length, 0); assert.equal(m.nodes(node => node.props.onClick && m.textOf(node) === copyButton)[0].props.disabled, false);
   }
 });
 
