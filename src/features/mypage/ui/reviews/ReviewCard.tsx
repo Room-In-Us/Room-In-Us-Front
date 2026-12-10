@@ -473,6 +473,7 @@ const ReviewDetail = styled.div`
   color: var(--RIU_Monochrome-400, #616277);
   font-family: Pretendard-Medium;
   font-size: 0.875em;
+  white-space: pre-line;
 
   @media (max-width: 768px) {
     font-size: 0.75em;
