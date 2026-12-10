@@ -311,6 +311,18 @@ test('4-19 third section preserves five scores/comments, 200 limit, clothing and
   }
 });
 
+test('#322 titles show the current star score and lock ratio next to the label', { skip: !!process.env.REVIEW_UI_BASELINE }, () => {
+  const box = mount(ui('InputBox.tsx'), { props: { label: '난이도', placeholder: '', value: '', rateValue: null, rateOnChange() {}, onChange() {} } }); box.render();
+  assert.equal(box.text().includes('⭐'), false);
+  for (const [rateValue, shown] of [[3.5, '⭐ 3.5'], [5, '⭐ 5']]) { box.update({ rateValue }); assert.equal(box.text().startsWith(`난이도*${shown}`), true); }
+  for (const isMobile of [false, true]) {
+    const m = mount(ui('ReviewThird.tsx'), { isMobile, props: { themeData: { themeId: 7 } } }); m.render();
+    assert.equal(m.text().includes('장치/자물쇠 비율*5:5'), true);
+    m.children('RangeItem')[0].props.onChange(70); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*7:3'), true);
+    m.children('RangeItem')[0].props.onChange(0); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*0:10'), true);
+  }
+});
+
 test('4-19 participant callbacks preserve raw proficiency, note, owner/delete behavior', () => {
   let skill, note, removed = 0;
   const m = mount(ui('PlayerBoxSection.tsx'), { props: { skill: '', note: '메모', isOwner: true, onSkillChange: value => { skill = value; }, onNoteChange: value => { note = value; }, onRemove: () => removed++ } }); m.render();

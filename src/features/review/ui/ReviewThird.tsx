@@ -1,7 +1,7 @@
 import styled from 'styled-components'
 import RangeItem from './RangeItem';
 import { GuideMsg, ImgSection, MsgWrapper, Scroll, ThemeImg, ThemeSubText, ThemeTitle, Wrap1, Wrap2, Wrap3 } from "../../../shared/styles/ReviewStyles";
-import InputBox from "./InputBox";
+import InputBox, { ValueText } from "./InputBox";
 import useDevice from "../../../shared/hooks/useDevice";
 import { useRecoilState } from 'recoil';
 import { reviewStateFamily } from '../../themeDetail/model/reviewAtom';
@@ -53,6 +53,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                     <Wrap4>
                       <ItemText>장치/자물쇠 비율</ItemText>
                       <Asterisk2>*</Asterisk2>
+                      <ValueText>{`${review.lockRatio ?? 0}:${10 - (review.lockRatio ?? 0)}`}</ValueText>
                     </Wrap4>
 
                   <RangeItem 
@@ -177,6 +178,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                 <Wrap4>
                   <ItemText>장치/자물쇠 비율</ItemText>
                   <Asterisk2>*</Asterisk2>
+                  <ValueText>{`${review.lockRatio ?? 0}:${10 - (review.lockRatio ?? 0)}`}</ValueText>
                 </Wrap4>
 
               <RangeItem
