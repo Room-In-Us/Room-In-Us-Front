@@ -320,8 +320,12 @@ const ComponentWrapper = styled.div`
   align-items: flex-start;
   gap: 1.25rem;
   flex-shrink: 0;
+  /* PC: 오른쪽 내용을 스크롤해도 포스터·버튼이 따라오도록 헤더(5.625rem) 아래에 고정 */
+  position: sticky;
+  top: 6.875rem;
 
   @media (max-width: 768px) {
+    position: static;
     width: 100%;
     min-width: 20.9375rem;
     flex-direction: row;
@@ -331,8 +335,8 @@ const ComponentWrapper = styled.div`
 
 const ImageSection = styled.div<{ imgUrl?: string }>`
   border-radius: 0.625rem;
-  /* 첫 화면에 포스터·테마명·버튼이 함께 보이도록 뷰포트 높이에 맞춰 축소 (2:3 비율 유지) */
-  height: clamp(18.75rem, calc(100vh - 21.25rem), 35.625rem);
+  /* 첫 화면에 포스터·테마명·공유·찜 버튼까지 함께 보이도록 뷰포트 높이에 맞춰 축소 (2:3 비율 유지) */
+  height: clamp(15rem, calc(100vh - 24rem), 35.625rem);
   aspect-ratio: 2 / 3;
   align-self: center;
   background-image: url(${props => props.imgUrl});
