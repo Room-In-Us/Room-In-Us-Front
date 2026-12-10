@@ -91,7 +91,7 @@ const Box2Input = styled.input`
   box-shadow: none;
 
   &::placeholder {
-    color: var(--RIU_Monochrome-100, #818496);
+    color: var(--RIU_Monochrome-80, #A1A4B5);
     font-family: Pretendard-Medium;
   }
 
