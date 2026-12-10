@@ -1,8 +1,8 @@
 import { trackListFilter } from '../../../shared/utils/analytics';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styled from 'styled-components'
-import { useRecoilValue } from 'recoil';
-import { activeGenreState } from '../model/genreAtom';
+import { useRecoilState, useRecoilValue } from 'recoil';
+import { activeGenreState, genreFilterState } from '../model/genreAtom';
 import useDevice from "../../../shared/hooks/useDevice";
 import ContentCard from "../../../shared/components/ContentCard";
 import { getGenreListAPI } from "../../genre/api/genreAPI";
@@ -17,7 +17,7 @@ import BottomSheet from '../../../shared/components/BottomSheet';
 import { sortOptions } from '../../../shared/components/filter/OptionList';
 import NoDataImgLarge from '../../../shared/assets/images/common/noData/noDataImageLarge.png'
 
-import type { RegionId, RegionResponse, ZoneId } from '../../location/api/types';
+import type { RegionId, RegionResponse } from '../../location/api/types';
 import type { ThemeResponse, ThemeSortOption } from '../../../shared/types/theme';
 import type { FilterZone, RegionFilterValues } from '../../../shared/components/filter/filterTypes';
 
@@ -41,23 +41,23 @@ export default function GenreContentSection() {
 
   // 지역 필터 관련 상태
   const [regions, setRegions] = useState<RegionResponse[]>([]);
-  const [zones, setZones] = useState<FilterZone[]>([]);
-  const [selectedRegion, setSelectedRegion] = useState("지역 전체");
+  const [zones, setZones] = useRecoilState(genreFilterState.zones);
+  const [selectedRegion, setSelectedRegion] = useRecoilState(genreFilterState.selectedRegion);
   const [selectedZone, setSelectedZone] = useState<null>(null);
-  const [activeRegionId, setActiveRegionId] = useState<RegionId>(1);
-  const [selectedZones, setSelectedZones] = useState<string[]>([]);
-  const [isAllZoneSelected, setIsAllZoneSelected] = useState(false);
-  const [regionId, setRegionId] = useState<RegionId | null>();
-  const [zoneIdList, setZoneIdList] = useState<ZoneId[] | null>();
+  const [activeRegionId, setActiveRegionId] = useRecoilState(genreFilterState.activeRegionId);
+  const [selectedZones, setSelectedZones] = useRecoilState(genreFilterState.selectedZones);
+  const [isAllZoneSelected, setIsAllZoneSelected] = useRecoilState(genreFilterState.isAllZoneSelected);
+  const [regionId, setRegionId] = useRecoilState(genreFilterState.regionId);
+  const [zoneIdList, setZoneIdList] = useRecoilState(genreFilterState.zoneIdList);
 
   // 정렬 필터 상태
-  const [selectedSort, setSelectedSort] = useState<ThemeSortOption>("HIGH_SATISFACTION_LEVEL");
+  const [selectedSort, setSelectedSort] = useRecoilState(genreFilterState.selectedSort);
 
   // 인원수 필터 상태
-  const [headCount, setHeadCount] = useState(2);
+  const [headCount, setHeadCount] = useRecoilState(genreFilterState.headCount);
 
   // 페이지네이션 상태
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useRecoilState(genreFilterState.currentPage);
   const itemsPerPage = isMobile ? 4 : 16;
   const sectionTopRef = useRef<HTMLDivElement>(null);
 
@@ -97,7 +97,7 @@ export default function GenreContentSection() {
       setZones([]);
     }
     setActiveRegionId(nextRegionId);
-  }, []);
+  }, [setActiveRegionId, setZones]);
 
   // 구역 조회 결과는 현재 탭의 목록만 갱신하고 적용된 필터 ID는 바꾸지 않는다.
   const fetchZones = useCallback(async (requestedRegionId: RegionId) => {
@@ -114,7 +114,7 @@ export default function GenreContentSection() {
     } catch (error) {
       if (isCurrent()) console.error("구역 목록 불러오기 실패:", error);
     }
-  }, []);
+  }, [setZones]);
 
   const requestGeneration = useRef(0);
   const requestContext = useRef({ activeGenre, headCount, selectedSort, keyword, regionId, zoneIdList });
@@ -287,18 +287,20 @@ export default function GenreContentSection() {
 
   useEffect(() => {
     const adjustedTotalPages = Math.ceil(themeList.length / itemsPerPage);
-    if (currentPage > adjustedTotalPages) {
+    // 다시 마운트되어 목록을 불러오기 전(빈 목록)에는 보관된 페이지를 유지한다.
+    if (themeList.length > 0 && currentPage > adjustedTotalPages) {
       setCurrentPage(1);
     }
-  }, [themeList, currentPage, itemsPerPage]);
+  }, [themeList, currentPage, itemsPerPage, setCurrentPage]);
 
+  // 조건이 실제로 바뀔 때만 1페이지로 돌리고, 뒤로가기로 다시 마운트될 때는 보관된 페이지를 유지한다.
+  const pageResetKey = JSON.stringify([activeGenre, headCount, selectedSort, regionId, zoneIdList, keyword]);
+  const lastPageResetKey = useRef(pageResetKey);
   useEffect(() => {
+    if (lastPageResetKey.current === pageResetKey) return;
+    lastPageResetKey.current = pageResetKey;
     setCurrentPage(1);
-  }, [activeGenre]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [headCount, selectedSort, regionId, zoneIdList, keyword]);
+  }, [pageResetKey, setCurrentPage]);
   
   // 모바일의 임시 선택을 적용 버튼에서 한 번에 확정한다.
   const handleSortChange = (sort: ThemeSortOption) => {
