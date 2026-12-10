@@ -6,7 +6,7 @@ import {
   DropdownHeader} from "../../../../shared/styles/FilterStyles";
 import UnselectedIcon from '../../../../shared/assets/icons/common/filterIcon/unselected.svg';
 import SelectedIcon from '../../../../shared/assets/icons/common/filterIcon/selected.svg';
-import { peopleOptions } from '../../../../shared/components/filter/OptionList';
+import { getPriceBasisLabel, peopleOptions } from '../../../../shared/components/filter/OptionList';
 import { useRecoilState } from 'recoil';
 import { headCountState } from '../../model/favoriteAtom';
 import useDropdown from '../../../../shared/hooks/useDropDown';
@@ -30,7 +30,7 @@ export default function FavoriteDropDown() {
   return (
     <Wrapper>
       <DropDownWrapper ref={triggerRef} onClick={toggleDropdown}>
-        <SortText>{headCount}인 기준 가격</SortText>
+        <SortText>{getPriceBasisLabel(headCount)}</SortText>
         <DropDown $isRotated={isOpen} />
       </DropDownWrapper>
 

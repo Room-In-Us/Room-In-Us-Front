@@ -483,3 +483,12 @@ test('ContentCard: 1-person list price is labelled as solo price (혼방가)', (
   assert.doesNotMatch(priceText(3, 60000), /혼방가/);
   assert.doesNotMatch(priceText(2, 20000, { type: 'home' }), /혼방가/);
 });
+
+test('가격 기준 필터는 1인 선택 시 혼방가로 표기한다 (#345)', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const read = p => fs.readFileSync(path.join(__dirname, '..', p), 'utf8');
+  assert.match(read('src/shared/components/filter/OptionList.ts'), /headCount === 1 \? '혼방가' : `\$\{headCount \?\? ''\}인 기준 가격`/);
+  for (const p of ['src/shared/components/filter/PeopleFilter.tsx', 'src/features/location/ui/filter/LocationPeopleFilter.tsx', 'src/features/mypage/ui/favorites/FavoriteDropDown.tsx']) {
+    const s = read(p); assert.match(s, /getPriceBasisLabel\(/, p); assert.doesNotMatch(s, /기준 가격</, p);
+  }
+});

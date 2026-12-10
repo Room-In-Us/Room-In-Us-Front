@@ -17,7 +17,7 @@ import SelectedIcon from '../../../../shared/assets/icons/common/filterIcon/sele
 import Icon1 from '../../../../shared/assets/icons/genre/camera.svg';
 import useDevice from "../../../../shared/hooks/useDevice";
 import useDropdown from "../../../../shared/hooks/useDropDown";
-import { peopleOptions } from "../../../../shared/components/filter/OptionList";
+import { getPriceBasisLabel, peopleOptions } from "../../../../shared/components/filter/OptionList";
 import PropTypes from 'prop-types';
 import type { FilterSelectionHandle } from '../../../../shared/components/filter/filterTypes';
 
@@ -57,7 +57,7 @@ const LocationPeopleFilter = forwardRef<FilterSelectionHandle<number>, LocationP
       <FilterContainer ref={filterRef} onClick={toggleDropdown}>
         <FilterTextWrapper>
           <FilterIcon src={Icon1} />
-          <FilterText>{peopleOptions.find((o) => o.value === selected)?.label} 기준 가격</FilterText>
+          <FilterText>{getPriceBasisLabel(selected)}</FilterText>
         </FilterTextWrapper>
         <DropDownIcon src={DropDownImg} $isRotated={isOpen}/>
       </FilterContainer>
