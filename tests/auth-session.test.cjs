@@ -82,6 +82,7 @@ function createStorage() {
 function createHarness(respond = () => ({ status: 200, data: member() })) {
   let now = 1_000_000;
   const requests = [];
+  const consoleErrors = [];
   const localStorage = createStorage();
   const sessionStorage = createStorage();
   const window = Object.assign(createEventTarget(), {
@@ -146,7 +147,7 @@ function createHarness(respond = () => ({ status: 200, data: member() })) {
     }
   }
   const context = vm.createContext({
-    console: { log() {}, error() {}, warn() {} },
+    console: { log() {}, error: (...args) => consoleErrors.push(args), warn() {} },
     window,
     document,
     localStorage,
@@ -195,6 +196,7 @@ function createHarness(respond = () => ({ status: 200, data: member() })) {
   const loadSource = (relative) => load(path.join(root, relative));
   return {
     requests,
+    consoleErrors,
     localStorage,
     window,
     document,
@@ -561,6 +563,16 @@ test('ordinary member profile requests remain uncached and return the latest nic
   assert.equal(first.nickname, 'nickname-2');
   assert.equal(second.nickname, 'nickname-3');
   assert.equal(harness.memberRequests().length, 3);
+});
+
+test('member info failures log console errors only when they are not unauthenticated responses (#351)', async () => {
+  for (const [status, logged] of [[400, false], [401, false], [500, true]]) {
+    const harness = createHarness(() => ({ status, data: {} }));
+    harness.window.location.pathname = '/login';
+    const { getMemberInfoAPI } = harness.load('src/features/auth/api/memberAPI.ts');
+    await assert.rejects(getMemberInfoAPI());
+    assert.equal(harness.consoleErrors.some(([message]) => String(message).includes('내 정보 조회')), logged, `status ${status}`);
+  }
 });
 
 test('requests capture the session generation synchronously before an immediate account change', async () => {
