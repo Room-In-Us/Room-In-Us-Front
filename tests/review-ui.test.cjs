@@ -555,8 +555,8 @@ test('4-21 original score/evaluation rules now run before both requests and keep
   const fields = ['satisfactionLevel', 'level', 'horrorLevel', 'activityLevel', 'storyLevel', 'interiorLevel'];
   for (const isEditMode of [false, true]) {
     for (const field of fields) {
-      // 공포도·활동성 0점은 「없음」 선택이라 유효하다 (#328)
-      for (const value of ['horrorLevel', 'activityLevel'].includes(field) ? [null, undefined] : [null, undefined, 0]) {
+      // 공포도·활동성·스토리·인테리어 0점은 유효하다 (#328, #360)
+      for (const value of ['horrorLevel', 'activityLevel', 'storyLevel', 'interiorLevel'].includes(field) ? [null, undefined] : [null, undefined, 0]) {
         const m = await reviewModal({ isEditMode, reviewId: 81 }); m.setDraft(7, { [field]: value }); const draft = m.atoms[familyKey(7)];
         await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.equal(m.atoms[familyKey(7)], draft);
         assert.equal(m.children('PopUpModal')[0].props.messageList.length, 1);
@@ -570,11 +570,11 @@ test('4-21 original score/evaluation rules now run before both requests and keep
 });
 
 test('#328 horror/activity accept 0 (없음) while satisfaction/level stay 0.5+', async () => {
-  // 공포도·활동성 입력칸만 0점을 허용한다. 「없음」 버튼 없이 첫 별 왼쪽 영역으로 0을 고른다 (#342, #355)
-  for (const [label, zero] of [['공포도', true], ['활동성', true], ['난이도', false], ['스토리', false], ['인테리어', false]]) {
+  // 난이도를 뺀 입력칸은 0점을 허용한다. 「없음」 버튼 없이 첫 별 왼쪽 영역으로 0을 고른다 (#342, #355, #360)
+  for (const [label, zero] of [['공포도', true], ['활동성', true], ['난이도', false], ['스토리', true], ['인테리어', true]]) {
     const m = mount(ui('InputBox.tsx'), { props: { label, placeholder: '', value: '', rateValue: null, rateOnChange() {}, onChange() {} } }); m.render();
     assert.equal(Boolean(m.children('StarRating')[0].props.zeroText), zero, label);
-    assert.equal(Boolean(m.children('StarRating')[0].props.zeroAtEdge), zero, label);
+    assert.equal(Boolean(m.children('StarRating')[0].props.zeroText && m.children('StarRating')[0].props.zeroAtEdge), zero, label);
     // #322 제목 옆 점수: 0점은 「⭐ 0」으로 보이고 null/undefined만 숨긴다
     m.update({ rateValue: 0 }); assert.equal(m.text().startsWith(`${label}*⭐ 0`), true, label);
     m.update({ rateValue: undefined }); assert.equal(m.text().includes('⭐'), false, label);
@@ -896,5 +896,8 @@ test('#324 mobile headcount info button opens on tap and closes on re-tap or out
 test('공포도 0점·1점 문구는 기획 확정 문구를 사용한다 (#342)', () => {
   const source = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/features/review/modal/reviewDataList.ts'), 'utf8');
   assert.match(source, /공포도: "공포 요소가 없었어요"/);
+  assert.match(source, /활동성: "가마니가 되는 수준이에요"/);
+  assert.match(source, /스토리: "내용이 전혀 없어요"/);
+  assert.match(source, /인테리어: "많이 빈약하고 아쉬웠어요"/);
   assert.match(source, /"전혀 안 무서웠어요","살짝 으스스한 요소가 있어요"/);
 });

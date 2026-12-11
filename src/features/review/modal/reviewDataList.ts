@@ -91,8 +91,10 @@ export const FEEDBACK_TEXT_MAP = {
   ],
 } satisfies Record<string, string[]>;
 
-// 0점(없음)을 고를 수 있는 항목과 0점 문구. 공식 공포도는 0~5라 공포도·활동성만 허용 (#328)
+// 0점을 고를 수 있는 항목과 0점 문구. 총평·난이도는 0.5점부터 (#328, #360)
 export const ZERO_FEEDBACK_TEXT_MAP: Partial<Record<keyof typeof FEEDBACK_TEXT_MAP, string>> = {
   공포도: "공포 요소가 없었어요",
-  활동성: "움직임이 거의 없어요",
+  활동성: "가마니가 되는 수준이에요",
+  스토리: "내용이 전혀 없어요",
+  인테리어: "많이 빈약하고 아쉬웠어요",
 };
