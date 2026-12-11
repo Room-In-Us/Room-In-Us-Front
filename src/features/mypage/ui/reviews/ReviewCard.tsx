@@ -1,5 +1,6 @@
 import { track } from '../../../../shared/utils/analytics';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components"
 import { getThemeDetailAPI } from "../../../themeDetail/api/themeDetailAPI";
@@ -36,6 +37,7 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
   const [isDeleteSuccess, setIsDeleteSuccess] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const pressStart = useRef<{ x: number; y: number; menuOpen: boolean } | null>(null);
 
   const {
     reviewId,
@@ -205,8 +207,31 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
     });
   };
 
+  const handleCardPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    // 메뉴는 mousedown 에 닫히므로, 누르는 순간 열려 있었는지 기억해 둔다.
+    pressStart.current = { x: e.clientX, y: e.clientY, menuOpen: isOpen };
+  };
+
+  // 모바일은 「후기 상세보기」 버튼이 없어 카드 탭으로 후기 상세 이동 (#358)
+  const handleCardClick = (e: MouseEvent<HTMLDivElement>) => {
+    const start = pressStart.current;
+    pressStart.current = null;
+    // 메뉴가 열려 있던 상태의 탭은 메뉴 닫기로만 처리
+    if (!isMobile || isOpen || !start || start.menuOpen) return;
+    // 스크롤·드래그로 손가락이 움직였으면 클릭으로 보지 않는다.
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+    const clicked = e.target as Node;
+    // 더보기 메뉴, 포털로 띄운 삭제 팝업 클릭은 제외
+    if (!e.currentTarget.contains(clicked) || moreRef.current?.contains(clicked)) return;
+    navigate(`/theme/${themeId}/review/${reviewId}`);
+  };
+
   return (
-    <Wrapper>
+    <Wrapper
+      onPointerDown={handleCardPointerDown}
+      onPointerCancel={() => { pressStart.current = null; }}
+      onClick={handleCardClick}
+    >
       <Img src={thumbnailUrl || DefaultThumbnail} />
 
       {isMobile && (

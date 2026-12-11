@@ -192,12 +192,12 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
     }
 
     // storyLevel 검증
-    if (data.storyLevel === null || data.storyLevel === undefined || data.storyLevel === 0) {
+    if (data.storyLevel === null || data.storyLevel === undefined) {
       missingFields.push(fieldNames.storyLevel);
     }
 
     // interiorLevel 검증
-    if (data.interiorLevel === null || data.interiorLevel === undefined || data.interiorLevel === 0) {
+    if (data.interiorLevel === null || data.interiorLevel === undefined) {
       missingFields.push(fieldNames.interiorLevel);
     }
 
