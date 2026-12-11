@@ -7,7 +7,8 @@ import ThemeOverviewCard from "../features/themeDetail/ui/ThemeOverviewCard";
 import ReviewInfoSection from "../features/reviewDetail/ui/ReviewInfoSection";
 import { useRecoilValue, useSetRecoilState } from 'recoil';
 import ReviewWriteModal from "../features/review/ui/ReviewWriteModal";
-import { reviewModalState } from "../features/themeDetail/model/reviewAtom";
+import { reviewModalState, reviewStateFamily } from "../features/themeDetail/model/reviewAtom";
+import type { ThemeReviewDetailResponse } from "../features/reviewDetail/api/types";
 import { getThemeDetailAPI } from "../features/themeDetail/api/themeDetailAPI";
 import { getThemeDetailPath } from "../features/themeDetail/lib/themeDetailPath";
 import useDevice from "../shared/hooks/useDevice";
@@ -31,6 +32,9 @@ function ReviewDetailPage() {
   const setScheduleWriteModal = useSetRecoilState(scheduleModalState);
   const modalState = useRecoilValue(scheduleModalState);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  // 후기 상세에서 내 후기 수정 (#365)
+  const [editReviewId, setEditReviewId] = useState<number | null>(null);
+  const [reviewReloadKey, setReviewReloadKey] = useState(0);
 
   const navigate = useNavigate();
   const { themeId, reviewId } = useParams();
@@ -38,6 +42,7 @@ function ReviewDetailPage() {
   const requestGeneration = useRef(0);
   const currentThemeId = useRef(themeId);
   const themeDetail = resolvedThemeId === themeId ? themeDetailState : {};
+  const setEditReviewData = useSetRecoilState(reviewStateFamily(themeDetail.themeId));
 
   // 로그인 상태 검증
   const isLoggedIn = useAuthSession();
@@ -74,6 +79,27 @@ function ReviewDetailPage() {
     return () => { active = false; };
   }, [themeId]);
 
+  // 수정 모달이 닫히면 다음 열기는 새 후기 작성으로
+  useEffect(() => {
+    if (!isModalOpen && editReviewId != null) setEditReviewId(null);
+  }, [isModalOpen, editReviewId]);
+
+  // 마이페이지 후기 카드 수정과 같은 방식으로 수정 모달을 연다
+  const handleEditReview = (detail: ThemeReviewDetailResponse) => {
+    if (themeDetail.themeId == null) return;
+    setEditReviewData({
+      ...detail,
+      img: themeDetail.img || "",
+      uiState: {
+        checkedDate: detail.playedAt === null,
+        checkedHint: detail.usedHint === null,
+        checkedPeople: detail.minRecommendedHeadcount === null && detail.maxRecommendedHeadcount === null,
+      },
+    });
+    setEditReviewId(detail.reviewId);
+    setReviewWriteModal(true);
+  };
+
   return (
     <PageWrapper>
       {/* 돌아가기 버튼 */}
@@ -92,13 +118,23 @@ function ReviewDetailPage() {
         <ThemeOverviewCard themeData={themeDetail} />
 
         {/* 후기 상세 영역 */}
-        <ReviewInfoSection themeId={themeId} reviewId={reviewId}/>
+        <ReviewInfoSection themeId={themeId} reviewId={reviewId} reloadKey={reviewReloadKey} onEdit={handleEditReview}/>
       </ContentWrapper>
 
       {/* 후기 작성 모달 */}
       {isModalOpen && (
         <ModalBackdrop>
-          <ReviewWriteModal themeData={themeDetail}/>
+          {editReviewId != null ? (
+            <ReviewWriteModal
+              key={editReviewId}
+              themeData={themeDetail}
+              reviewId={editReviewId}
+              isEditMode={true}
+              onUpdated={() => setReviewReloadKey((key) => key + 1)}
+            />
+          ) : (
+            <ReviewWriteModal themeData={themeDetail}/>
+          )}
         </ModalBackdrop>
       )}
 
