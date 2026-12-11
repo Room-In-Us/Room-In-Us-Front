@@ -407,6 +407,17 @@ test('image copy passes a pending PNG to the clipboard and guides to download wh
   }
 });
 
+// #353: 1988 후기 테마 이미지 출처가 허용 목록에 없어 프록시가 403을 반환했고, 원본은 CORS가 없어 복사·저장이 모두 실패했다.
+test('image copy can proxy theme images from providers added after the allowlist audit', async context => {
+  const { fetchAllowedImage } = await import('../server/imageProxy.mjs');
+  const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+  const fetch = context.mock.method(globalThis, 'fetch', async () => new Response(png, { headers: { 'Content-Type': 'image/png' } }));
+  for (const url of ['https://speakeasyescape.co.kr/file/theme/1_a.jpg', 'https://www.puzzlefactory.co.kr/theme.jpg', 'https://zeroworldkorea.com/theme.png']) {
+    assert.deepEqual((await fetchAllowedImage(url)).buffer, png);
+    assert.equal(String(fetch.mock.calls.at(-1).arguments[0]), url);
+  }
+});
+
 test('4-29 export failures keep error status and allow retry without changing source review data', async () => {
   for (const result of ['null-blob', 'error', 'plain-error', 'primitive-error', 'native-error']) {
     const data = shareData(), m = mount(sharePage, { routeState: { reviewData: data }, nativeShare: result === 'native-error', shareError: result === 'native-error' ? Error('share failed') : undefined }); m.render(); await m.settle(); m.click('공유하기');
