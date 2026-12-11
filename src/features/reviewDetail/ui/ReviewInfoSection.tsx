@@ -13,12 +13,20 @@ import StarRatingSection from './StarRatingSection';
 import RangeItem from '../../review/ui/RangeItem';
 import PropTypes from 'prop-types';
 import { getReviewDetailAPI } from '../api/reviewDetailAPI';
+import { getMemberInfoAPI } from '../../auth/api/memberAPI';
+import useAuthSession from '../../../shared/hooks/useAuthSession';
 import type { ThemeReviewDetailPathParam, ThemeReviewDetailResponse } from '../api/types';
 
-type ReviewInfoSectionProps = { themeId?: ThemeReviewDetailPathParam; reviewId?: ThemeReviewDetailPathParam };
+type ReviewInfoSectionProps = {
+  themeId?: ThemeReviewDetailPathParam;
+  reviewId?: ThemeReviewDetailPathParam;
+  // 바뀌면 후기 상세를 다시 조회한다 (수정 저장 후)
+  reloadKey?: number;
+  onEdit?: (review: ThemeReviewDetailResponse) => void;
+};
 type ReviewDetailView = ThemeReviewDetailResponse | { [Field in keyof ThemeReviewDetailResponse]?: never };
 
-function ReviewInfoSection({ themeId, reviewId }: ReviewInfoSectionProps) {
+function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit }: ReviewInfoSectionProps) {
   const [reviewDataState, setReviewData] = useState<ReviewDetailView>({});
   const [resolvedTarget, setResolvedTarget] = useState({ themeId, reviewId });
   const requestGeneration = useRef(0);
@@ -29,6 +37,19 @@ function ReviewInfoSection({ themeId, reviewId }: ReviewInfoSectionProps) {
   const lockRatio = reviewData.lockRatio;
   const hasValidLockRatio = typeof lockRatio === 'number' && Number.isFinite(lockRatio)
     && lockRatio >= 0 && lockRatio <= 10;
+  const isLoggedIn = useAuthSession();
+  const [myMemberId, setMyMemberId] = useState<number | null>(null);
+  // 내 후기일 때만 수정 버튼 노출 (#365). 비로그인·조회 실패면 숨김
+  const isMyReview = isLoggedIn === true && myMemberId != null && reviewData.memberId === myMemberId;
+
+  useEffect(() => {
+    if (isLoggedIn !== true) return;
+    let active = true;
+    getMemberInfoAPI()
+      .then((member) => { if (active) setMyMemberId(member.memberId ?? null); })
+      .catch(() => { if (active) setMyMemberId(null); });
+    return () => { active = false; };
+  }, [isLoggedIn]);
 
   useLayoutEffect(() => {
     currentTarget.current = { themeId, reviewId };
@@ -60,13 +81,18 @@ function ReviewInfoSection({ themeId, reviewId }: ReviewInfoSectionProps) {
     }
     fetchReviewDetail();
     return () => { active = false; };
-  }, [themeId, reviewId]);
+  }, [themeId, reviewId, reloadKey]);
 
   return (
     <ComponentWrapper>
       {/* 리뷰 총평 */}
       <SectionWrapper>
-        <SectionTitle>리뷰 총평</SectionTitle>
+        <TitleRow>
+          <SectionTitle>리뷰 총평</SectionTitle>
+          {isMyReview && onEdit && reviewData.reviewId != null && (
+            <EditButton type="button" onClick={() => onEdit(reviewData as ThemeReviewDetailResponse)}>후기 수정</EditButton>
+          )}
+        </TitleRow>
         <Divider />
         <RatingWrapper>
           <StyledRatingStar />
@@ -272,6 +298,28 @@ const SectionTitle = styled.div`
 
   @media (max-width: 768px) {
     font-size: 0.875rem;
+  }
+`;
+
+const TitleRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  align-self: stretch;
+`;
+
+const EditButton = styled.button`
+  padding: 0.375rem 0.875rem;
+  border: none;
+  border-radius: 2.5rem;
+  background: var(--RIU_Primary-0, #e8eaff);
+  color: var(--RIU_Primary-100, #718ff2);
+  font-family: 'Pretendard-Bold';
+  font-size: 0.875rem;
+  cursor: pointer;
+
+  @media (max-width: 768px) {
+    font-size: 0.75rem;
   }
 `;
 

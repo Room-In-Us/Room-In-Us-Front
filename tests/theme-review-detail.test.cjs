@@ -1145,3 +1145,16 @@ for (const item of auxiliaryCases) {
     }
   });
 }
+
+test('#365 review detail shows edit button only for my own review', async () => {
+  const req = (m, url) => m.requests.find(request => request.url === url);
+  for (const [loggedIn, me, shown] of [[true, 8, true], [true, 9, false], [false, 8, false]]) {
+    const edits = [];
+    const m = mount(reviewUI('ReviewInfoSection'), { loggedIn, props: { themeId: 7, reviewId: 21, onEdit: review => edits.push(review) } }); m.render();
+    req(m, 'themes/7/reviews/21').resolve(reviewDetail(21));
+    if (loggedIn) req(m, 'members').resolve({ memberId: me, nickname: 'n', email: 'e' }); else assert.equal(req(m, 'members'), undefined);
+    await m.settle();
+    assert.equal(m.text().includes('후기 수정'), shown, `${loggedIn}/${me}`);
+    if (shown) { m.click('후기 수정'); assert.equal(edits[0].reviewId, 21); }
+  }
+});
