@@ -570,11 +570,11 @@ test('4-21 original score/evaluation rules now run before both requests and keep
 });
 
 test('#328 horror/activity accept 0 (없음) while satisfaction/level stay 0.5+', async () => {
-  // 공포도·활동성 입력칸만 「없음」 버튼을 갖고, 누르면 0을 넘기며 0점 문구를 보여준다
+  // 공포도·활동성 입력칸만 0점을 허용한다. 「없음」 버튼 없이 첫 별 왼쪽 영역으로 0을 고른다 (#342, #355)
   for (const [label, zero] of [['공포도', true], ['활동성', true], ['난이도', false], ['스토리', false], ['인테리어', false]]) {
     const m = mount(ui('InputBox.tsx'), { props: { label, placeholder: '', value: '', rateValue: null, rateOnChange() {}, onChange() {} } }); m.render();
     assert.equal(Boolean(m.children('StarRating')[0].props.zeroText), zero, label);
-    assert.equal(Boolean(m.children('StarRating')[0].props.zeroAtEdge), label === '공포도', label);
+    assert.equal(Boolean(m.children('StarRating')[0].props.zeroAtEdge), zero, label);
     // #322 제목 옆 점수: 0점은 「⭐ 0」으로 보이고 null/undefined만 숨긴다
     m.update({ rateValue: 0 }); assert.equal(m.text().startsWith(`${label}*⭐ 0`), true, label);
     m.update({ rateValue: undefined }); assert.equal(m.text().includes('⭐'), false, label);
@@ -600,10 +600,14 @@ test('#328 horror/activity accept 0 (없음) while satisfaction/level stay 0.5+'
   values.length = 0;
   key(stars, 'ArrowLeft', null); key(stars, 'ArrowLeft', 0.5); key(stars, 'ArrowLeft', 0); key(stars, 'Home', 3); key(stars, 'ArrowRight', 0); key(stars, 'End', 1); assert.equal(key(stars, 'a', 1).length, 0);
   assert.deepEqual(values, [0, 0, 0, 0, 0.5, 5]);
-  // 활동성(버튼 방식 유지)·총평은 슬라이더/왼쪽 끝 영역 없이 develop 동작 그대로: 활동성은 「없음」 버튼, 총평은 0점 없음
-  const legacy = mount(ui('StarRating.tsx'), { props: { value: null, zeroText: '움직임이 거의 없어요', onChange: value => values.push(value) } }); legacy.render();
-  values.length = 0; assert.equal(legacy.nodes(n => n.props.role === 'slider').length, 0);
-  legacy.nodes(n => n.type === 'styled.button')[0].props.onClick(); assert.deepEqual(values, [0]);
+  // 활동성도 공포도와 같은 방식(#355): 버튼 없이 왼쪽 영역 hover 미리보기·클릭으로 0, 슬라이더 최소값 0
+  const activity = mount(ui('StarRating.tsx'), { props: { value: null, zeroText: '움직임이 거의 없어요', zeroAtEdge: true, onChange: value => values.push(value) } }); activity.render();
+  values.length = 0; assert.equal(activity.nodes(n => n.type === 'styled.button').length, 0);
+  const zeroZone = () => activity.nodes(n => typeof n.props.onClick === 'function' && typeof n.props.onMouseEnter === 'function' && !n.props.$right)[0];
+  zeroZone().props.onMouseEnter(); activity.render(); assert.match(activity.text(), /움직임이 거의 없어요/);
+  zeroZone().props.onClick(); assert.deepEqual(values, [0]);
+  assert.equal(activity.nodes(n => n.props.role === 'slider')[0].props['aria-valuemin'], 0);
+  // 총평(0점 비허용)은 슬라이더/왼쪽 영역 없이 0.5점부터
   const plain5 = mount(ui('StarRating.tsx'), { props: { value: null } }); plain5.render(); assert.equal(plain5.nodes(n => n.props.role === 'slider').length, 0);
   // 제출 검증: 0은 통과, null은 여전히 막힌다. 총평·난이도 0은 계속 막힌다
   for (const isEditMode of [false, true]) {
