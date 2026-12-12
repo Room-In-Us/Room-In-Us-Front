@@ -16,7 +16,7 @@ function SurveyCompleteSection() {
   const handleNavigateMain = () => {
     setSurveySection('proficiency');
     resetSurvey();
-    navigate('/home');
+    navigate('/');
   };
 
   return (

@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useMatch } from 'react-router-dom';
 import Header from '../shared/components/Header';
 import Footer from '../shared/components/Footer';
 import styled from 'styled-components';
@@ -11,8 +11,7 @@ function MainLayOut() {
   const isAuthPage = authPages.includes(location.pathname);
   const termsPages = ['/terms', '/privacy'];
   const isTermsPage = termsPages.includes(location.pathname);
-  const landingPages = ['/'];
-  const isLandingPage = landingPages.includes(location.pathname);
+  const isLandingPage = useMatch('/landing') !== null;
 
   return (
     <MainWrapper>

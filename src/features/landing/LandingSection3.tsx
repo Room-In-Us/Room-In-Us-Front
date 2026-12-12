@@ -91,7 +91,7 @@ function LandingSection3() {
 
           <Fade direction="up" duration={700} triggerOnce>
             <BottomButtonWrapper>
-              <BottomButton type="primary" onClick={() => navigate('/home')}>
+              <BottomButton type="primary" onClick={() => navigate('/')}>
                 <BottomButtonText type="primary">바로 시작하기</BottomButtonText>
               </BottomButton>
               <BottomButton type="secondary" onClick={() => window.open('mailto:roominus.official@gmail.com')}>

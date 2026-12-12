@@ -46,7 +46,7 @@ const AuthCallback = () => {
 
         // URL 정리
         window.history.replaceState(window.history.state, document.title, window.location.pathname);
-        navigate('/home');
+        navigate('/');
       }
     };
 

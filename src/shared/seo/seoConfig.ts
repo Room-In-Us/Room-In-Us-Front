@@ -25,19 +25,19 @@ export const DEFAULT_SEO: SeoConfig = {
 
 const ROUTE_SEO_CONFIG: { pattern: string; seo: Partial<SeoConfig> }[] = [
   {
-    pattern: '/',
+    pattern: '/landing',
     seo: {
       title: 'Room-In-Us | 방탈출의 모든 정보를 한 곳에',
       description: '방탈출 취향 탐색부터 추천 테마 확인까지, Room-In-Us에서 나에게 맞는 방탈출을 찾아보세요.',
-      canonicalPath: '/',
+      canonicalPath: '/landing',
     },
   },
   {
-    pattern: '/home',
+    pattern: '/',
     seo: {
       title: 'Room-In-Us | 방탈출 테마·후기·일정 관리',
       description: '지역, 장르, 숙련도별로 방탈출 테마를 찾고 후기와 정보를 한눈에 확인해보세요.',
-      canonicalPath: '/home',
+      canonicalPath: '/',
     },
   },
   {

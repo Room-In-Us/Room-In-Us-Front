@@ -2,7 +2,6 @@ import styled from 'styled-components';
 import { useState, useEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
 import { Link, useNavigate, useLocation, useMatch } from 'react-router-dom';
-import type { Location } from 'react-router-dom';
 import useDevice from '../../shared/hooks/useDevice';
 import MenuIcon from '../../shared/assets/icons/common/menuIcon.svg?react';
 import LogoIcon from '../../shared/assets/icons/common/logo.svg?react';
@@ -63,6 +62,8 @@ function Header() {
   // 로고 색상 변경을 위한 페이지 정리
   const authPages = ['/login', '/signup', '/survey'];
   const isAuthPage = authPages.includes(location.pathname);
+  const isHomePage = location.pathname === '/';
+  const isLandingPage = useMatch('/landing') !== null;
 
   // 테마상세/후기상세 페이지 여부
   const reviewDetailMatch = useMatch('/theme/:themeId/review/:reviewId');
@@ -114,7 +115,7 @@ function Header() {
       const scrollY = window.scrollY;
       setHasScrolled(scrollY > 10);
       setIsScrolledBeyond(
-        isMobile && ((location.pathname === '/home' && scrollY > 350) || (location.pathname === '/' && scrollY > 600)),
+        isMobile && ((isHomePage && scrollY > 350) || (isLandingPage && scrollY > 600)),
       ); // 히어로 영역 벗어나면 true
     };
 
@@ -122,7 +123,7 @@ function Header() {
     return () => {
       window.removeEventListener('scroll', handleScroll);
     };
-  }, [location.pathname, isMobile]);
+  }, [isHomePage, isLandingPage, isMobile]);
 
   // 로그아웃 함수
   const handleLogout = async () => {
@@ -153,11 +154,13 @@ function Header() {
       {(isDesktop || isTablet) && (
         <HeaderWrapper hasScrolled={hasScrolled} isLocation={location.pathname === '/location'}>
           <SectionWrapper>
-            <StyledLogoIcon onClick={() => handleNavigation('/')} location={location} />
+            <LogoLink to="/" aria-label="홈으로 이동">
+              <LogoIcon aria-hidden="true" focusable="false" />
+            </LogoLink>
             <ButtonWrapper isDesktop={isDesktop} isTablet={isTablet}>
               <StyledButton
-                onClick={() => handleNavigation('/home', '홈 피드')}
-                isActive={location.pathname === '/home'}
+                onClick={() => handleNavigation('/', '홈 피드')}
+                isActive={isHomePage}
                 isDesktop={isDesktop}
                 isTablet={isTablet}
               >
@@ -237,12 +240,16 @@ function Header() {
             ) : (
               <StyledMenuIcon onClick={() => handleMenu()} />
             )}
-            <StyledLogoIcon
-              isScrolledBeyond={isScrolledBeyond}
-              onClick={() => handleNavigation('/')}
-              location={location}
-              isAuthPage={isAuthPage}
-            />
+            <LogoLink
+              to="/"
+              aria-label="홈으로 이동"
+              onClick={() => setIsVisibleMenu(false)}
+              $hasHero={isHomePage || isLandingPage}
+              $isScrolledBeyond={isScrolledBeyond}
+              $isAuthPage={isAuthPage}
+            >
+              <LogoIcon aria-hidden="true" focusable="false" />
+            </LogoLink>
           </MobileHeaderWrapper>
 
           {/* 메뉴바 */}
@@ -257,7 +264,7 @@ function Header() {
                 />
               </MobileSearchInputWrapper>
               <MobileButtonWrapper>
-                <MobileButton onClick={() => handleNavigation('/home', '홈 피드')} isActive={location.pathname === '/home'}>
+                <MobileButton onClick={() => handleNavigation('/', '홈 피드')} isActive={isHomePage}>
                   홈 피드
                 </MobileButton>
                 <MobileButton
@@ -338,23 +345,21 @@ const SectionWrapper = styled.div`
   align-items: center;
 `;
 
-const StyledLogoIcon = styled(LogoIcon)<{ location: Location; isScrolledBeyond?: boolean; isAuthPage?: boolean }>`
+const LogoLink = styled(Link)<{ $hasHero?: boolean; $isScrolledBeyond?: boolean; $isAuthPage?: boolean }>`
+  display: inline-flex;
   margin-right: 0.9375rem;
   width: 3.75rem;
-  cursor: pointer;
-  transition: all 0.3s ease-in-out;
+
+  svg {
+    width: 100%;
+    transition: all 0.3s ease-in-out;
+  }
 
   @media (max-width: 768px) {
     width: 2.5rem;
     path#Vector_2 {
-      fill: ${({ isScrolledBeyond, location, isAuthPage }) =>
-        isAuthPage
-          ? '#E8EAFF'
-          : location.pathname === '/' || location.pathname === '/home'
-            ? isScrolledBeyond
-              ? '#718FF2'
-              : '#E8EAFF'
-            : '#718FF2'};
+      fill: ${({ $hasHero, $isScrolledBeyond, $isAuthPage }) =>
+        $isAuthPage || ($hasHero && !$isScrolledBeyond) ? '#E8EAFF' : '#718FF2'};
     }
   }
 `;

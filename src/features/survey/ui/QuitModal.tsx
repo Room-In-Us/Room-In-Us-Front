@@ -38,7 +38,7 @@ function QuitModal() {
       setSurveySection('proficiency');
       resetSurvey();
       setModal(false);
-      navigate('/home');
+      navigate('/');
     } catch (error) {
       console.error('성향조사 제출 중 오류 발생:', error);
     }
@@ -68,7 +68,7 @@ function QuitModal() {
             onClick={() => {
               resetSurvey();
               setModal(false);
-              navigate('/home');
+              navigate('/');
             }}
             isCancel={true}
           >

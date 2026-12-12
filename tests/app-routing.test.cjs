@@ -75,7 +75,7 @@ function appHarness({ loggedIn = false, isMobile = false } = {}) {
 }
 
 const publicRoutes = [
-  ['/', 'LandingPage'], ['/home', 'MainPage'], ['/login', 'LoginPage'], ['/signup', 'SignupPage'],
+  ['/landing', 'LandingPage'], ['/', 'MainPage'], ['/login', 'LoginPage'], ['/signup', 'SignupPage'],
   ['/auth/callback', 'AuthCallback'], ['/auth/error', 'AuthError'], ['/location', 'LocationPage'],
   ['/level', 'LevelPage'], ['/genre', 'GenrePage'], ['/theme/001', 'ThemeDetailPage'],
   ['/theme/001/review/009', 'ReviewDetailPage'], ['/review/share', 'ReviewSharePage'],
@@ -124,8 +124,8 @@ test('desktop/mobile layout keeps the existing auth, terms, landing and ordinary
   const cases = [
     { urls: ['/login', '/signup', '/survey'], desktop: [false, true], mobile: [true, false] },
     { urls: ['/terms', '/privacy'], desktop: [false, false], mobile: [false, false] },
-    { urls: ['/'], desktop: [true, false], mobile: [true, false] },
-    { urls: ['/home', '/genre', '/theme/7', '/mypage', '/missing'], desktop: [true, true], mobile: [true, false] },
+    { urls: ['/landing'], desktop: [true, false], mobile: [true, false] },
+    { urls: ['/', '/genre', '/theme/7', '/mypage', '/missing'], desktop: [true, true], mobile: [true, false] },
   ];
   for (const isMobile of [false, true]) {
     const app = appHarness({ isMobile, loggedIn: true });
@@ -150,7 +150,7 @@ test('map load success/failure preserves the shared boolean atom updates and key
 
 test('actual router navigation/back/forward preserves path, query, hash, state and detail ID strings', async () => {
   const app = appHarness({ loggedIn: true });
-  const memory = createRouter({ history: createMemoryHistory({ initialEntries: ['/home'] }), routes: app.routes() }).initialize();
+  const memory = createRouter({ history: createMemoryHistory({ initialEntries: ['/'] }), routes: app.routes() }).initialize();
   try {
     await memory.navigate('/genre', { state: { from: 'home' } });
     await memory.navigate('/theme/001?source=genre#reviews', { state: { selected: '001' } });
@@ -159,7 +159,7 @@ test('actual router navigation/back/forward preserves path, query, hash, state a
     assert.equal(memory.state.location.search, '?source=genre'); assert.equal(memory.state.location.hash, '#reviews');
     assert.deepEqual(memory.state.location.state, { selected: '001' });
     await memory.navigate(-1); assert.equal(memory.state.location.pathname, '/genre'); assert.deepEqual(memory.state.location.state, { from: 'home' });
-    await memory.navigate(-1); assert.equal(memory.state.location.pathname, '/home');
+    await memory.navigate(-1); assert.equal(memory.state.location.pathname, '/');
     await memory.navigate(1); assert.equal(memory.state.location.pathname, '/genre');
     await memory.navigate('/does-not-exist'); assert.equal(memory.state.matches.at(-1).route.element.type.name, 'NotFoundPage');
   } finally { memory.dispose(); }
