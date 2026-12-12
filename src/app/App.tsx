@@ -1,5 +1,5 @@
 import './App.css';
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import MainLayOut from '../widgets/MainLayOut';
 import MainPage from '../pages/MainPage';
 import LoginPage from '../pages/LoginPage';
@@ -29,6 +29,12 @@ import TermsPage from '../pages/TermsPage';
 import PrivacyPage from '../pages/PrivacyPage';
 import LandingPage from '../pages/LandingPage';
 
+function LegacyHomeRedirect() {
+  const { search, hash, state } = useLocation();
+
+  return <Navigate to={{ pathname: '/', search, hash }} state={state} replace />;
+}
+
 function App() {
   const setMapsLoaded = useSetRecoilState(mapsLoadedState);
   const isLoggedIn = useAuthSession();
@@ -43,10 +49,11 @@ function App() {
         {/* 메인 레이아웃 적용 */}
         <Route element={<MainLayOut />}>
           {/* 랜딩 페이지 */}
-          <Route path="/" element={<LandingPage />} />
+          <Route path="/landing" element={<LandingPage />} />
 
           {/* 메인 페이지 */}
-          <Route path="/home" element={<MainPage />} />
+          <Route path="/" element={<MainPage />} />
+          <Route path="/home" element={<LegacyHomeRedirect />} />
 
           {/* 로그인 페이지 */}
           <Route path="/login" element={<LoginPage />} />

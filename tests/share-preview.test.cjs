@@ -90,7 +90,7 @@ test('missing or unavailable review text falls back independently of the theme t
 
 test('non-detail paths do not call the API and HEAD returns headers without the HTML body', async context => {
   const fetch = context.mock.method(globalThis, 'fetch', async () => Response.json({ themeName: '별의 방' }));
-  for (const pathname of ['/home', '/review/share', '/assets/app.js', '/theme/%2F', '/theme/7/review/21/extra']) {
+  for (const pathname of ['/', '/landing', '/review/share', '/assets/app.js', '/theme/%2F', '/theme/7/review/21/extra']) {
     assert.equal((await requestPreview(pathname)).handled, false);
   }
   assert.equal((await requestPreview('/theme/7', { apiBaseUrl: '' })).handled, false);
@@ -134,8 +134,8 @@ test('the client preserves the initial preview and resumes normal SEO on SPA nav
   exports.default();
   exports.default();
   assert.equal(document.title, '별의 방');
-  location.pathname = '/home';
+  location.pathname = '/';
   exports.default();
   assert.equal(serverPreview, null);
-  assert.equal(document.title, '페이지 /home');
+  assert.equal(document.title, '페이지 /');
 });

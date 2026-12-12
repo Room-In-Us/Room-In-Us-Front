@@ -49,7 +49,7 @@ function LandingPage() {
             </TextRowWrapper>
           </DescriptionWrapper>
 
-          <Button onClick={() => navigate('/home')}>
+          <Button onClick={() => navigate('/')}>
             <ButtonText>바로 시작하기</ButtonText>
           </Button>
         </HeroContentLayer>

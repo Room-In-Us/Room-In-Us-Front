@@ -730,7 +730,7 @@ for (const flow of ['callback', 'signup']) {
     assert.equal(harness.localStorage.getItem('accessToken'), null);
     if (flow === 'callback') {
       assert.deepEqual(ui.cleanedUrls, ['/auth/callback']);
-      assert.deepEqual(ui.redirects, ['/home']);
+      assert.deepEqual(ui.redirects, ['/']);
     } else {
       assert.equal(ui.signupPayloads.length, 1, 'signup uses a local mock rather than a real POST');
       assert.deepEqual(ui.signupSections, []);

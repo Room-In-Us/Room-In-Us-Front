@@ -283,17 +283,17 @@ test('theme details use home when browser history has no prior app entry, includ
   const desktop = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, history });
   desktop.render();
   desktop.click('홈으로 돌아가기');
-  assert.deepEqual(plain(desktop.navigation), [['/home', { replace: true }]]);
+  assert.deepEqual(plain(desktop.navigation), [['/', { replace: true }]]);
 
   const mobile = mount('src/shared/components/Header.tsx', { isMobile: true, history });
   mobile.render();
   mobile.nodes(node => node.props['aria-label'] === '홈으로 돌아가기')[0].props.onClick();
-  assert.deepEqual(plain(mobile.navigation), [['/home', { replace: true }]]);
+  assert.deepEqual(plain(mobile.navigation), [['/', { replace: true }]]);
 
   history.state.idx = 1;
   mobile.render();
   mobile.nodes(node => node.props['aria-label'] === '뒤로 가기')[0].props.onClick();
-  assert.deepEqual(plain(mobile.navigation), [['/home', { replace: true }], [-1]]);
+  assert.deepEqual(plain(mobile.navigation), [['/', { replace: true }], [-1]]);
 });
 
 test('4-26 theme page hides previous detail/price immediately and protects A → B → A including stale errors', async () => {

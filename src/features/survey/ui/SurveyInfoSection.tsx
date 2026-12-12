@@ -84,7 +84,7 @@ function SurveyInfoSection() {
         <StyledButton onClick={handleSubmitSurvey}>
           <ButtonText>제출하기</ButtonText>
         </StyledButton>
-        <MainButton onClick={() => navigate('/home')}>루미너스 메인으로 이동하기</MainButton>
+        <MainButton onClick={() => navigate('/')}>루미너스 메인으로 이동하기</MainButton>
       </ButtonWrapper>
     </SectionWrapper>
   );

@@ -12,5 +12,5 @@ export function navigateBackWithinApp(navigate: NavigateFunction) {
     return;
   }
 
-  navigate('/home', { replace: true });
+  navigate('/', { replace: true });
 }

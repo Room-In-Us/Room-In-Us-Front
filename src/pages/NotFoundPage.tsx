@@ -21,7 +21,7 @@ function NotFoundPage() {
               요청하신 페이지의 주소가 변경, 삭제되었을 수 있어요.
             </Description>
           </TextWrapper>
-          <Button onClick={() => navigate('/home')}>
+          <Button onClick={() => navigate('/')}>
             <ButtonText>홈으로 돌아가기</ButtonText>
           </Button>
         </ButtonWrapper>

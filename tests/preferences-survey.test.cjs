@@ -376,7 +376,7 @@ test('4-16 normal quit-save sends draft unchanged and resets/navigates only afte
   assert.equal(m.atoms.surveySectionState, 'proficiency'); assert.equal(m.atoms.modalState, false);
   assert.deepEqual(plain(m.atoms.surveyState.preferredGenreList), []); assert.equal(m.atoms.surveyState.preference, null);
   assert.deepEqual(m.writes.filter(w => w.key).slice(-3).map(w => w.key), ['surveySectionState', 'surveyState', 'modalState']);
-  assert.deepEqual(m.navigation, [['/home']]);
+  assert.deepEqual(m.navigation, [['/']]);
 });
 
 test('4-16 normal quit-save failure does not reset state or navigate', async () => {
@@ -392,13 +392,13 @@ test('4-16 normal quit without save preserves existing reset behavior and close 
   assert.equal(m.atoms.modalState, false); assert.equal(m.atoms.surveyState, draft);
   m.clickText('저장하지 않을래요'); assert.equal(m.atoms.modalState, false); assert.deepEqual(plain(m.atoms.surveyState.preferredGenreList), []);
   assert.equal(m.atoms.surveySectionState, 'genre'); // Existing cancel path does not reset the section.
-  assert.deepEqual(m.navigation, [['/home']]); assert.equal(m.requests.length, 0);
+  assert.deepEqual(m.navigation, [['/']]); assert.equal(m.requests.length, 0);
 });
 
 test('4-16 normal completion resets the survey section and draft before returning home', () => {
   const m = mount(surveyUI('SurveyCompleteSection'), { values: { surveyState: { ...preference }, surveySectionState: 'complete' } }); m.render();
   m.clickText('루미너스 메인으로'); assert.equal(m.atoms.surveySectionState, 'proficiency'); assert.equal(m.atoms.surveyState.proficiency, null);
-  assert.deepEqual(plain(m.atoms.surveyState.preferredElementList), []); assert.deepEqual(m.navigation, [['/home']]);
+  assert.deepEqual(plain(m.atoms.surveyState.preferredElementList), []); assert.deepEqual(m.navigation, [['/']]);
 });
 
 test('4-16 normal SurveyPage selects all seven sections and backdrop closes only the modal', () => {
