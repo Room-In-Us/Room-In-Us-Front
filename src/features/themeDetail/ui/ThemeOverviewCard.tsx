@@ -342,7 +342,8 @@ const ImageSection = styled.div<{ imgUrl?: string }>`
   flex-shrink: 0;
   aspect-ratio: 2 / 3;
   align-self: center;
-  background-image: url(${props => props.imgUrl});
+  /* 외부 포스터 서버가 응답하지 않으면 onError가 오지 않아 빈칸으로 남음 → 기본 썸네일을 항상 아래층에 깔아 둠 (#369) */
+  background-image: ${props => (props.imgUrl ? `url("${props.imgUrl}"), ` : '')}url("${ThumbnailImg}");
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

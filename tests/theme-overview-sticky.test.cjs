@@ -34,3 +34,8 @@ test('poster has an explicit desktop width matching its height so it never colla
   assert.match(desktop, /flex-shrink: 0;/);
   assert.match(mobile, /width: 9\.375rem;/);
 });
+
+test('poster always layers the default thumbnail underneath so a hanging image host never leaves it blank (#369)', () => {
+  const poster = block(read('src/features/themeDetail/ui/ThemeOverviewCard.tsx'), 'ImageSection');
+  assert.match(poster, /background-image: \$\{props => \(props\.imgUrl \? `url\("\$\{props\.imgUrl\}"\), ` : ''\)\}url\("\$\{ThumbnailImg\}"\);/);
+});
