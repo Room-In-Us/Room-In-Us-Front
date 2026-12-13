@@ -87,7 +87,8 @@ const InputWrapper = styled.div`
 `;
 
 const ThoughtInput = styled.textarea`
-  padding: 0.625em 0.875em;
+  /* 오른쪽 아래 글자 수 표시와 마지막 줄이 겹치지 않도록 하단 여백 확보 (#374) */
+  padding: 0.625em 0.875em 2.25em;
   width: 100%;
   height: 100%;
   border-radius: 0.3125em;
