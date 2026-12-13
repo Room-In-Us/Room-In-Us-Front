@@ -337,6 +337,9 @@ const ImageSection = styled.div<{ imgUrl?: string }>`
   border-radius: 0.625rem;
   /* 첫 화면에 포스터·테마명·공유·찜 버튼까지 함께 보이도록 뷰포트 높이에 맞춰 축소 (2:3 비율 유지) */
   height: clamp(15rem, calc(100vh - 24rem), 35.625rem);
+  /* 빈 div라 aspect-ratio만으로는 일부 브라우저(Safari 등)에서 폭이 0이 되어 포스터가 안 보임 → 폭도 같은 기준으로 명시 (#369) */
+  width: clamp(10rem, calc((100vh - 24rem) * 2 / 3), 23.75rem);
+  flex-shrink: 0;
   aspect-ratio: 2 / 3;
   align-self: center;
   background-image: url(${props => props.imgUrl});

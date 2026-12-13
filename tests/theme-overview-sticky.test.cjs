@@ -26,3 +26,11 @@ test('sticky card has no overflow ancestor and poster height leaves room for sha
   }
   assert.doesNotMatch(block(read('src/widgets/MainLayOut.tsx'), 'MainWrapper'), /overflow/);
 });
+
+test('poster has an explicit desktop width matching its height so it never collapses to 0 (#369)', () => {
+  const poster = block(read('src/features/themeDetail/ui/ThemeOverviewCard.tsx'), 'ImageSection');
+  const [desktop, mobile] = poster.split('@media (max-width: 768px)');
+  assert.match(desktop, /width: clamp\(10rem, calc\(\(100vh - 24rem\) \* 2 \/ 3\), 23\.75rem\);/);
+  assert.match(desktop, /flex-shrink: 0;/);
+  assert.match(mobile, /width: 9\.375rem;/);
+});
