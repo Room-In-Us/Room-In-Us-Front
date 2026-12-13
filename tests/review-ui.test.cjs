@@ -565,7 +565,7 @@ test('4-21 original score/evaluation rules now run before both requests and keep
     const m = await reviewModal({ isEditMode, reviewId: 81 }); m.setDraft(7, { review: null });
     await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.deepEqual(plain(m.children('PopUpModal')[0].props.messageList), ['총평 선택']);
     m.setDraft(7, { review: 'FLOWER', participantList: [{ proficiency: '', remark: '' }, { remark: '' }] });
-    await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.match(m.children('PopUpModal')[0].props.messageList[0], /1, 2번의 숙련도/);
+    await submitReview(m); await m.settle(); assert.equal(m.requests.length, 0); assert.deepEqual(plain(m.children('PopUpModal')[0].props.messageList), ['본인의 숙련도를 선택해주세요.']); // #371: 동행자는 미선택 가능
   }
 });
 
@@ -900,4 +900,19 @@ test('공포도 0점·1점 문구는 기획 확정 문구를 사용한다 (#342)
   assert.match(source, /스토리: "내용이 전혀 없어요"/);
   assert.match(source, /인테리어: "많이 빈약하고 아쉬웠어요"/);
   assert.match(source, /"전혀 안 무서웠어요","살짝 으스스한 요소가 있어요"/);
+});
+
+test('#371 companions may stay 미선택 (next + submit send null) while the owner proficiency stays required', async () => {
+  const nav = mount(ui('ReviewWriteModal.tsx'), { props: { themeData: { themeId: 7 }, isEditMode: false }, values: { reviewModalState: true } }); nav.render(); await nav.settle();
+  const click = label => { nav.nodes(n => typeof n.props.onClick === 'function' && nav.textOf(n) === label)[0].props.onClick(); nav.render(); };
+  nav.setDraft(7, { participantList: [{ proficiency: 'SENIOR', remark: '', isOwner: true }, { proficiency: null, remark: '' }, { proficiency: '', remark: '' }] });
+  click('다음'); click('다음'); assert.equal(nav.atoms.reviewSectionState, 'third');
+  click('이전'); nav.setDraft(7, { participantList: [{ proficiency: null, remark: '', isOwner: true }, { proficiency: 'JUNIOR', remark: '' }] });
+  click('다음'); assert.equal(nav.atoms.reviewSectionState, 'second'); assert.equal(nav.children('PopUpModal')[0].props.isOpen, true);
+
+  const m = await reviewModal();
+  m.setDraft(7, { participantList: [{ proficiency: 'MASTER', remark: '', isOwner: true }, { proficiency: '', remark: '' }, { proficiency: null, remark: '' }] });
+  const pending = submitReview(m);
+  assert.deepEqual(plain(m.requests[0].data.participantList).map(p => p.proficiency), ['MASTER', null, null]);
+  m.requests[0].resolve({ reviewId: 90 }); await pending;
 });
