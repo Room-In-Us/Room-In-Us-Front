@@ -127,12 +127,9 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
     }
 
     if (reviewSection === "second") {
-      const hasEmptyProficiency = reviewData.participantList.some(
-        p => !p.proficiency
-      );
-
-      if (hasEmptyProficiency) {
-        setErrorMessages(["모든 플레이 인원의 숙련도를 선택해주세요."]);
+      // 동행자 숙련도는 미선택 가능, 본인 숙련도만 필수 (#371)
+      if (!reviewData.participantList[0]?.proficiency) {
+        setErrorMessages(["본인의 숙련도를 선택해주세요."]);
         setErrorModalOpen(true);
         return;
       }
@@ -250,15 +247,9 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
     // state 반영 전의 연속 클릭과 닫힌 모달의 이전 핸들러도 차단한다.
     if (!isModalOpen || !saveSessionOpen.current || inFlightSave.current) return;
     
-    // 플레이 인원 숙련도 검증
-    const invalidPlayerIndexes = reviewData.participantList
-      .map((p, i) => (!p.proficiency ? i + 1 : null))
-      .filter(Boolean);
-
-    if (invalidPlayerIndexes.length > 0) {
-      setErrorMessages([
-        `플레이 인원 ${invalidPlayerIndexes.join(', ')}번의 숙련도를 선택해주세요.`
-      ]);
+    // 플레이 인원 숙련도 검증: 본인만 필수, 동행자는 미선택 가능 (#371)
+    if (!reviewData.participantList[0]?.proficiency) {
+      setErrorMessages(["본인의 숙련도를 선택해주세요."]);
       setErrorModalOpen(true);
       return;
     }
@@ -271,7 +262,11 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
     }
 
     // 조회에서 복원한 null/누락 값을 요청용 빈 문자열로 보정하지 않는다.
-    const participants = reviewData.participantList;
+    // 단, 미선택 숙련도('' 또는 누락)는 서버 enum 변환이 실패하지 않도록 null로 보낸다. (#371)
+    const participants: ReviewDraftParticipant[] = reviewData.participantList.map(participant => ({
+      ...participant,
+      proficiency: participant.proficiency || null,
+    }));
     if (!participants.every((participant): participant is ReviewDraftParticipant & ThemeReviewMutationParticipant =>
       participant.proficiency !== undefined && typeof participant.remark === 'string'
     )) {
