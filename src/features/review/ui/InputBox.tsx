@@ -81,18 +81,23 @@ const ItemText = styled.div`
 `;
 
 const InputWrapper = styled.div`
-  position: relative;
+  /* 테두리 상자 안에서 입력란 아래 줄에 글자 수를 두어 스크롤 중에도 겹치지 않게 (#374) */
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.3125em;
+  border: 1px solid var(--RIU_Monochrome-60, #C4C6D1);
+  box-sizing: border-box;
   width: 100%;
   height: 7.5em;
 `;
 
 const ThoughtInput = styled.textarea`
-  /* 오른쪽 아래 글자 수 표시와 마지막 줄이 겹치지 않도록 하단 여백 확보 (#374) */
-  padding: 0.625em 0.875em 2.25em;
+  padding: 0.625em 0.875em 0;
   width: 100%;
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   border-radius: 0.3125em;
-  border: 1px solid var(--RIU_Monochrome-60, #C4C6D1);
+  border: none;
   box-sizing: border-box;
   resize: none;
   outline: none;
@@ -113,9 +118,8 @@ const ThoughtInput = styled.textarea`
 `;
 
 const CharCount = styled.div`
-  position: absolute;
-  bottom: 0.625em;
-  right: 0.875em;
+  align-self: flex-end;
+  padding: 0.25em 0.875em 0.625em;
 `;
 
 const CountText = styled.div`
