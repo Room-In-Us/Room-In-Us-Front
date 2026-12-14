@@ -122,7 +122,7 @@ const ButtonWrapper = styled.div`
   width: 13.3125rem;
   display: flex;
   align-items: center;
-  gap: 7.0.46875rem;
+  gap: 0.46875rem;
   margin: 0.46875rem 0;
 `;
 

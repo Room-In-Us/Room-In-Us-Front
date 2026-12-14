@@ -264,6 +264,10 @@ const InfoWrapper = styled.div`
   justify-content: center;
   align-items: center;
   gap: 1.25rem;
+
+  @media (max-width: 768px) {
+    width: 90vw;
+  }
 `;
 
 const StyledLogoIcon = styled(LogoIcon)`
