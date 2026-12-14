@@ -68,6 +68,92 @@ function LocationPage() {
   // 반응형 함수
   const { isMobile } = useDevice();
 
+  // 카카오맵·네이버지도식 시트 제스처
+  // - 시트가 덜 올라와 있으면 본문 어디를 밀어도 시트가 따라 움직임
+  // - 끝까지 올라오면 목록 스크롤, 목록 맨 위에서 아래로 당기면 시트가 내려감
+  const [sheetContentEl, setSheetContentEl] = useState<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const el = sheetContentEl;
+    if (!el) return;
+    const PEEK = snapPoints[COLLAPSED_INDEX];
+    let startY = 0;
+    let startSheetY = 0;
+    let lastY = 0;
+    let lastT = 0;
+    let velocity = 0;
+    let mode: 'sheet' | 'scroll' | null = null;
+    let scroller: HTMLElement | null = null;
+
+    const findScroller = (target: EventTarget | null) => {
+      for (let n = target as HTMLElement | null; n && n !== el; n = n.parentElement) {
+        const { overflowY } = getComputedStyle(n);
+        if ((overflowY === 'auto' || overflowY === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+      }
+      return null;
+    };
+
+    const onStart = (e: TouchEvent) => {
+      const sheet = sheetRef.current;
+      if (!sheet) return;
+      startY = lastY = e.touches[0].clientY;
+      lastT = e.timeStamp;
+      velocity = 0;
+      startSheetY = sheet.y.get();
+      mode = null;
+      scroller = findScroller(e.target);
+    };
+
+    const onMove = (e: TouchEvent) => {
+      const sheet = sheetRef.current;
+      if (!sheet) return;
+      const y = e.touches[0].clientY;
+      const dy = y - startY;
+      if (mode === null) {
+        const isFullyOpen = startSheetY <= 1;
+        const pullingDownAtTop = dy > 0 && (!scroller || scroller.scrollTop <= 0);
+        mode = !isFullyOpen || pullingDownAtTop ? 'sheet' : 'scroll';
+      }
+      if (mode !== 'sheet') return;
+      e.preventDefault();
+      velocity = (y - lastY) / Math.max(e.timeStamp - lastT, 1);
+      lastY = y;
+      lastT = e.timeStamp;
+      sheet.y.set(Math.min(Math.max(startSheetY + dy, 0), sheet.height - PEEK));
+    };
+
+    const onEnd = () => {
+      const sheet = sheetRef.current;
+      if (!sheet || mode !== 'sheet') return;
+      mode = null;
+      // 스냅 인덱스 1~3의 y 위치 (y = 0 이 완전히 열림)
+      const ys = [sheet.height - PEEK, sheet.height * 0.5, 0];
+      const current = sheet.y.get();
+      let target = ys.reduce((best, v, i) => (Math.abs(v - current) < Math.abs(ys[best] - current) ? i : best), 0);
+      // 빠르게 튕기면 그 방향의 다음 위치로
+      if (velocity < -0.5) {
+        const up = ys.findIndex((v) => v < current - 1);
+        if (up !== -1) target = up;
+      }
+      if (velocity > 0.5) {
+        const down = ys.map((v) => v > current + 1).lastIndexOf(true);
+        if (down !== -1) target = down;
+      }
+      sheet.snapTo(target + 1);
+    };
+
+    el.addEventListener('touchstart', onStart, { passive: true });
+    el.addEventListener('touchmove', onMove, { passive: false });
+    el.addEventListener('touchend', onEnd);
+    el.addEventListener('touchcancel', onEnd);
+    return () => {
+      el.removeEventListener('touchstart', onStart);
+      el.removeEventListener('touchmove', onMove);
+      el.removeEventListener('touchend', onEnd);
+      el.removeEventListener('touchcancel', onEnd);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sheetContentEl]);
+
   // 지역 선택 핸들러
   const handleLocationCheck = (id: RegionId) => {
     const regionName = id === 1 ? '서울' : '경기/인천';
@@ -239,7 +325,8 @@ function LocationPage() {
                 <HeaderDragHandle />
               </Sheet.Header>
 
-              <Sheet.Content>
+              {/* 라이브러리 본문 드래그는 목록 터치 스크롤을 막아(touch-action: pan-x) 끄고, 위 제스처 처리로 대신함 */}
+              <Sheet.Content disableDrag ref={setSheetContentEl}>
                 {!(isStationCardVisible || isStoreCardVisible) && (
                   // 역 목록 화면
                   <MobileSheetBody>
