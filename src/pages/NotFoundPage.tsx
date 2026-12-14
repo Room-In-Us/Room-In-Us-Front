@@ -97,7 +97,7 @@ const TextWrapper = styled.div`
   gap: 1em;
 
   @media (max-width: 768px) {
-    width: 200%;
+    width: 100%;
   }
 `;
 
