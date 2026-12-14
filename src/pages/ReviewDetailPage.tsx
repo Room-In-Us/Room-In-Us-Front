@@ -103,7 +103,7 @@ function ReviewDetailPage() {
   return (
     <PageWrapper>
       {/* 돌아가기 버튼 */}
-      {!isMobile && themeId != null && (
+      {themeId != null && (
         <BackButtonWrapper>
           <BackLink to={getThemeDetailPath(themeId)} replace>
             <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
@@ -232,6 +232,10 @@ const PageWrapper = styled.div`
 
 const BackButtonWrapper = styled.div`
   width: 70rem;
+
+  @media (max-width: 768px) {
+    width: 90%;
+  }
 `;
 
 const StyledLeftArrowIcon = styled(LeftArrowIcon)`

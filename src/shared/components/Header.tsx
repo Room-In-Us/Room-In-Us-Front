@@ -13,14 +13,11 @@ import TextLogo from '../assets/icons/common/textLogo.svg?react';
 import InstagramIcon from '../assets/icons/common/instagramIcon.svg?react';
 import EmailIcon from '../assets/icons/common/emailIcon.svg?react';
 import InquiryIcon from '../assets/icons/common/inquiryIcon.svg?react';
-import LeftArrowIcon from '../assets/icons/common/arrow/leftArrow.svg?react';
 import { postLogoutAPI } from '../../features/auth/api/authAPI';
 import useAuthSession from '../hooks/useAuthSession';
 import { clearTrackedUserId, navigateAfterAnalytics, track } from '../utils/analytics';
 import { clearAuthSession } from '../auth/authSession';
 import { getAuthSessionGeneration, invalidateAuthSession, isAuthSessionCurrent } from '../auth/sessionState';
-import { hasAppBackHistory, navigateBackWithinApp } from '../utils/navigation';
-import { getThemeDetailPath } from '../../features/themeDetail/lib/themeDetailPath';
 
 type HeaderProps = Record<string, never>;
 type DeviceProps = { isDesktop: boolean; isTablet: boolean };
@@ -64,11 +61,6 @@ function Header() {
   const isAuthPage = authPages.includes(location.pathname);
   const isHomePage = location.pathname === '/';
   const isLandingPage = useMatch('/landing') !== null;
-
-  // 테마상세/후기상세 페이지 여부
-  const reviewDetailMatch = useMatch('/theme/:themeId/review/:reviewId');
-  const reviewThemeId = reviewDetailMatch?.params.themeId;
-  const isDetailPage = location.pathname.toLowerCase().startsWith('/theme/');
 
   // 메뉴 열고 닫기
   const handleMenu = () => {
@@ -225,21 +217,6 @@ function Header() {
       {isMobile && (
         <>
           <MobileHeaderWrapper hasScrolled={hasScrolled}>
-            {reviewThemeId != null ? (
-              <DetailBackButton as={Link} to={getThemeDetailPath(reviewThemeId)} replace aria-label="테마 상세로 돌아가기">
-                <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
-              </DetailBackButton>
-            ) : isDetailPage ? (
-              <DetailBackButton
-                type="button"
-                aria-label={hasAppBackHistory() ? '뒤로 가기' : '홈으로 돌아가기'}
-                onClick={() => navigateBackWithinApp(navigate)}
-              >
-                <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
-              </DetailBackButton>
-            ) : (
-              <StyledMenuIcon onClick={() => handleMenu()} />
-            )}
             <LogoLink
               to="/"
               aria-label="홈으로 이동"
@@ -250,6 +227,7 @@ function Header() {
             >
               <LogoIcon aria-hidden="true" focusable="false" />
             </LogoLink>
+            <StyledMenuIcon onClick={() => handleMenu()} />
           </MobileHeaderWrapper>
 
           {/* 메뉴바 */}
@@ -451,18 +429,6 @@ const MobileHeaderWrapper = styled.div<{ hasScrolled: boolean }>`
 const StyledMenuIcon = styled(MenuIcon)`
   width: 1.5625rem;
   height: 1.5625rem;
-  cursor: pointer;
-`;
-
-const StyledLeftArrowIcon = styled(LeftArrowIcon)`
-  width: 1.5625rem;
-`;
-
-const DetailBackButton = styled.button`
-  display: inline-flex;
-  padding: 0;
-  border: 0;
-  background: transparent;
   cursor: pointer;
 `;
 
