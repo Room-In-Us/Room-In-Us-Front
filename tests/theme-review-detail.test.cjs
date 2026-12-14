@@ -296,12 +296,16 @@ test('theme details use home when browser history has no prior app entry, includ
   assert.deepEqual(plain(mobile.navigation), [['/', { replace: true }], [-1]]);
 });
 
-test('mobile header keeps menu and logo on theme and review details', () => {
-  for (const pathname of ['/theme/7', '/theme/007/review/21']) {
+test('mobile header puts logo left and menu right on every page', () => {
+  for (const pathname of ['/', '/search', '/theme/7', '/theme/007/review/21']) {
     const m = mount('src/shared/components/Header.tsx', { pathname, isMobile: true });
     m.render();
     assert.equal(m.nodes(node => /돌아가기|뒤로 가기/.test(String(node.props['aria-label'] ?? ''))).length, 0);
     assert.equal(m.nodes(node => node.props['aria-label'] === '홈으로 이동').length, 1);
+    const [bar] = m.nodes(node => Array.isArray(node.props.children) && node.props.children.some(child => child?.props?.['aria-label'] === '홈으로 이동'));
+    assert.equal(bar.props.children[0].props['aria-label'], '홈으로 이동');
+    assert.equal(typeof bar.props.children.at(-1).props.onClick, 'function');
+    assert.equal(bar.props.children.at(-1).props['aria-label'], undefined);
   }
 });
 

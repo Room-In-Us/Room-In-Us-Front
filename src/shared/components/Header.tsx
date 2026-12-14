@@ -217,7 +217,6 @@ function Header() {
       {isMobile && (
         <>
           <MobileHeaderWrapper hasScrolled={hasScrolled}>
-            <StyledMenuIcon onClick={() => handleMenu()} />
             <LogoLink
               to="/"
               aria-label="홈으로 이동"
@@ -228,6 +227,7 @@ function Header() {
             >
               <LogoIcon aria-hidden="true" focusable="false" />
             </LogoLink>
+            <StyledMenuIcon onClick={() => handleMenu()} />
           </MobileHeaderWrapper>
 
           {/* 메뉴바 */}
