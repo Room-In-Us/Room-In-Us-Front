@@ -191,7 +191,9 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit }: ReviewInfoS
       </RowSectionWrapper>
 
       {/* 특이사항 */}
-      {reviewData.reviewTagList && <SignificantSection tagList={reviewData.reviewTagList} />}
+      {reviewData.reviewTagList && reviewData.reviewTagList.length > 0 && (
+        <SignificantSection tagList={reviewData.reviewTagList} />
+      )}
 
       {/* 장치/자물쇠 비율 */}
       <SectionWrapper>
