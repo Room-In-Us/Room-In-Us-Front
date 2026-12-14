@@ -70,7 +70,7 @@ function ThemeReview({ data }: ThemeReviewProps) {
             <StyledMemberIcon />
             <SummaryTextWrapper>
               <SummaryTitle>플레이 인원</SummaryTitle>
-              <SummaryText>{data.headcount}인</SummaryText>
+              <SummaryText>{data.headcount != null ? `${data.headcount}인` : '-'}</SummaryText>
             </SummaryTextWrapper>
           </SummaryCard>
           <SummaryCard>

@@ -187,7 +187,7 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit }: ReviewInfoS
       {/* 추천 인원 수 */}
       <RowSectionWrapper>
         <SectionTitle>추천 인원 수</SectionTitle>
-        <VisitDate>{`${reviewData.minRecommendedHeadcount ?? '-'}인`}</VisitDate>
+        <VisitDate>{reviewData.minRecommendedHeadcount != null ? `${reviewData.minRecommendedHeadcount}인` : '-'}</VisitDate>
       </RowSectionWrapper>
 
       {/* 특이사항 */}
