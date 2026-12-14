@@ -153,7 +153,7 @@ test('4-25 summary preserves icon and string values including empty strings', ()
 
 test('4-25 review card preserves labels, zero hints, escape state, member modal and detail navigation', () => {
   const data = review(), m = mount(themeUI('ThemeReview'), { props: { data }, params: { themeId: '7' } }); m.render();
-  assert.match(m.text(), /탈출 성공/); assert.match(m.text(), /0개 사용/); assert.match(m.text(), /10분 남김/);
+  assert.match(m.text(), /탈출 여부성공/); assert.doesNotMatch(m.text(), /탈출 성공/); assert.match(m.text(), /0개 사용/); assert.match(m.text(), /10분 남김/);
   m.click('작성자'); assert.equal(m.atoms.userInfoIdState, 8); assert.equal(m.atoms.userInfoNameState, '작성자'); assert.equal(m.atoms.userInfoModalState, true);
   assert.deepEqual(m.writes.map(write => write.key), ['userInfoIdState', 'userInfoNameState', 'userInfoModalState']);
   m.click('후기 상세보기'); assert.deepEqual(m.navigation, [['/theme/7/review/21']]);
