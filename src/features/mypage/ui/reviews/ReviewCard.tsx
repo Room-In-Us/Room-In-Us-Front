@@ -358,17 +358,16 @@ const Wrapper = styled.div`
   }
 `;
 
+// 포스터: 가로폭은 모든 카드가 같게(본문이 길어도 줄지 않게), 세로는 원본 비율
 const Img = styled.img`
+  flex-shrink: 0;
   width: 10em;
-  height: 10em;
+  height: auto;
   border-radius: 0.5625em;
   border: 0.75px solid #87ADB5;
-  background: url(<path-to-image>) lightgray 50% / cover no-repeat, url(<path-to-image>) lightgray 50% / cover no-repeat;
-  object-fit: cover;
 
   @media (max-width: 768px) {
     width: 8.75em;
-    height: 8.75em;
   }
 `;
 
