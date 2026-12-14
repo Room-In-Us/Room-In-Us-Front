@@ -111,9 +111,11 @@ export default function ReservedCard({ data, isModal, hideTrash=false, setSelect
             <Tag isModal={isModal}>
               <TagText isModal={isModal}>{levelTextConversion(level)}</TagText>
             </Tag>
-            <Tag isModal={isModal}>
-              <TagText isModal={isModal}>{playTime}분</TagText>
-            </Tag>
+            {playTime ? (
+              <Tag isModal={isModal}>
+                <TagText isModal={isModal}>{playTime}분</TagText>
+              </Tag>
+            ) : null}
           </TagSection>
 
           <TitleGenreSection>

@@ -110,7 +110,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
           <TagSection>
             <ScoreTag>⭐&nbsp;&nbsp;&nbsp;{satisfactionConversion(satisfactionLevel)}</ScoreTag>
             <Tag>{levelTextConversion(level)}</Tag>
-            <Tag>{playTime}분</Tag>
+            {playTime ? <Tag>{playTime}분</Tag> : null}
           </TagSection>
 
           {/* 제목 영역 */}

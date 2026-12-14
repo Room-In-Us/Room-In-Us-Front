@@ -255,7 +255,7 @@ test('4-26 info keeps empty and optional display policies, price branch, clipboa
   assert.match(m.text(), /작성된 스토리가 없습니다/); assert.match(m.text(), /제공되는 가격 정보가 없습니다/);
   const data = { ...themeDetail(), playTime: 0, level: 0, horrorLevel: 0, genreList: ['DRAMA'], storeInfo: { ...themeDetail().storeInfo, storeAddress: '' } };
   const prices = [{ headcount: 2, price: 15000 }]; m.update({ themeData: data, themePrice: prices });
-  assert.deepEqual(m.children('SummaryInfoCard').map(node => node.props.value), ['0분', '-', '드라마', '⭐ 0', '👻 0']);
+  assert.deepEqual(m.children('SummaryInfoCard').map(node => node.props.value), ['-', '-', '드라마', '⭐ 0', '👻 0']);
   assert.equal(m.children('PriceTable')[0].props.themePrice, prices); assert.equal(m.children('ThemeReviewSection')[0].props.reviewRefetchKey, 2);
   assert.doesNotMatch(m.text(), /작성된 스토리가 없습니다/); // Empty string remains a normal stored string.
   const copyButtons = m.nodes(node => node.props.onClick && String(node.type).includes('copyIcon.svg'));
