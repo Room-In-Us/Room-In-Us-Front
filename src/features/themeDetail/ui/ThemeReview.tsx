@@ -27,7 +27,7 @@ function ThemeReview({ data }: ThemeReviewProps) {
   const setUserId = useSetRecoilState(userInfoIdState);
   const setUserName = useSetRecoilState(userInfoNameState);
 
-  const escapeState = data.isEscaped == true ? '탈출 성공' : data.isEscaped == false ? '탈출 실패' : '-';
+  const escapeState = data.isEscaped == true ? '성공' : data.isEscaped == false ? '실패' : '-';
   const navigate = useNavigate();
   const { themeId } = useParams();
 
