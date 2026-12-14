@@ -79,8 +79,6 @@ export default function BottomSheet(props: BottomSheetProps) {
     if (isOpen && isMobile) {
       document.body.style.overflowY = 'hidden';
       document.body.style.overflowX = 'hidden';
-      document.body.style.overflowY = 'auto';
-      document.body.style.overflowX = 'hidden';
     }
     return () => {
       document.body.style.overflowY = 'auto';
@@ -234,7 +232,8 @@ const Overlay = styled.div`
   background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: flex-end;
-  z-index: 2000;
+  /* 모바일 헤더(3000)까지 덮고, 팝업 모달(3500)보다는 아래 */
+  z-index: 3100;
 `;
 
 const Sheet = styled.div`
