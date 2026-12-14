@@ -260,7 +260,7 @@ const SummaryCard = styled.div`
   gap: 0.625rem;
 
   @media (max-width: 768px) {
-    padding: 0.25rem 0.75rem;
+    padding: 0.25rem;
     width: 19%;
     height: 4.375rem;
     flex-direction: column;
@@ -336,6 +336,7 @@ const SummaryTitle = styled.div`
     width: 100%;
     text-align: center;
     font-size: 0.42rem;
+    white-space: nowrap;
   }
 `;
 
