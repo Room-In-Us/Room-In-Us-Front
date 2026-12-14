@@ -270,8 +270,8 @@ test('4-26 theme page preserves parallel detail/price mapping, initial objects, 
     const data = themeDetail(), prices = [{ headcount: 2, price: 15000 }]; m.requests[0].resolve(data); m.requests[1].resolve(prices); await m.settle();
     assert.equal(m.children('ThemeOverviewCard')[0].props.themeData, data); assert.equal(m.children('ThemeInfoSection')[0].props.themePrice, prices);
     m.setAtom('reviewModalState', true); m.children('ReviewWriteModal')[0].props.onUpdated(); m.render(); assert.equal(m.children('ThemeInfoSection')[0].props.reviewRefetchKey, 1);
-    if (!isMobile) { m.click('목록으로'); assert.deepEqual(m.navigation, [[-1]]); }
-    else {
+    m.click('목록으로'); assert.deepEqual(m.navigation, [[-1]]);
+    if (isMobile) {
       m.nodes(node => node.props.onClick && JSON.stringify(node.props.children).includes('more.svg'))[0].props.onClick(); m.render();
       m.click('일정 추가하기'); assert.equal(m.atoms.scheduleModalState.isOpen, true); assert.equal(m.children('ScheduleModal')[0].props.themeId, '7');
     }
@@ -285,15 +285,24 @@ test('theme details use home when browser history has no prior app entry, includ
   desktop.click('홈으로 돌아가기');
   assert.deepEqual(plain(desktop.navigation), [['/', { replace: true }]]);
 
-  const mobile = mount('src/shared/components/Header.tsx', { isMobile: true, history });
+  const mobile = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, history, isMobile: true });
   mobile.render();
-  mobile.nodes(node => node.props['aria-label'] === '홈으로 돌아가기')[0].props.onClick();
+  mobile.click('홈으로 돌아가기');
   assert.deepEqual(plain(mobile.navigation), [['/', { replace: true }]]);
 
   history.state.idx = 1;
   mobile.render();
-  mobile.nodes(node => node.props['aria-label'] === '뒤로 가기')[0].props.onClick();
+  mobile.click('테마 선택으로 돌아가기');
   assert.deepEqual(plain(mobile.navigation), [['/', { replace: true }], [-1]]);
+});
+
+test('mobile header keeps menu and logo on theme and review details', () => {
+  for (const pathname of ['/theme/7', '/theme/007/review/21']) {
+    const m = mount('src/shared/components/Header.tsx', { pathname, isMobile: true });
+    m.render();
+    assert.equal(m.nodes(node => /돌아가기|뒤로 가기/.test(String(node.props['aria-label'] ?? ''))).length, 0);
+    assert.equal(m.nodes(node => node.props['aria-label'] === '홈으로 이동').length, 1);
+  }
 });
 
 test('4-26 theme page hides previous detail/price immediately and protects A → B → A including stale errors', async () => {
@@ -434,12 +443,10 @@ test('4-27 review page keeps independent theme fetch, modal props, backdrop with
     m.setAtom('scheduleModalState', { isOpen: true, mode: 'add', reservation: null }); assert.equal(m.children('ScheduleModal')[0].props.themeId, '7');
     assert.equal(m.nodes(node => Object.hasOwn(node.props, 'ModalBackdrop')).length, 0);
     m.setParams({ themeId: '7' }); await m.settle(); assert.equal(m.requests.length, 1); assert.equal(m.children('ThemeOverviewCard')[0].props.themeData.themeId, 7); assert.equal(m.children('ReviewInfoSection')[0].props.reviewId, undefined);
-    if (!isMobile) {
-      const link = m.nodes(node => node.type === 'styled(router-link)' && m.textOf(node) === '테마 상세로 돌아가기')[0];
-      assert.equal(link.props.to, '/theme/7');
-      assert.equal(link.props.replace, true);
-    }
-    else {
+    const link = m.nodes(node => node.type === 'styled(router-link)' && m.textOf(node) === '테마 상세로 돌아가기')[0];
+    assert.equal(link.props.to, '/theme/7');
+    assert.equal(link.props.replace, true);
+    if (isMobile) {
       m.nodes(node => node.props.onClick && JSON.stringify(node.props.children).includes('more.svg'))[0].props.onClick(); m.render();
       m.click('후기 작성하기'); assert.equal(m.atoms.reviewModalState, true);
     }
@@ -453,10 +460,9 @@ test('shared review URLs link back to the theme before the API returns, includin
   assert.equal(desktopLink.props.to, '/theme/007');
   assert.equal(desktopLink.props.replace, true);
 
-  const mobile = mount('src/shared/components/Header.tsx', { pathname: '/theme/007/review/21', isMobile: true });
+  const mobile = mount('src/pages/ReviewDetailPage.tsx', { params: { themeId: '007', reviewId: '21' }, isMobile: true });
   mobile.render();
-  const mobileLink = mobile.nodes(node => node.props['aria-label'] === '테마 상세로 돌아가기')[0];
-  assert.equal(mobileLink.props.as, 'router-link');
+  const mobileLink = mobile.nodes(node => node.type === 'styled(router-link)')[0];
   assert.equal(mobileLink.props.to, '/theme/007');
   assert.equal(mobileLink.props.replace, true);
 });

@@ -104,14 +104,12 @@ function ThemeDetailPage() {
   return (
     <PageWrapper>
       {/* 돌아가기 버튼 */}
-      {!isMobile && (
-        <BackButtonWrapper>
-          <BackButton type="button" onClick={() => navigateBackWithinApp(navigate)}>
-            <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
-            {hasAppBackHistory() ? backButtonText || '테마 선택으로 돌아가기' : '홈으로 돌아가기'}
-          </BackButton>
-        </BackButtonWrapper>
-      )}
+      <BackButtonWrapper>
+        <BackButton type="button" onClick={() => navigateBackWithinApp(navigate)}>
+          <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
+          {hasAppBackHistory() ? backButtonText || '테마 선택으로 돌아가기' : '홈으로 돌아가기'}
+        </BackButton>
+      </BackButtonWrapper>
 
       {/* 콘텐츠 영역 */}
       <ContentWrapper>
@@ -238,6 +236,10 @@ const PageWrapper = styled.div`
 
 const BackButtonWrapper = styled.div`
   width: 70rem;
+
+  @media (max-width: 768px) {
+    width: 90%;
+  }
 `;
 
 const StyledLeftArrowIcon = styled(LeftArrowIcon)`
