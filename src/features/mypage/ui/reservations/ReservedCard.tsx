@@ -112,7 +112,7 @@ export default function ReservedCard({ data, isModal, hideTrash=false, setSelect
               <TagText isModal={isModal}>{levelTextConversion(level)}</TagText>
             </Tag>
             <Tag isModal={isModal}>
-              <TagText isModal={isModal}>{playTime}분</TagText>
+              <TagText isModal={isModal}>{playTime ? `${playTime}분` : '-'}</TagText>
             </Tag>
           </TagSection>
 

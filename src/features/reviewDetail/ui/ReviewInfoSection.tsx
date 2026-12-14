@@ -191,7 +191,9 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit }: ReviewInfoS
       </RowSectionWrapper>
 
       {/* 특이사항 */}
-      {reviewData.reviewTagList && <SignificantSection tagList={reviewData.reviewTagList} />}
+      {reviewData.reviewTagList && reviewData.reviewTagList.length > 0 && (
+        <SignificantSection tagList={reviewData.reviewTagList} />
+      )}
 
       {/* 장치/자물쇠 비율 */}
       <SectionWrapper>
@@ -268,7 +270,6 @@ const ComponentWrapper = styled.div`
   @media (max-width: 768px) {
     margin-bottom: 1.875rem;
     width: 100%;
-    min-width: 20.9375rem;
     height: auto;
   }
 `;

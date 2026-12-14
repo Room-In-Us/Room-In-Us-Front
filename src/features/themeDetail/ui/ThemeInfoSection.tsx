@@ -31,7 +31,7 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
 
   // 임시 테마 정보 값
   const themeInfo = {
-    playTime: themeData?.playTime != null ? `${themeData?.playTime}분` : "-",
+    playTime: themeData?.playTime ? `${themeData.playTime}분` : "-",
     member: mapRecommendedHeadcount(themeData?.minRecommendedHeadcount,themeData?.maxRecommendedHeadcount),
     genre: themeData?.genreList?.[0]
       ? genreListConversion([themeData.genreList[0]])[0]
@@ -275,7 +275,6 @@ const ComponentWrapper = styled.div`
   @media (max-width: 768px) {
     margin-bottom: 1.875rem;
     width: 100%;
-    min-width: 20.9375rem;
     height: auto;
   }
 `;
