@@ -133,7 +133,7 @@ export default function ReviewCardSection() {
 const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch; /* 본문 길이와 상관없이 카드 폭을 같게 */
   gap: 1.25em;
   width: 100%;
 `;
