@@ -372,6 +372,10 @@ const Img = styled.img`
 `;
 
 const ItemsBox = styled.div`
+  /* 본문 길이와 상관없이 카드 남은 폭을 채움 (별점이 오른쪽 끝에 오게) */
+  flex: 1;
+  align-self: stretch;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
