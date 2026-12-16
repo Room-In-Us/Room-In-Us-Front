@@ -1168,3 +1168,26 @@ test('#365 review detail shows edit button only for my own review', async () => 
     if (shown) { m.click('후기 수정'); assert.equal(edits[0].reviewId, 21); }
   }
 });
+
+test('#417 theme/review detail 404 shows NotFoundPage, other failures keep the detail UI', async () => {
+  for (const [status, notFound] of [[404, 1], [500, 0]]) {
+    const theme = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' } }); theme.render();
+    theme.requests[0].reject(axiosFailure(status)); theme.requests[1].resolve([]); await theme.settle();
+    assert.equal(theme.children('NotFoundPage').length, notFound); assert.equal(theme.children('ThemeOverviewCard').length, 1 - notFound);
+
+    const page = mount('src/pages/ReviewDetailPage.tsx', { params: { themeId: '7', reviewId: '21' } }); page.render();
+    page.requests[0].reject(axiosFailure(status)); await page.settle();
+    assert.equal(page.children('NotFoundPage').length, notFound);
+
+    const calls = [];
+    const section = mount(reviewUI('ReviewInfoSection'), { props: { themeId: 7, reviewId: 21, onNotFound: () => calls.push(1) } }); section.render();
+    section.requests.find(request => request.url === 'themes/7/reviews/21').reject(axiosFailure(status)); await section.settle();
+    assert.equal(calls.length, notFound);
+  }
+  const page = mount('src/pages/ReviewDetailPage.tsx', { params: { themeId: '7', reviewId: '21' } }); page.render();
+  page.requests[0].resolve(themeDetail()); await page.settle();
+  page.children('ReviewInfoSection')[0].props.onNotFound(); page.render();
+  assert.equal(page.children('NotFoundPage').length, 1);
+  page.setParams({ themeId: '7', reviewId: '22' }); page.render();
+  assert.equal(page.children('NotFoundPage').length, 0);
+});

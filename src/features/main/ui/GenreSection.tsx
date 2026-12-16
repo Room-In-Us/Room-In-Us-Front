@@ -86,7 +86,7 @@ function GenreSection() {
           { icon: StyledEmotional, text: "감성", genre: "SENTIMENTAL" },
           { icon: StyledHorror, text: "공포/스릴러", genre: "HORROR" },
           { icon: StyledDetective, text: "추리", genre: "DETECTIVE" },
-          { icon: StyledMystery, text: "미스테리", genre: "MYSTERY" },
+          { icon: StyledMystery, text: "미스터리", genre: "MYSTERY" },
           { icon: StyledComic, text: "코믹", genre: "COMIC" },
           { icon: StyledFantasy, text: "판타지", genre: "FANTASY" },
           { icon: StyledAdventure, text: "탐험/모험", genre: "ADVENTURE" },

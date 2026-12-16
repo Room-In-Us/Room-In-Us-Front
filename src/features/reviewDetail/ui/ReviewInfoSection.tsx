@@ -12,6 +12,7 @@ import SignificantSection from './SignificantSection';
 import StarRatingSection from './StarRatingSection';
 import RangeItem from '../../review/ui/RangeItem';
 import PropTypes from 'prop-types';
+import { isAxiosError } from 'axios';
 import { getReviewDetailAPI } from '../api/reviewDetailAPI';
 import { getMemberInfoAPI } from '../../auth/api/memberAPI';
 import useAuthSession from '../../../shared/hooks/useAuthSession';
@@ -23,10 +24,12 @@ type ReviewInfoSectionProps = {
   // 바뀌면 후기 상세를 다시 조회한다 (수정 저장 후)
   reloadKey?: number;
   onEdit?: (review: ThemeReviewDetailResponse) => void;
+  // 없는 후기(조회 404)일 때 (#417)
+  onNotFound?: () => void;
 };
 type ReviewDetailView = ThemeReviewDetailResponse | { [Field in keyof ThemeReviewDetailResponse]?: never };
 
-function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit }: ReviewInfoSectionProps) {
+function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit, onNotFound }: ReviewInfoSectionProps) {
   const [reviewDataState, setReviewData] = useState<ReviewDetailView>({});
   const [resolvedTarget, setResolvedTarget] = useState({ themeId, reviewId });
   const requestGeneration = useRef(0);
@@ -76,12 +79,13 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit }: ReviewInfoS
         setResolvedTarget({ themeId, reviewId });
       } catch (err) {
         if (!isCurrent()) return;
+        if (isAxiosError(err) && err.response?.status === 404) onNotFound?.();
         console.error('테마 상세 api 호출 중 오류 발생: ', err);
       }
     }
     fetchReviewDetail();
     return () => { active = false; };
-  }, [themeId, reviewId, reloadKey]);
+  }, [themeId, reviewId, reloadKey, onNotFound]);
 
   return (
     <ComponentWrapper>
