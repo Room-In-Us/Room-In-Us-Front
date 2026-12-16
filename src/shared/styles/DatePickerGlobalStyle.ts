@@ -100,6 +100,14 @@ const DatePickerGlobalStyle = createGlobalStyle`
     background-color: #e0e6ff !important;
     border-radius: 50% !important;
   }
+
+  /* 고를 수 없는 날짜 (후기 방문일자의 미래 날짜 등) */
+  .react-datepicker__day--disabled,
+  .react-datepicker__day--disabled:hover {
+    color: #c4c6d1 !important;
+    background-color: transparent !important;
+    cursor: default;
+  }
 `;
 
 export default DatePickerGlobalStyle;
