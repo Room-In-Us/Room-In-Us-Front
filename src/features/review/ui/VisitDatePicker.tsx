@@ -20,6 +20,7 @@ type VisitDatePickerProps = {
   themeId?: ReviewDraftParameter;
   onChange?: (date: Date) => void;
   value?: VisitDateValue;
+  maxDate?: Date; // 후기는 오늘까지만 (일정 관리는 미래 날짜도 선택)
 };
 type CustomDateInputProps = { disabled?: boolean; value?: string; onToggle?: () => void };
 type DisabledProps = { $disabled?: boolean };
@@ -92,7 +93,7 @@ const CustomDateInput = React.forwardRef<HTMLButtonElement, CustomDateInputProps
 // eslint 에러 방지
 CustomDateInput.displayName = "CustomDateInput";
 
-export default function VisitDatePicker({ disabled, themeId, onChange, value }: VisitDatePickerProps) {
+export default function VisitDatePicker({ disabled, themeId, onChange, value, maxDate }: VisitDatePickerProps) {
 
   const [isOpen, setIsOpen] = useState(false);
   const [isClosing, setIsClosing] = useState(false);
@@ -155,6 +156,7 @@ export default function VisitDatePicker({ disabled, themeId, onChange, value }: 
         // 월·연 선택 화면에서는 선택값을 비워, 이미 선택된 달을 눌러도 onChange가 호출되게 함
         selected={isMonthView ? null : selectedDate}
         onChange={handleChange}
+        maxDate={maxDate}
         showMonthYearPicker={isMonthView}
         // 월을 골라도 닫히지 않고 고른 달(preSelection)을 유지
         shouldCloseOnSelect={!isMonthView}
