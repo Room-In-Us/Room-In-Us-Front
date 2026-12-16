@@ -54,6 +54,7 @@ function GoogleMapComponent() {
     styles: googleMapStyles, // 커스텀 ui
     zoomControl: true, // 확대 축소 버튼
     disableDefaultUI: true, // 기본 설정 초기화
+    gestureHandling: 'greedy', // 모바일에서 한 손가락으로 지도 이동 (기본 auto는 두 손가락 필요)
   };
 
   // 반응형 함수
