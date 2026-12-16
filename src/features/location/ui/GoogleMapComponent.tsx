@@ -8,7 +8,7 @@ import {
   stationCardVisible,
   locationStoreId,
 } from '../model/locationAtom';
-import { GoogleMap, MarkerF, OverlayView } from '@react-google-maps/api';
+import { GoogleMap, MarkerF, OverlayView, useJsApiLoader } from '@react-google-maps/api';
 import { googleMapStyles } from '../../../shared/styles/googleMapStyles';
 import MarkerIcon from '../../../shared/assets/images/location/marker.png';
 import AwardMarkerIcon from '../../../shared/assets/images/location/awardMarker.png';
@@ -17,6 +17,8 @@ import type { StoreId } from '../api/types';
 import type { LocationMapCenter } from '../model/locationAtom';
 
 function GoogleMapComponent() {
+  // 지도 스크립트는 지도 화면에서만 불러오고, 받기 전·실패 시에는 지도 칸만 비워 둠 (#432)
+  const { isLoaded } = useJsApiLoader({ googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY });
   // 중앙 좌표
   const [centerState, setCenterLatAndLng] = useRecoilState(centerLatAndLng);
   // 매장 리스트
@@ -62,7 +64,7 @@ function GoogleMapComponent() {
 
   return (
     <MapWrapper isMobile={isMobile}>
-      <GoogleMap mapContainerStyle={containerStyle} center={adjustedCenter} zoom={zoomLevelState} options={options}>
+      {isLoaded && <GoogleMap mapContainerStyle={containerStyle} center={adjustedCenter} zoom={zoomLevelState} options={options}>
         {storeList.map((store) => (
           <div key={store.storeId}>
             <MarkerF
@@ -94,7 +96,7 @@ function GoogleMapComponent() {
             </OverlayView>
           </div>
         ))}
-      </GoogleMap>
+      </GoogleMap>}
     </MapWrapper>
   );
 }

@@ -7,6 +7,10 @@ import KakaoLogo from '../shared/assets/icons/login/kakaoLogo.svg?react';
 import GoogleLogo from '../shared/assets/icons/login/googleLogo.svg?react';
 import useDevice from '../shared/hooks/useDevice';
 import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import useAuthSession from '../shared/hooks/useAuthSession';
+import { completeAuthSessionCheck, getAuthSessionGeneration } from '../shared/auth/sessionState';
+import { getMemberInfoAPI } from '../features/auth/api/memberAPI';
 
 type SocialProviderProps = { type: 'kakao' | 'google' };
 
@@ -16,6 +20,19 @@ function LoginPage() {
 
   // 네비게이션
   const navigate = useNavigate();
+  const isLoggedIn = useAuthSession();
+
+  // 로그인한 채로 /login에 오면 로그아웃 없이 다시 로그인하지 않게 홈으로 (#433)
+  useEffect(() => {
+    if (isLoggedIn) navigate('/', { replace: true });
+  }, [isLoggedIn, navigate]);
+
+  // /login에서는 공통 세션 확인을 건너뛰므로 토큰이 있을 때만 직접 확인. 만료면 재발급 없이 실패해 로그인 화면 유지
+  useEffect(() => {
+    if (!localStorage.getItem('accessToken')) return;
+    const generation = getAuthSessionGeneration();
+    getMemberInfoAPI().then(() => completeAuthSessionCheck(generation, true)).catch(() => {});
+  }, []);
 
   // 카카오 로그인
   const handleKakaoLogin = () => {

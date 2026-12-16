@@ -20,7 +20,7 @@ const theme = themeId => ({
 const zone = (zoneId, zoneName) => ({ zoneId, zoneName, storeCount: 3, themeCount: 5 });
 
 // Real API functions run against a deferred in-memory transport. No HTTP is sent.
-function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn = false, copyFails = false, props = {} } = {}) {
+function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn = false, copyFails = false, mapsLoaded = true, props = {} } = {}) {
   const files = {
     store: 'src/features/location/ui/StoreCard.tsx', page: 'src/pages/LocationPage.tsx',
     card: 'src/features/location/ui/LocationContentCard.tsx',
@@ -80,7 +80,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
   const jsx = (type, props, key) => ({ type, props: props || {}, key });
   const styled = new Proxy(target => () => `styled(${target})`, { get: (_, key) => () => `styled.${String(key)}` });
   const Sheet = Object.assign(() => null, { Container: 'Container', Header: 'Header', Content: 'Content', Backdrop: 'Backdrop' });
-  const cache = new Map();
+  const cache = new Map(), mapLoaderCalls = [];
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename);
     const module = { exports: {} };
@@ -99,7 +99,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
         useLocation: () => ({ state: routeState }), useNavigate: () => (...args) => navigation.push(args),
       };
       if (id === 'react-modal-sheet') return { Sheet };
-      if (id === '@react-google-maps/api') return { GoogleMap: 'GoogleMap', MarkerF: 'Marker', OverlayView: Object.assign(() => null, { OVERLAY_MOUSE_TARGET: 'mouse' }) };
+      if (id === '@react-google-maps/api') return { useJsApiLoader: options => { mapLoaderCalls.push(options); return { isLoaded: mapsLoaded }; }, GoogleMap: 'GoogleMap', MarkerF: 'Marker', OverlayView: Object.assign(() => null, { OVERLAY_MOUSE_TARGET: 'mouse' }) };
       if (id === 'prop-types') return require('prop-types');
       if (id.includes('locationAtom')) return new Proxy({}, { get: (_, key) => key });
       if (id.includes('app/API')) return { api };
@@ -116,7 +116,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
     };
     const override = process.env.LOCATION_DETAIL_BASELINE && ['store', 'page'].includes(kind) && filename === path.join(root, files[kind]);
     const sourceFile = override ? path.join(process.env.LOCATION_DETAIL_BASELINE, kind === 'store' ? 'StoreCard.jsx' : 'LocationPage.jsx') : filename;
-    const code = ts.transpileModule(fs.readFileSync(sourceFile, 'utf8'), {
+    const code = ts.transpileModule(fs.readFileSync(sourceFile, 'utf8').replaceAll('import.meta.env.VITE_GOOGLE_MAPS_API_KEY', "'map-key-for-test'"), {
       fileName: sourceFile,
       compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
     }).outputText;
@@ -149,7 +149,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
     return typeof node === 'object' ? text(node.props?.children) : String(node);
   };
   return {
-    atoms, requests, writes, copied, timers, navigation, mutations, render, find, Sheet,
+    atoms, requests, writes, copied, timers, navigation, mutations, render, find, Sheet, mapLoaderCalls,
     text: () => text(tree),
     info: () => requests.filter(r => r.url.startsWith('stores/')),
     themes: () => requests.filter(r => r.url === 'themes/location'),
@@ -311,6 +311,13 @@ test('map marker selection keeps numeric store ID, coordinates and zoom 18', () 
   m.render(); m.find(n => n.type === 'Marker')[0].props.onClick();
   assert.equal(m.atoms.locationStoreId, 7); assert.equal(m.atoms.storeCardVisible, true); assert.equal(m.atoms.stationCardVisible, false);
   assert.deepEqual(plain(m.atoms.centerLatAndLng), { lat: 37.5, lng: 127.1 }); assert.equal(m.atoms.zoomLevel, 18);
+});
+
+test('#432 map loads its own script and leaves only the map area empty until the script is ready', () => {
+  const waiting = mount('map', { mapsLoaded: false }); waiting.render();
+  assert.deepEqual(plain(waiting.mapLoaderCalls), [{ googleMapsApiKey: 'map-key-for-test' }]);
+  assert.equal(waiting.find(n => n.type === 'GoogleMap').length, 0);
+  const ready = mount('map'); ready.render(); assert.equal(ready.find(n => n.type === 'GoogleMap').length, 1);
 });
 
 test('location theme card keeps detail navigation, mock likes and logged-out login prompt', () => {

@@ -51,6 +51,7 @@ function mount(relative, { values = {}, props = {}, sharedAtoms, isMobile = fals
       if (id === 'react-router-dom') return { useNavigate: () => navigate, useSearchParams: () => [new URLSearchParams(search)] };
       if (id === 'recoil') return { atom(config) { if (!Object.hasOwn(atoms, config.key)) atoms[config.key] = structuredClone(config.default); return config.key; }, useRecoilState: key => [atoms[key], setter(key)], useRecoilValue: key => atoms[key], useSetRecoilState: setter };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useAuthSession')) return { __esModule: true, default: () => load(path.join(root, 'src/shared/auth/sessionState.ts')).getAuthSessionSnapshot() };
       if (id.endsWith('/auth/sessionState')) return load(path.resolve(path.dirname(filename), id + '.ts'));
       if (id.endsWith('/auth/authSession')) return { checkAuthSession: config => {
         load(path.join(root, 'src/shared/auth/sessionState.ts')).synchronizeAuthSessionToken();
@@ -136,6 +137,16 @@ test('4-30 OAuth buttons preserve provider URLs and desktop/mobile logo placemen
     assert.equal(m.window.location.href, 'https://api.example.test/oauth2/authorization/google');
     m.click('로그인 없이 둘러보기'); assert.deepEqual(plain(m.navigation), [['/']]); assert.equal(m.requests.length, 0);
   }
+});
+
+test('#433 logged-in visit to /login checks the token once and goes home; expired or missing token stays on login', async () => {
+  const valid = mount('src/pages/LoginPage.tsx', { storage: { accessToken: 'token' } }); valid.render();
+  assert.deepEqual(valid.requests.map(r => r.url), ['members']); valid.requests[0].resolve({ memberId: 1 }); await valid.settle(); assert.equal(valid.sessionState().getAuthSessionSnapshot(), true); valid.render(); // 실제로는 useSyncExternalStore가 다시 그림
+  assert.deepEqual(plain(valid.navigation), [['/', { replace: true }]]); assert.equal(valid.requests.length, 1);
+  const expired = mount('src/pages/LoginPage.tsx', { storage: { accessToken: 'old' } }); expired.render();
+  expired.requests[0].reject(Object.assign(Error('401'), { isAxiosError: true, response: { status: 401 } })); await expired.settle(); expired.render();
+  assert.deepEqual(expired.navigation, []); assert.match(expired.text(), /카카오 계정으로 로그인/);
+  const guest = mount('src/pages/LoginPage.tsx'); guest.render(); assert.equal(guest.requests.length, 0); assert.deepEqual(guest.navigation, []);
 });
 
 test('4-30 auth error alert/navigation run once; signup completion and existing optional modal routes are preserved', () => {
