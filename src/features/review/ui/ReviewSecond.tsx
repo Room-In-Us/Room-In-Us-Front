@@ -275,6 +275,7 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
                 <VisitDatePicker
                   themeId={themeData.themeId}
                   disabled={checkedDate}
+                  maxDate={new Date()}
                   onChange={(date) => {
                     setReview(prev => ({...prev, playedAt: format(date, "yyyy-MM-dd")}));
                   }}
@@ -448,6 +449,7 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
               <VisitDatePicker
                 themeId={themeData.themeId}
                 disabled={checkedDate}
+                maxDate={new Date()}
                 onChange={(date) => {
                   setReview(prev => ({...prev, playedAt: format(date, "yyyy-MM-dd")}));
                 }}
