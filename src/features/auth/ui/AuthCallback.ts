@@ -47,7 +47,11 @@ const AuthCallback = () => {
         // URL 정리
         window.history.replaceState(window.history.state, document.title, window.location.pathname);
         navigate('/');
+        return;
       }
+
+      // 로그인 값 없이 들어오면 빈 화면에 머물지 않게 홈으로 (#425)
+      navigate('/', { replace: true });
     };
 
     handleAuthCallback();
