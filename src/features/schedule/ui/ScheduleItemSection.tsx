@@ -14,6 +14,7 @@ import type { Dayjs } from 'dayjs';
 import type { ThemeResponse } from '../../../shared/types/theme';
 import type { ThemeIdPathParam } from '../../themeDetail/api/types';
 import type { ReservationRequestDateTimeInput } from '../../mypage/api/types';
+import { parseReservedAt } from '../../../shared/utils/dataUtils';
 import type { ScheduleThemeSelection, ScheduleSubmitState } from '../model/types';
 import useDebouncedCallback from '../../../shared/hooks/useDebouncedCallback';
 
@@ -101,7 +102,7 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
       setSelectedTheme(reservation);
       setSelectedThemeId(reservation.themeId);
       setReservedAt(reservation.reservedAt);
-      setVisitDate(dayjs(reservation.reservedAt));
+      setVisitDate(parseReservedAt(reservation.reservedAt));
     }
   }, [mode, reservation]);
 
@@ -143,7 +144,7 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
     // 날짜가 선택되지 않았다면 reservation.reservedAt에서 날짜를 기본값으로 사용
     const datePart = visitDate
       ? dayjs(visitDate).format("YYYY-MM-DD")
-      : dayjs(reservation?.reservedAt).format("YYYY-MM-DD");
+      : parseReservedAt(reservation?.reservedAt).format("YYYY-MM-DD");
 
     const finalValue = dayjs(`${datePart}T${timeString}`);
     setReservedAt(finalValue.format("YYYY-MM-DDTHH:mm:ss"));
@@ -169,7 +170,8 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
   useEffect(() => {
     if (mode === "edit" && reservation) {
 
-      const parsed = dayjs(reservation.reservedAt, "YYYY.MM.DD HH:mm");
+      // dayjs(값, 형식)은 customParseFormat 플러그인이 없어 형식이 무시됨 → 사파리 Invalid Date (#429)
+      const parsed = parseReservedAt(reservation.reservedAt);
       const iso = parsed.format("YYYY-MM-DDTHH:mm:ss");
 
       setVisitDate(parsed);

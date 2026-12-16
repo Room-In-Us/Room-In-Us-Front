@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import styled, { css } from "styled-components"
 import useDevice from "../../../../shared/hooks/useDevice";
 import { useEffect, useState } from "react";
-import { genreListConversion, levelTextConversion, satisfactionConversion } from "../../../../shared/utils/dataUtils";
+import { genreListConversion, levelTextConversion, parseReservedAt, satisfactionConversion } from "../../../../shared/utils/dataUtils";
 import ThumbnailImg from '../../../../shared/assets/images/common/thumbnailImg.png';
 import AwardsIcon from '../../../../shared/assets/icons/common/awards.svg?react';
 import Logo from '../../../../shared/assets/icons/common/logo.svg?react';
@@ -11,7 +11,6 @@ import { useSetRecoilState } from "recoil";
 import { reviewModalState, selectedThemeDataState } from "../../../themeDetail/model/reviewAtom";
 import Plus from '../../../../shared/assets/icons/common/plusIcon.svg?react';
 import Trash from "../../../../shared/assets/icons/reviewWrite/trashicon.svg?react";
-import dayjs from "dayjs";
 import type { MouseEvent } from 'react';
 import type { ThemeReservationResponse } from '../../api/types';
 import type { ScheduleReservationPreview } from '../../../schedule/model/types';
@@ -154,7 +153,7 @@ export default function ReservedCard({ data, isModal, hideTrash=false, setSelect
       <ReservationBox>
         { !isMobile && (<LogoIcon />)}
         <ReservationInfoBox>
-          <ReservationDate>{reservedAt ? dayjs(reservedAt).format("MM월 DD일 HH:mm") : ""}</ReservationDate>
+          <ReservationDate>{reservedAt ? parseReservedAt(reservedAt).format("MM월 DD일 HH:mm") : ""}</ReservationDate>
           <ReservationText>
             {isMyPage
               ? (reservedAt ? '예약 완료' : '선택한 일정이 표시됩니다')

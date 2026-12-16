@@ -1,3 +1,5 @@
+import dayjs from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import type { ThemeGenre, ThemeProficiency } from '../types/theme';
 import type { ThemeReviewEvaluation, ThemeReviewTag } from '../types/review';
 import type { PreferenceHorrorPosition } from '../types/preference';
@@ -114,6 +116,10 @@ export const formatDateToDot = (dateString: string | null | undefined): string =
 
   return `${year}.${month}.${day}`;
 };
+
+// 예약 일시 읽기: 서버 값(yyyy.MM.dd HH:mm)은 사파리 Date가 못 읽어서 ISO로 바꿔 dayjs로 읽음. ISO 값은 그대로 (#429)
+export const parseReservedAt = (value: string | null | undefined): Dayjs =>
+  dayjs(value?.replace(/^(\d{4})\.(\d{1,2})\.(\d{1,2})\s+/, '$1-$2-$3T'));
 
 // 시간 변환 함수 (n분 남김)
 export const convertTimeToMinutes = (timeString: string | null | undefined): string => {
