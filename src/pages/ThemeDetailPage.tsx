@@ -2,6 +2,8 @@ import { openTrackedReservation, track } from '../shared/utils/analytics';
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { isAxiosError } from 'axios';
+import NotFoundPage from './NotFoundPage';
 import LeftArrowIcon from "../shared/assets/icons/common/arrow/leftArrow.svg?react";
 import ThemeOverviewCard from "../features/themeDetail/ui/ThemeOverviewCard";
 import ThemeInfoSection from "../features/themeDetail/ui/ThemeInfoSection";
@@ -38,6 +40,8 @@ function ThemeDetailPage() {
   const modalState = useRecoilValue(scheduleModalState);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [reviewRefetchKey, setReviewRefetchKey] = useState(0);
+  // 없는 테마(상세 조회 404)면 404 페이지 (#417)
+  const [notFoundThemeId, setNotFoundThemeId] = useState<string>();
 
   const navigate = useNavigate();
   const location: Location<DetailNavigationState | null> = useLocation();
@@ -75,7 +79,10 @@ function ThemeDetailPage() {
     async function fetchAll() {
       try {
         const [detailRes, priceRes] = await Promise.all([
-          getThemeDetailAPI(requestedThemeId),
+          getThemeDetailAPI(requestedThemeId).catch((err: unknown) => {
+            if (isCurrent() && isAxiosError(err) && err.response?.status === 404) setNotFoundThemeId(requestedThemeId);
+            throw err;
+          }),
           getThemePriceAPI(requestedThemeId),
         ]);
         if (!isCurrent()) return;
@@ -100,6 +107,8 @@ function ThemeDetailPage() {
     fetchAll();
     return () => { active = false; };
   }, [themeId]);
+
+  if (themeId != null && notFoundThemeId === themeId) return <NotFoundPage />;
 
   return (
     <PageWrapper>
