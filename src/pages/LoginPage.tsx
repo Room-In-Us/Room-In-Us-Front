@@ -125,6 +125,7 @@ const StyledTextLogo = styled(TextLogo)`
   z-index: 1;
 
   @media (max-width: 768px) {
+    width: 100%; // 폭 35em(420px)이 남으면 모바일 화면이 옆으로 넘침. 그림은 높이에 맞춰 그대로 (#437)
     height: 5.67188em;
     fill: #718ff2;
     line {
