@@ -165,7 +165,7 @@ test('4-31 callback prioritizes userCode, cleans the URL and keeps successful OA
   login.authChecks[0].resolve(memberInfo()); await login.settle(); assert.deepEqual(plain(login.navigation), [['/']]); assert.equal(login.cleanedUrls.length, 1);
   for (const callback of [signup, login]) assert.equal(callback.cleanedUrls[0][0], callback.window.history.state);
   const stale = mount(ui('AuthCallback.ts'), { search: '?accessToken=stale-token' }); stale.render(); stale.authChecks[0].resolve(null); await stale.settle(); assert.equal(stale.navigation.length, 0); assert.equal(stale.cleanedUrls.length, 0);
-  const empty = mount(ui('AuthCallback.ts')); empty.render(); assert.equal(empty.authChecks.length, 0); assert.equal(empty.navigation.length, 0);
+  const empty = mount(ui('AuthCallback.ts')); empty.render(); await empty.settle(); assert.equal(empty.authChecks.length, 0); assert.deepEqual(plain(empty.navigation), [['/', { replace: true }]]); // #425
 });
 
 test('4-31 agreement required/optional choices preserve the payload and original signup → login → completion order', async () => {
