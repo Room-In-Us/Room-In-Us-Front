@@ -37,14 +37,12 @@ function appHarness({ loggedIn = false, isMobile = false } = {}) {
   const styled = new Proxy(() => () => ({ children }) => React.createElement('div', null, children), {
     get: () => () => ({ children }) => React.createElement('div', null, children),
   });
-  const LoadScript = ({ children }) => children;
   function load(relative) {
     if (cache.has(relative)) return cache.get(relative);
     const filename = sourcePath(relative), module = { exports: {} };
     const requireModule = id => {
       if (id === 'react' || id === 'react/jsx-runtime' || id === 'react-router-dom') return require(id);
       if (id === 'styled-components') return { __esModule: true, default: styled };
-      if (id === '@react-google-maps/api') return { LoadScript };
       if (id === 'recoil') return {
         atom: config => { atoms.set(config.key, config.default); return config.key; },
         useSetRecoilState: key => value => { atoms.set(key, value); writes.push({ key, value }); },
@@ -138,14 +136,12 @@ test('desktop/mobile layout keeps the existing auth, terms, landing and ordinary
   }
 });
 
-test('map load success/failure preserves the shared boolean atom updates and key; routing stays under LoadScript', () => {
-  const app = appHarness(), tree = app.tree(); assert.equal(app.atoms.get('mapsLoadedState'), false);
-  assert.equal(tree.props.googleMapsApiKey, 'map-key-for-test');
+test('#432 routing renders without waiting for the Google Maps script; no app-level LoadScript or map atom', () => {
+  const app = appHarness(), tree = app.tree();
+  assert.equal(tree.type, React.Fragment);
   assert.equal(tree.props.children[0].type, router.Routes);
-  tree.props.onLoad(); tree.props.onError(Error('mock script failure')); tree.props.onLoad();
-  assert.deepEqual(plain(app.writes), [
-    { key: 'mapsLoadedState', value: true }, { key: 'mapsLoadedState', value: false }, { key: 'mapsLoadedState', value: true },
-  ]);
+  assert.equal(app.atoms.has('mapsLoadedState'), false); assert.equal(app.writes.length, 0);
+  assert.match(app.render('/terms'), /data-page="TermsPage"/);
 });
 
 test('actual router navigation/back/forward preserves path, query, hash, state and detail ID strings', async () => {

@@ -6,9 +6,6 @@ import LoginPage from '../pages/LoginPage';
 import GenrePage from '../pages/GenrePage';
 import LocationPage from '../pages/LocationPage';
 import SignupPage from '../pages/SignupPage';
-import { LoadScript } from '@react-google-maps/api';
-import { useSetRecoilState } from 'recoil';
-import { mapsLoadedState } from '../features/location/model/locationAtom';
 import LevelPage from '../pages/LevelPage';
 import AuthCallback from '../features/auth/ui/AuthCallback';
 import AuthError from '../features/auth/ui/AuthError';
@@ -36,15 +33,11 @@ function LegacyHomeRedirect() {
 }
 
 function App() {
-  const setMapsLoaded = useSetRecoilState(mapsLoadedState);
   const isLoggedIn = useAuthSession();
 
+  // 지도 스크립트는 GoogleMapComponent에서만 불러옴. 여기서 감싸면 스크립트가 막힐 때 전체 화면이 멈춤 (#432)
   return (
-    <LoadScript
-      googleMapsApiKey={import.meta.env.VITE_GOOGLE_MAPS_API_KEY}
-      onLoad={() => setMapsLoaded(true)} // 로딩 완료 시 상태를 true로 설정
-      onError={() => setMapsLoaded(false)} // 로딩 실패 시 false로 설정
-    >
+    <>
       <Routes>
         {/* 메인 레이아웃 적용 */}
         <Route element={<MainLayOut />}>
@@ -124,7 +117,7 @@ function App() {
 
       {/* 데이터 피커 전역 스타일 */}
       <DatePickerGlobalStyle />
-    </LoadScript>
+    </>
   );
 }
 
