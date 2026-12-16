@@ -37,7 +37,7 @@ function ReviewDetailPage() {
   // 후기 상세에서 내 후기 수정 (#365)
   const [editReviewId, setEditReviewId] = useState<number | null>(null);
   const [reviewReloadKey, setReviewReloadKey] = useState(0);
-  // 없는 테마·후기(조회 404)면 404 페이지 (#417)
+  // 없는 테마·후기(조회 404, 숫자 아닌 번호는 400)면 404 페이지 (#417, #421)
   const [notFoundThemeId, setNotFoundThemeId] = useState<string>();
   const [notFoundReviewKey, setNotFoundReviewKey] = useState<string>();
 
@@ -78,7 +78,7 @@ function ReviewDetailPage() {
         setResolvedThemeId(themeId);
       } catch (err) {
         if (!isCurrent()) return;
-        if (isAxiosError(err) && err.response?.status === 404) setNotFoundThemeId(requestedThemeId);
+        if (isAxiosError(err) && [400, 404].includes(err.response?.status ?? 0)) setNotFoundThemeId(requestedThemeId);
         console.error('테마 상세 api 호출 중 오류 발생: ', err);
       }
     }
