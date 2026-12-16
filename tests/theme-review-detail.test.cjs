@@ -18,6 +18,12 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
   const listeners = new Map(), copied = [], mutations = [];
+  const robots = { content: 'index, follow', setAttribute(name, value) { this[name] = value; } };
+  const doc = {
+    title: '', robots,
+    querySelector: selector => (selector === 'meta[name="robots"]' ? robots : null),
+    addEventListener(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); }, removeEventListener(name, fn) { listeners.get(name)?.delete(fn); },
+  };
   const clock = createTimers(), { timers } = clock;
   const dataLayer = [];
   let currentLoggedIn = loggedIn;
@@ -94,7 +100,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       window: { dataLayer, history, innerWidth: isMobile ? 375 : 1280, location: { href: `https://localhost:5173${pathname}`, pathname }, open: (...args) => navigation.push(args), addEventListener() {}, removeEventListener() {} },
       navigator: { clipboard: { writeText: async value => { if (copyFails) throw Error('clipboard denied'); copied.push(value); } } },
       setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
-      document: { addEventListener(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); }, removeEventListener(name, fn) { listeners.get(name)?.delete(fn); } },
+      document: doc,
       alert: message => alerts.push(message), console: { log() {}, error: (...args) => errors.push(args) },
     }, { filename: source });
     cache.set(filename, module.exports); return module.exports;
@@ -108,7 +114,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   };
   const text = node => Array.isArray(node) ? node.map(text).join('') : node == null || typeof node === 'boolean' ? '' : typeof node === 'object' ? text(node.props?.children) : String(node);
   return {
-    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, copied, timers, mutations, dataLayer, render, nodes, advance: clock.advance, text: () => text(tree), textOf: text,
+    atoms, writes, stateWrites, requests, navigation, alerts, errors, listeners, copied, timers, mutations, dataLayer, doc, render, nodes, advance: clock.advance, text: () => text(tree), textOf: text,
     children: name => nodes(node => String(node.type).endsWith('/' + name) || node.type === name),
     update(next) { Object.assign(props, next); return render(); },
     setParams(next) { for (const key of Object.keys(params)) delete params[key]; Object.assign(params, next); return render(); },
@@ -1190,4 +1196,10 @@ test('#417 #421 theme/review detail 404·400 shows NotFoundPage, other failures 
   assert.equal(page.children('NotFoundPage').length, 1);
   page.setParams({ themeId: '7', reviewId: '22' }); page.render();
   assert.equal(page.children('NotFoundPage').length, 0);
+});
+
+test('#424 NotFoundPage sets a 404 tab title and noindex robots', () => {
+  const m = mount('src/pages/NotFoundPage.tsx', { pathname: '/theme/abc' }); m.render();
+  assert.equal(m.doc.title, '404 Error | Room-In-Us');
+  assert.equal(m.doc.robots.content, 'noindex, nofollow');
 });
