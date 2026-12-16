@@ -1,7 +1,9 @@
 import { openTrackedReservation, track } from '../shared/utils/analytics';
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import styled from "styled-components";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { isAxiosError } from 'axios';
+import NotFoundPage from './NotFoundPage';
 import LeftArrowIcon from "../shared/assets/icons/common/arrow/leftArrow.svg?react";
 import ThemeOverviewCard from "../features/themeDetail/ui/ThemeOverviewCard";
 import ReviewInfoSection from "../features/reviewDetail/ui/ReviewInfoSection";
@@ -35,9 +37,13 @@ function ReviewDetailPage() {
   // 후기 상세에서 내 후기 수정 (#365)
   const [editReviewId, setEditReviewId] = useState<number | null>(null);
   const [reviewReloadKey, setReviewReloadKey] = useState(0);
+  // 없는 테마·후기(조회 404)면 404 페이지 (#417)
+  const [notFoundThemeId, setNotFoundThemeId] = useState<string>();
+  const [notFoundReviewKey, setNotFoundReviewKey] = useState<string>();
 
   const navigate = useNavigate();
   const { themeId, reviewId } = useParams();
+  const handleReviewNotFound = useCallback(() => setNotFoundReviewKey(`${themeId}/${reviewId}`), [themeId, reviewId]);
   const [resolvedThemeId, setResolvedThemeId] = useState(themeId);
   const requestGeneration = useRef(0);
   const currentThemeId = useRef(themeId);
@@ -72,6 +78,7 @@ function ReviewDetailPage() {
         setResolvedThemeId(themeId);
       } catch (err) {
         if (!isCurrent()) return;
+        if (isAxiosError(err) && err.response?.status === 404) setNotFoundThemeId(requestedThemeId);
         console.error('테마 상세 api 호출 중 오류 발생: ', err);
       }
     }
@@ -100,6 +107,10 @@ function ReviewDetailPage() {
     setReviewWriteModal(true);
   };
 
+  if (themeId != null && (notFoundThemeId === themeId || notFoundReviewKey === `${themeId}/${reviewId}`)) {
+    return <NotFoundPage />;
+  }
+
   return (
     <PageWrapper>
       {/* 돌아가기 버튼 */}
@@ -118,7 +129,7 @@ function ReviewDetailPage() {
         <ThemeOverviewCard themeData={themeDetail} />
 
         {/* 후기 상세 영역 */}
-        <ReviewInfoSection themeId={themeId} reviewId={reviewId} reloadKey={reviewReloadKey} onEdit={handleEditReview}/>
+        <ReviewInfoSection themeId={themeId} reviewId={reviewId} reloadKey={reviewReloadKey} onEdit={handleEditReview} onNotFound={handleReviewNotFound}/>
       </ContentWrapper>
 
       {/* 후기 작성 모달 */}
