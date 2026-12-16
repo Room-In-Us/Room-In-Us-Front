@@ -1,9 +1,17 @@
 import styled from 'styled-components';
 import ErrorImage from '../shared/assets/images/common/noData/404Image.png';
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 function NotFoundPage() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+
+  // 404 화면이면 탭 제목·검색 노출도 404로. 주소 기준인 SeoHead가 먼저 돈 뒤 덮어씀 (#424)
+  useEffect(() => {
+    document.title = '404 Error | Room-In-Us';
+    document.querySelector('meta[name="robots"]')?.setAttribute('content', 'noindex, nofollow');
+  }, [pathname]);
 
   return (
     <PageWrapper>
