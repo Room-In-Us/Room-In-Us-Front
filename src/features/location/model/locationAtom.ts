@@ -10,12 +10,6 @@ export interface LocationMapCenter {
 export type LocationStoreDisplay = SeoulZoneStoreResponse &
   Partial<Pick<ZoneStoreResponse, 'stationId' | 'stationName' | 'stationLineList'>>;
 
-// 구글 맵
-export const mapsLoadedState = atom<boolean>({
-  key: 'mapsLoadedState',
-  default: false,
-});
-
 // 선택된 지역 ID (서울: 1, 경기: 2)
 export const selectedLocationRegionId = atom<RegionId | null>({
   key: 'selectedLocationRegionId',
