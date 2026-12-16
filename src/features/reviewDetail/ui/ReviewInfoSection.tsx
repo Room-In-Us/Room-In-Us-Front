@@ -24,7 +24,7 @@ type ReviewInfoSectionProps = {
   // 바뀌면 후기 상세를 다시 조회한다 (수정 저장 후)
   reloadKey?: number;
   onEdit?: (review: ThemeReviewDetailResponse) => void;
-  // 없는 후기(조회 404)일 때 (#417)
+  // 없는 후기(조회 404, 숫자 아닌 번호는 400)일 때 (#417, #421)
   onNotFound?: () => void;
 };
 type ReviewDetailView = ThemeReviewDetailResponse | { [Field in keyof ThemeReviewDetailResponse]?: never };
@@ -79,7 +79,7 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit, onNotFound }:
         setResolvedTarget({ themeId, reviewId });
       } catch (err) {
         if (!isCurrent()) return;
-        if (isAxiosError(err) && err.response?.status === 404) onNotFound?.();
+        if (isAxiosError(err) && [400, 404].includes(err.response?.status ?? 0)) onNotFound?.();
         console.error('테마 상세 api 호출 중 오류 발생: ', err);
       }
     }

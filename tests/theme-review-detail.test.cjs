@@ -1169,8 +1169,8 @@ test('#365 review detail shows edit button only for my own review', async () => 
   }
 });
 
-test('#417 theme/review detail 404 shows NotFoundPage, other failures keep the detail UI', async () => {
-  for (const [status, notFound] of [[404, 1], [500, 0]]) {
+test('#417 #421 theme/review detail 404·400 shows NotFoundPage, other failures keep the detail UI', async () => {
+  for (const [status, notFound] of [[404, 1], [400, 1], [500, 0]]) {
     const theme = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' } }); theme.render();
     theme.requests[0].reject(axiosFailure(status)); theme.requests[1].resolve([]); await theme.settle();
     assert.equal(theme.children('NotFoundPage').length, notFound); assert.equal(theme.children('ThemeOverviewCard').length, 1 - notFound);

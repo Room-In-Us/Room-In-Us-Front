@@ -40,7 +40,7 @@ function ThemeDetailPage() {
   const modalState = useRecoilValue(scheduleModalState);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [reviewRefetchKey, setReviewRefetchKey] = useState(0);
-  // 없는 테마(상세 조회 404)면 404 페이지 (#417)
+  // 없는 테마(상세 조회 404, 숫자 아닌 번호는 400)면 404 페이지 (#417, #421)
   const [notFoundThemeId, setNotFoundThemeId] = useState<string>();
 
   const navigate = useNavigate();
@@ -80,7 +80,7 @@ function ThemeDetailPage() {
       try {
         const [detailRes, priceRes] = await Promise.all([
           getThemeDetailAPI(requestedThemeId).catch((err: unknown) => {
-            if (isCurrent() && isAxiosError(err) && err.response?.status === 404) setNotFoundThemeId(requestedThemeId);
+            if (isCurrent() && isAxiosError(err) && [400, 404].includes(err.response?.status ?? 0)) setNotFoundThemeId(requestedThemeId);
             throw err;
           }),
           getThemePriceAPI(requestedThemeId),
