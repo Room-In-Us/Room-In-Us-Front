@@ -43,7 +43,7 @@ function mount(relative, { values = {}, props = {}, sharedAtoms, isMobile = fals
     if (cache.has(filename)) return cache.get(filename);
     const module = { exports: {} };
     const requireModule = id => {
-      if (id.endsWith('/utils/analytics')) return load(path.resolve(path.dirname(filename), id + '.ts'));
+      if (id.endsWith('/utils/analytics') || id.endsWith('/utils/loginReturnPath')) return load(path.resolve(path.dirname(filename), id + '.ts'));
       if (id === 'react') return { ...react, __esModule: true, default: react };
       if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
       if (id === 'styled-components') return { __esModule: true, default: styled };
@@ -163,7 +163,7 @@ test('#460 expired token on /login is cleared only for 401 from the current sess
 });
 
 test('4-30 auth error alert/navigation run once; signup completion and existing optional modal routes are preserved', () => {
-  const failed = mount(ui('AuthError.ts')); failed.render(); failed.render(); assert.deepEqual(failed.alerts, ['에러가 발생하였습니다.']); assert.deepEqual(plain(failed.navigation), [['/login']]);
+  const failed = mount(ui('AuthError.ts')); failed.render(); failed.render(); assert.deepEqual(failed.alerts, ['에러가 발생하였습니다.']); assert.deepEqual(plain(failed.navigation), [['/login', { replace: true }]]);
   const complete = mount(ui('CompleteSection.tsx')); complete.render(); complete.click('성향조사 하기'); complete.click('다음에 할게요'); assert.deepEqual(plain(complete.navigation), [['/survey'], ['/']]);
   const modal = mount(ui('SignupModal.tsx'), { props: { isOpen: false } }); modal.render(); assert.equal(modal.nodes(node => Object.hasOwn(node.props, 'isOpen'))[0].props.isOpen, false);
   modal.update({ isOpen: true }); modal.click('다음에 할게요'); modal.click('입력하기'); assert.deepEqual(plain(modal.navigation), [['/login'], ['/userInfo']]); modal.update({ isOpen: false });
@@ -201,9 +201,9 @@ test('#447 leaving the signup completion screen resets the step, so revisiting /
 
 test('4-31 callback prioritizes userCode, cleans the URL and keeps successful OAuth token → shared lookup → / order', async () => {
   const signup = mount(ui('AuthCallback.ts'), { search: '?userCode=code-a&accessToken=ignored' }); signup.render(); await signup.settle();
-  assert.equal(signup.localStorage.getItem('userCode'), 'code-a'); assert.equal(signup.localStorage.getItem('accessToken'), null); assert.equal(signup.authChecks.length, 0); assert.deepEqual(plain(signup.navigation), [['/signup']]); assert.equal(signup.cleanedUrls.length, 1);
+  assert.equal(signup.localStorage.getItem('userCode'), 'code-a'); assert.equal(signup.localStorage.getItem('accessToken'), null); assert.equal(signup.authChecks.length, 0); assert.deepEqual(plain(signup.navigation), [['/signup', { replace: true }]]); assert.equal(signup.cleanedUrls.length, 1);
   const login = mount(ui('AuthCallback.ts'), { search: '?accessToken=oauth-token' }); login.render(); assert.equal(login.localStorage.getItem('accessToken'), 'oauth-token'); assert.equal(login.authChecks.length, 1); assert.deepEqual(plain(login.authChecks[0].config), { force: true }); assert.equal(login.navigation.length, 0);
-  login.authChecks[0].resolve(memberInfo()); await login.settle(); assert.deepEqual(plain(login.navigation), [['/']]); assert.equal(login.cleanedUrls.length, 1);
+  login.authChecks[0].resolve(memberInfo()); await login.settle(); assert.deepEqual(plain(login.navigation), [['/', { replace: true }]]); assert.equal(login.cleanedUrls.length, 1);
   for (const callback of [signup, login]) assert.equal(callback.cleanedUrls[0][0], callback.window.history.state);
   const stale = mount(ui('AuthCallback.ts'), { search: '?accessToken=stale-token' }); stale.render(); stale.authChecks[0].resolve(null); await stale.settle(); assert.equal(stale.navigation.length, 0); assert.equal(stale.cleanedUrls.length, 0);
   const empty = mount(ui('AuthCallback.ts')); empty.render(); await empty.settle(); assert.equal(empty.authChecks.length, 0); assert.deepEqual(plain(empty.navigation), [['/', { replace: true }]]); // #425
@@ -419,7 +419,7 @@ test('auth races: callback URL A-B-A distinguishes generations even when the tok
     if (finish === 'resolve') m.authChecks[0].resolve(memberInfo()); else m.authChecks[0].reject(Error('old failure'));
     m.authChecks[1].reject(Error('middle failure')); await m.settle();
     assert.equal(m.navigation.length, 0); assert.equal(m.cleanedUrls.length, 0); assert.equal(componentErrors(m).length, 0);
-    m.authChecks[2].resolve(memberInfo()); await m.settle(); assert.deepEqual(plain(m.navigation), [['/']]); assert.equal(m.cleanedUrls.length, 1);
+    m.authChecks[2].resolve(memberInfo()); await m.settle(); assert.deepEqual(plain(m.navigation), [['/', { replace: true }]]); assert.equal(m.cleanedUrls.length, 1);
   }
 });
 
@@ -430,24 +430,24 @@ test('auth races: callback reentry and StrictMode replay discard obsolete succes
     assert.equal(m.authChecks.length, 2);
     if (finish === 'resolve') m.authChecks[0].resolve(memberInfo()); else m.authChecks[0].reject(Error('old failure'));
     await m.settle(); assert.equal(m.navigation.length, 0); assert.equal(m.cleanedUrls.length, 0); assert.equal(componentErrors(m).length, 0);
-    m.authChecks[1].resolve(memberInfo()); await m.settle(); assert.deepEqual(plain(m.navigation), [['/']]); assert.equal(m.cleanedUrls.length, 1);
+    m.authChecks[1].resolve(memberInfo()); await m.settle(); assert.deepEqual(plain(m.navigation), [['/', { replace: true }]]); assert.equal(m.cleanedUrls.length, 1);
   }
 });
 
 test('auth races: switching a pending callback to signup keeps the new userCode route and ignores old outcomes', async () => {
   for (const finish of ['resolve', 'reject']) {
     const m = mount(ui('AuthCallback.ts'), { search: '?accessToken=fixture-a' }); m.render();
-    m.setSearch('?userCode=fixture-code'); assert.equal(m.authChecks.length, 1); assert.deepEqual(plain(m.navigation), [['/signup']]);
+    m.setSearch('?userCode=fixture-code'); assert.equal(m.authChecks.length, 1); assert.deepEqual(plain(m.navigation), [['/signup', { replace: true }]]);
     if (finish === 'resolve') m.authChecks[0].resolve(memberInfo()); else m.authChecks[0].reject(Error('old failure'));
-    await m.settle(); assert.deepEqual(plain(m.navigation), [['/signup']]); assert.equal(m.cleanedUrls.length, 1); assert.equal(componentErrors(m).length, 0);
+    await m.settle(); assert.deepEqual(plain(m.navigation), [['/signup', { replace: true }]]); assert.equal(m.cleanedUrls.length, 1); assert.equal(componentErrors(m).length, 0);
   }
 });
 
 test('auth races: current callback failure preserves its prior guidance/redirect and reentry can retry normally', async () => {
   const m = mount(ui('AuthCallback.ts'), { search: '?accessToken=fixture-a' }); m.render();
-  m.authChecks[0].reject(Error('current failure')); await m.settle(); assert.equal(componentErrors(m).length, 1); assert.deepEqual(plain(m.navigation), [['/']]);
+  m.authChecks[0].reject(Error('current failure')); await m.settle(); assert.equal(componentErrors(m).length, 1); assert.deepEqual(plain(m.navigation), [['/', { replace: true }]]);
   m.unmount(); m.remount(); assert.equal(m.authChecks.length, 2);
-  m.authChecks[1].resolve(memberInfo()); await m.settle(); assert.deepEqual(plain(m.navigation), [['/'], ['/']]); assert.equal(m.requests.length, 0);
+  m.authChecks[1].resolve(memberInfo()); await m.settle(); assert.deepEqual(plain(m.navigation), [['/', { replace: true }], ['/', { replace: true }]]); assert.equal(m.requests.length, 0);
 });
 
 test('auth races: callback unmount suppresses late failure logging and URL writes', async () => {

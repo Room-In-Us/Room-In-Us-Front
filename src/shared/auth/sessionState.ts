@@ -6,6 +6,7 @@ let generation = 0;
 let checkedAt: number | null = null;
 let knownAccessToken = localStorage.getItem('accessToken');
 let expiredGeneration: number | null = null;
+let loggingOut = false;
 const listeners = new Set<() => void>();
 
 export const getAuthSessionSnapshot = (): AuthSessionStatus => status;
@@ -13,6 +14,8 @@ export const getAuthSessionGeneration = (): number => generation;
 export const getAuthSessionCheckedAt = (): number | null => checkedAt;
 export const isAuthSessionCurrent = (expected: number): boolean => generation === expected;
 export const hasAuthSessionExpired = (expected: number): boolean => expiredGeneration === expected;
+// 로그아웃 응답을 기다리는 동안 마이페이지가 로그인 안내로 바뀌지 않게 한다. 로그아웃 뒤 /login으로 새로 불러오면 풀림 (#462)
+export const isLoggingOut = (): boolean => loggingOut;
 
 export const subscribeAuthSessionState = (listener: () => void): (() => void) => {
   listeners.add(listener);
@@ -29,11 +32,13 @@ export const beginAuthSession = (): number => {
   checkedAt = null;
   knownAccessToken = localStorage.getItem('accessToken');
   expiredGeneration = null;
+  loggingOut = false;
   notify();
   return generation;
 };
 
-export const invalidateAuthSession = (reason: 'changed' | 'expired' = 'changed'): void => {
+export const invalidateAuthSession = (reason: 'changed' | 'expired' | 'logout' = 'changed'): void => {
+  if (reason === 'logout') loggingOut = true;
   expiredGeneration = reason === 'expired' ? generation : null;
   generation += 1;
   status = false;
