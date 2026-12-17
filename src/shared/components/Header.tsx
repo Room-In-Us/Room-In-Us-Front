@@ -304,7 +304,7 @@ function Header() {
                 이용약관
               </LegalNoticesText>
               <LegalNoticesText onClick={() => window.open('/privacy', '_blank', 'width=600,height=800')}>
-                개인정보처리방침
+                개인정보 처리방침
               </LegalNoticesText>
               <InquiryButton
                 onClick={() => window.open('https://www.notion.so/2da2f8c6055280bf9b9cee64427d1468?pvs=106', '_blank')}

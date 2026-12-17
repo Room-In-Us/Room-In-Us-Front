@@ -99,8 +99,8 @@ const ROUTE_SEO_CONFIG: { pattern: string; seo: Partial<SeoConfig> }[] = [
   {
     pattern: '/privacy',
     seo: {
-      title: '개인정보처리방침 | Room-In-Us',
-      description: 'Room-In-Us 개인정보처리방침을 확인하세요.',
+      title: '개인정보 처리방침 | Room-In-Us',
+      description: 'Room-In-Us 개인정보 처리방침을 확인하세요.',
       canonicalPath: '/privacy',
     },
   },
