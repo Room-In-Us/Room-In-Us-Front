@@ -46,6 +46,7 @@ const LeftWrapper = styled.div`
 `;
 
 const StyledButton = styled.p`
+  margin: 0; /* p 기본 여백 때문에 푸터 높이를 넘어 짧은 화면(404)에 세로 스크롤이 생김 (#459) */
   color: var(--Neutral-Palette-Byte-Black-200, #676676);
   font-size: 0.75rem;
   font-family: Pretendard-Bold;
