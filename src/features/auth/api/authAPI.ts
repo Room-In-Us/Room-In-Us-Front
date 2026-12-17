@@ -39,7 +39,6 @@ import type {
 export const postSignupAPI = async (data: SignUpRequest): Promise<SignUpResponse> => {
   try {
     const response = await api.post<SignUpResponse>('sign-up', data);
-    console.log('회원가입 성공: ', response.data);
     return response.data;
   } catch (error) {
     console.error('회원가입 api 요청 실패: ', error);
@@ -52,9 +51,7 @@ export const postNicknameAPI = async (
   data: NicknameRequest
 ): Promise<NicknameResponse> => {
   try {
-    console.log(data);
     const response = await api.post<NicknameResponse>('sign-up/nickname', data);
-    console.log('닉네임 중복검사 api 요청 성공: ', response);
     return response.data;
   } catch (error) {
     console.error('닉네임 중복검사 api 요청 실패: ', error);

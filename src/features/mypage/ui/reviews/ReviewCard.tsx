@@ -153,7 +153,6 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
       if (!isCurrent()) return;
       const reviewDetail = await getReviewDetailAPI(themeId, reviewId);
       if (!isCurrent()) return;
-      console.log("[ReviewCard] reviewDetail:", reviewDetail);
 
       // null 상태 기반으로 토글 체크박스 상태 복원
       const uiState = {

@@ -304,7 +304,6 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
         if (reviewId == null || reviewId === '') return;
         await putMyReviewAPI(themeId, reviewId, serverData);
         if (!isCurrentRequest()) return;
-        console.log("[ReviewWriteModal] 후기 수정 요청 데이터:", serverData);
 
         // PUT 응답은 문자열이며, 수정 대상 ID를 그대로 공유에 사용한다.
         setCompletedReviewData(buildShareReviewData(serverData, reviewId));
@@ -340,7 +339,6 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
         has_comment: Boolean(serverData.reviewComment.trim()),
       });
       if (!isCurrentRequest()) return;
-      console.log("[ReviewWriteModal] 후기 작성 요청 데이터:", serverData);
       const createdReviewId = response.data?.reviewId ?? null;
       setCompletedReviewData({
         ...sharePayload,

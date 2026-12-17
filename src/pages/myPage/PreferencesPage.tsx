@@ -177,11 +177,9 @@ function PreferencesPage() {
     try {
       const payload: PatchMemberPreferenceRequest = draft;
 
-      console.log("성향조사 제출 결과: ", payload);
-      const response = await patchPreferencesAPI(payload);
+      await patchPreferencesAPI(payload);
       if (!isCurrentRequest(request, requestRef.current)) return;
       trackPreferences(payload);
-      console.log("성향조사 제출 결과: ", response);
       alert("성향조사 결과가 저장되었습니다.");
       if (isCurrentRequest(request, requestRef.current)) navigate('/mypage');
     } catch (error) {

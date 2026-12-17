@@ -153,12 +153,6 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
   const isSubmitEnabled = !!selectedThemeId && (!!visitDate || !!reservedAt);
 
   useEffect(() => {
-    console.log('--- ScheduleItemSection 상태 업데이트 ---');
-    console.log('선택된 테마 ID:', selectedThemeId);
-    console.log('선택된 날짜:', visitDate);
-    console.log('버튼 활성화 여부:', isSubmitEnabled);
-    console.log('------------------------------------');
-
     if (onStateChange) {
       const state: ScheduleSubmitState = isSubmitEnabled && selectedThemeId !== null
         ? { selectedThemeId, visitDate, isSubmitEnabled: true, reservedAt }

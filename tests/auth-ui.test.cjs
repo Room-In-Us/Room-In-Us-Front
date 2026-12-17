@@ -56,7 +56,7 @@ function mount(relative, { values = {}, props = {}, sharedAtoms, isMobile = fals
       if (id.endsWith('/auth/authSession')) return { checkAuthSession: config => {
         load(path.join(root, 'src/shared/auth/sessionState.ts')).synchronizeAuthSessionToken();
         return new Promise((resolve, reject) => authChecks.push({ config, resolve, reject }));
-      } };
+      }, clearAuthSession: () => { localStorage.removeItem('accessToken'); localStorage.removeItem('userCode'); load(path.join(root, 'src/shared/auth/sessionState.ts')).invalidateAuthSession(); } };
       if (id.includes('app/API')) return { api };
       if (id.includes('/model/') || id.includes('/api/')) return load(path.resolve(path.dirname(filename), id + '.ts'));
       return { __esModule: true, default: id.replace(/\.(jsx|tsx)$/, '') };
@@ -147,6 +147,19 @@ test('#433 logged-in visit to /login checks the token once and goes home; expire
   expired.requests[0].reject(Object.assign(Error('401'), { isAxiosError: true, response: { status: 401 } })); await expired.settle(); expired.render();
   assert.deepEqual(expired.navigation, []); assert.match(expired.text(), /카카오 계정으로 로그인/);
   const guest = mount('src/pages/LoginPage.tsx'); guest.render(); assert.equal(guest.requests.length, 0); assert.deepEqual(guest.navigation, []);
+});
+
+test('#460 expired token on /login is cleared only for 401 from the current session; network errors keep it', async () => {
+  const expired = mount('src/pages/LoginPage.tsx', { storage: { accessToken: 'old', userCode: 'c' } }); expired.render();
+  expired.requests[0].reject(Object.assign(Error('401'), { isAxiosError: true, response: { status: 401 } })); await expired.settle();
+  assert.equal(expired.localStorage.getItem('accessToken'), null); assert.equal(expired.localStorage.getItem('userCode'), null); assert.equal(expired.sessionState().getAuthSessionSnapshot(), false);
+  const offline = mount('src/pages/LoginPage.tsx', { storage: { accessToken: 'keep' } }); offline.render();
+  offline.requests[0].reject(Object.assign(Error('Network Error'), { isAxiosError: true })); await offline.settle();
+  assert.equal(offline.localStorage.getItem('accessToken'), 'keep');
+  const relogin = mount('src/pages/LoginPage.tsx', { storage: { accessToken: 'old' } }); relogin.render();
+  relogin.localStorage.setItem('accessToken', 'new'); relogin.sessionState().synchronizeAuthSessionToken();
+  relogin.requests[0].reject(Object.assign(Error('401'), { isAxiosError: true, response: { status: 401 } })); await relogin.settle();
+  assert.equal(relogin.localStorage.getItem('accessToken'), 'new');
 });
 
 test('4-30 auth error alert/navigation run once; signup completion and existing optional modal routes are preserved', () => {
