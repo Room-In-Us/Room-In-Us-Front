@@ -141,3 +141,9 @@ export const reviewTagConversion = (tag: ThemeReviewTag): string => {
   };
   return tagMap[tag] || "알 수 없음";
 };
+
+// 페이지 번호를 size개씩 끊어 currentPage가 속한 구간의 시작·끝 번호를 돌려준다.
+export const getPageRange = (currentPage: number, totalPages: number, size: number): { startPage: number; endPage: number } => {
+  const startPage = Math.floor((currentPage - 1) / size) * size + 1;
+  return { startPage, endPage: Math.min(startPage + size - 1, totalPages) };
+};
