@@ -6,7 +6,8 @@ import MemberIcon from '../../../shared/assets/icons/themeDetail/reviewMemberIco
 import EscapeIcon from '../../../shared/assets/icons/themeDetail/reviewEscapeIcon.svg?react';
 import HintIcon from '../../../shared/assets/icons/themeDetail/reviewHintIcon.svg?react';
 import TimeIcon from '../../../shared/assets/icons/themeDetail/reviewTimeIcon.svg?react';
-import { reviewEnumConversion, convertTimeToMinutes, formatDateToDot } from '../../../shared/utils/dataUtils';
+import { reviewEnumConversion, convertTimeToMinutes, formatDateToDot, mapRecommendedHeadcount } from '../../../shared/utils/dataUtils';
+import { failOptions } from '../../review/modal/reviewDataList';
 import PlayMemberSection from './PlayMemberSection';
 import SignificantSection from './SignificantSection';
 import StarRatingSection from './StarRatingSection';
@@ -177,7 +178,7 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit, onNotFound }:
               {reviewData.isEscaped === true ? '성공' : reviewData.isEscaped === false ? '실패' : '-'}
             </EscapeResult>
             {reviewData.isEscaped === false && reviewData.failReason && (
-              <EscapeFailureReason>(원인: {reviewData.failReason})</EscapeFailureReason>
+              <EscapeFailureReason>(원인: {failOptions.find(option => option.value === reviewData.failReason)?.label ?? reviewData.failReason})</EscapeFailureReason>
             )}
           </EscapeTextWrapper>
           {reviewData.hasViewedEnding && (
@@ -191,7 +192,7 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit, onNotFound }:
       {/* 추천 인원 수 */}
       <RowSectionWrapper>
         <SectionTitle>추천 인원 수</SectionTitle>
-        <VisitDate>{reviewData.minRecommendedHeadcount != null ? `${reviewData.minRecommendedHeadcount}인` : '-'}</VisitDate>
+        <VisitDate>{mapRecommendedHeadcount(reviewData.minRecommendedHeadcount, reviewData.maxRecommendedHeadcount).replace('명', '인')}</VisitDate>
       </RowSectionWrapper>
 
       {/* 특이사항 */}
@@ -491,6 +492,7 @@ const ReviewDescription = styled.div`
   font-size: 0.875rem;
   line-height: 150%;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 
   @media (max-width: 768px) {
     font-size: 0.75rem;
