@@ -1,5 +1,6 @@
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
+import { takeLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 import SignupIllust from '../../../shared/assets/images/auth/signupIllust.png';
 
 function CompleteSection() {
@@ -26,7 +27,7 @@ function CompleteSection() {
         <StyledButton onClick={() => navigate('/survey')}>
           <ButtonText>성향조사 하기</ButtonText>
         </StyledButton>
-        <PassButton onClick={() => navigate('/')}>다음에 할게요</PassButton>
+        <PassButton onClick={() => navigate(takeLoginReturnPath())}>다음에 할게요</PassButton>
       </ButtonWrapper>
     </SectionWrapper>
   );

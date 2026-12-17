@@ -27,6 +27,7 @@ import { hasAppBackHistory, navigateBackWithinApp } from '../shared/utils/naviga
 import type { Location } from 'react-router-dom';
 import type { ThemePriceResponse } from '../features/themeDetail/api/types';
 import type { DetailNavigationState, ThemeDetailView } from '../features/themeDetail/model/themeDetailView';
+import { rememberLoginReturnPath } from '../shared/utils/loginReturnPath';
 
 function ThemeDetailPage() {
   // 상태 관리
@@ -164,6 +165,7 @@ function ThemeDetailPage() {
               </InteractionButton>
               <InteractionButton
                 onClick={() => {
+                  if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
                   if (!isLoggedIn) {
                     if (themeDetail.themeId != null) track('add_to_schedule', { theme_id: themeDetail.themeId, result: 'need_login' });
                     setIsLoginModalOpen(true);
@@ -179,6 +181,7 @@ function ThemeDetailPage() {
               </InteractionButton>
               <InteractionButton
                 onClick={() => {
+                  if (isLoggedIn === null) return;
                   if (themeDetail.themeId != null) {
                     track('review_write_start', { theme_id: themeDetail.themeId, result: isLoggedIn ? 'success' : 'need_login' });
                   }
@@ -213,7 +216,7 @@ function ThemeDetailPage() {
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
 

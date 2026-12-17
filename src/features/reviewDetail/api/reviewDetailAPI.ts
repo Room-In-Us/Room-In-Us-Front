@@ -8,7 +8,6 @@ export const getReviewDetailAPI = async (
 ): Promise<ThemeReviewDetailResponse> => {
   try {
     const response = await api.get<ThemeReviewDetailResponse>(`themes/${themeId}/reviews/${reviewId}`);
-    console.log('후기 상세 조회 api 요청 성공:', response);
     return response.data;
   } catch (error) {
     console.error('후기 상세 조회 api 요청 실패:', error);

@@ -17,6 +17,7 @@ import { getPageRange } from "../../../shared/utils/dataUtils";
 import PopUpModal from "../../../shared/components/PopUpModal";
 import { useNavigate } from "react-router-dom";
 import type { ThemeDetailResponse, ThemeReviewDto } from '../api/types';
+import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 
 type ThemeReviewSectionProps = { themeId?: ThemeDetailResponse['themeId']; reviewRefetchKey?: number; onReviewCount?: (count?: number) => void };
 
@@ -107,6 +108,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
   };
 
   const handleReviewStart = () => {
+    if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (themeId != null) track('review_write_start', { theme_id: themeId, result: isLoggedIn ? 'success' : 'need_login' });
     if (isLoggedIn) setModal(true);
     else setIsLoginModalOpen(true);
@@ -195,7 +197,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
 

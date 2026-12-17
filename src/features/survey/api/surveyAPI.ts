@@ -9,9 +9,7 @@ export const patchPreferencesAPI = async (
   data: PatchMemberPreferenceRequest,
 ): Promise<PatchMemberPreferenceResponse> => {
   try {
-    console.log("성향작성 요청 데이터: ", data);
     const response = await api.patch<PatchMemberPreferenceResponse>('members/preferences', data);
-    console.log('성향작성 api 요청 성공: ', response);
 
     return response.data;
   } catch (error) {

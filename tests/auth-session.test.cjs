@@ -690,6 +690,7 @@ function createAuthFlow(harness, flow) {
     window: harness.window,
     document: harness.document,
     navigate: (destination) => redirects.push(destination),
+    takeLoginReturnPath: () => '/',
     console: { error() {}, log() {} },
     nicknameBackup: 'new-member',
     agreeTerms: true,

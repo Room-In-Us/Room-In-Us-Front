@@ -48,7 +48,6 @@ function LevelSection() {
       setIsLoading(true);
       try {
         const response = await getLevelListAPI(activeLevel, headCount, 1, 8);
-        console.log('숙련도 기반 방탈출 테마 목록: ', response.contents);
         setThemeList(response.contents);
       } catch (error) {
         console.error('숙련도 기반 방탈출 목록 데이터를 불러오는 중 오류 발생:', error);

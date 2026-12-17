@@ -45,10 +45,8 @@ function SurveyInfoSection() {
         preference: text.trim() || null,
       };
 
-      console.log('성향조사 제출 결과: ', payload);
-      const response = await patchPreferencesAPI(payload);
+      await patchPreferencesAPI(payload);
       trackPreferences(payload);
-      console.log('성향조사 제출 결과: ', response);
       setSurveySection('complete');
     } catch (error) {
       console.error('성향조사 제출 중 오류 발생:', error);

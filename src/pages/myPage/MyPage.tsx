@@ -148,9 +148,8 @@ function MyPage() {
       && viewGeneration.current === operation.viewGeneration && editGeneration.current === operation.editGeneration
       && updateGeneration.current === operation.generation && currentNickname.current === operation.nickname;
     try {
-      const response = await patchNicknameAPI(trimmed);
+      await patchNicknameAPI(trimmed);
       if (!isCurrent()) return;
-      console.log("닉네임 수정 결과: ", response);
       savedNicknameGeneration.current += 1;
       confirmedNickname.current = trimmed;
       currentNickname.current = trimmed;

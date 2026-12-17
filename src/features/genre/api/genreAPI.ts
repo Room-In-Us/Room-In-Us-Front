@@ -33,7 +33,6 @@ export const getGenreListAPI = async (
     }
 
     const response = await api.get<PageResponse<ThemeResponse>>(`themes/genre`, { params });
-    console.log('장르 기반 방탈출 카페 테마 목록 조회 api 요청 성공:', response);
     return response.data;
   } catch (error) {
     console.error('장르 기반 방탈출 카페 테마 목록 조회 api 요청 실패:', error);

@@ -6,16 +6,17 @@ import CloseIcon from "../../../shared/assets/icons/reviewWrite/closeicon.svg?re
 import Pen from '../../../shared/assets/icons/myPage/pen.svg?react';
 import ScheduleItemSection from './ScheduleItemSection';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { format } from 'date-fns';
+import { format, isSameMonth } from 'date-fns';
 import { calendarMonthState, reservationListState } from '../../mypage/model/reservationAtom';
 import { addReservationsAPI, deleteReservationAPI, getMyReservationsAPI, patchReservationAPI } from '../../mypage/api/reservationAPI';
 import PopUpModal from '../../../shared/components/PopUpModal';
 import type { ThemeIdPathParam } from '../../themeDetail/api/types';
 import type { ScheduleSubmitState } from '../model/types';
+import { parseReservedAt } from '../../../shared/utils/dataUtils';
 
 type ScheduleModalProps = { themeId?: ThemeIdPathParam };
 type ReservationOperation = { generation: number };
-type SavedReservation = { kind: 'add' | 'edit' | 'delete'; year: string; month: string };
+type SavedReservation = { kind: 'add' | 'edit' | 'delete'; months: Date[] };
 
 export default function ScheduleModal({themeId}: ScheduleModalProps) {
 
@@ -93,17 +94,31 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
 
   // 예약 목록 새로고침 공통 함수
   const refreshReservations = async (operation: ReservationOperation, saved: SavedReservation) => {
-    if (!isCurrentOperation(operation)) return;
-    const { year, month } = saved;
-    const data = await getMyReservationsAPI(year, month);
-    if (!isCurrentOperation(operation)) return;
-    const allDates = data?.themeReservationList || {};
-    const allReservations = Object.values(allDates).flat();
+    for (const date of saved.months) {
+      if (!isCurrentOperation(operation)) return;
+      const year = format(date, "yyyy");
+      const month = format(date, "MM");
+      const data = await getMyReservationsAPI(year, month);
+      if (!isCurrentOperation(operation)) return;
+      const allDates = data?.themeReservationList || {};
+      const allReservations = Object.values(allDates).flat();
 
-    setReservationList(prev => isCurrentOperation(operation) ? ({
-      ...prev,
-      [`${year}-${month}`]: allReservations,
-    }) : prev);
+      setReservationList(prev => isCurrentOperation(operation) ? ({
+        ...prev,
+        [`${year}-${month}`]: allReservations,
+      }) : prev);
+    }
+  };
+
+  // 보고 있는 달에 더해, 저장·삭제한 예약이 있는 달도 다시 조회한다.
+  // 캘린더에 같이 보이는 이웃 달 칸이 옛 숫자로 남지 않게 (#461)
+  const getRefreshMonths = (...reservedAts: (string | null | undefined)[]) => {
+    const months = [currentMonth];
+    for (const value of reservedAts) {
+      const date = value ? parseReservedAt(value) : null;
+      if (date?.isValid() && !months.some(month => isSameMonth(month, date.toDate()))) months.push(date.toDate());
+    }
+    return months;
   };
 
   // 저장 성공은 유지하고, 실패한 목록 조회만 다시 실행한다.
@@ -141,12 +156,7 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
     if (mode === "edit" && !reservation) return;
     const operation = beginOperation();
     if (!operation) return;
-    const saved: SavedReservation = { kind: mode, year: format(currentMonth, "yyyy"), month: format(currentMonth, "MM") };
-
-    console.log('--- API 요청 데이터 확인 ---');
-    console.log('Theme ID:', selectedThemeId);
-    console.log('Reserved At:', reservedAt);
-    console.log('---------------------------');
+    const saved: SavedReservation = { kind: mode, months: getRefreshMonths(reservedAt, reservation?.reservedAt) };
 
     try {
       if (mode === "edit") {
@@ -185,7 +195,7 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
     try {
       await deleteReservationAPI(reservation.themeId, reservation.themeReservationId);
       if (!isCurrentOperation(operation)) return;
-      const saved: SavedReservation = { kind: 'delete', year: format(currentMonth, "yyyy"), month: format(currentMonth, "MM") };
+      const saved: SavedReservation = { kind: 'delete', months: getRefreshMonths(reservation.reservedAt) };
       savedReservation.current = saved;
       await finishSavedReservation(operation, saved);
     } catch (error) {
