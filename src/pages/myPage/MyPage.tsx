@@ -148,9 +148,8 @@ function MyPage() {
       && viewGeneration.current === operation.viewGeneration && editGeneration.current === operation.editGeneration
       && updateGeneration.current === operation.generation && currentNickname.current === operation.nickname;
     try {
-      const response = await patchNicknameAPI(trimmed);
+      await patchNicknameAPI(trimmed);
       if (!isCurrent()) return;
-      console.log("닉네임 수정 결과: ", response);
       savedNicknameGeneration.current += 1;
       confirmedNickname.current = trimmed;
       currentNickname.current = trimmed;
@@ -210,7 +209,7 @@ function MyPage() {
                 onClick={beginNicknameEdit}
               />
             }
-            <ErrorText errorState={errorState}>
+            <ErrorText $errorState={errorState}>
               {errorMessage}
             </ErrorText>
           </EmailWrapper>
@@ -376,15 +375,15 @@ const StyledUpdateIcon = styled(UpdateIcon)`
   cursor: pointer;
 `;
 
-const ErrorText = styled.div<{ errorState: boolean }>`
+const ErrorText = styled.div<{ $errorState: boolean }>`
   color: #ED2222;
   font-family: Pretendard;
   font-size: 0.75rem;
   font-style: normal;
   font-weight: 500;
   line-height: normal;
-  visibility: ${(props) => (props.errorState ? 'visible' : 'hidden')};
-  opacity: ${(props) => (props.errorState ? 1 : 0)};
+  visibility: ${(props) => (props.$errorState ? 'visible' : 'hidden')};
+  opacity: ${(props) => (props.$errorState ? 1 : 0)};
   transition: all 0.2s ease-in-out;
 `;
 

@@ -15,7 +15,7 @@ type CustomPaginationProps = {
   scrollTargetRef?: RefObject<HTMLElement> | null;
 };
 
-type ActivePageProps = { isActive: boolean };
+type ActivePageProps = { $isActive: boolean };
 type NavigationProps = { disabled: boolean };
 
 export default function CustomPagination({ currentPage, totalPages, onPageChange, scrollTargetRef }: CustomPaginationProps) {
@@ -69,9 +69,9 @@ export default function CustomPagination({ currentPage, totalPages, onPageChange
             <PageItem
               key={page}
               onClick={() => onPageChange(page)}
-              isActive={currentPage === page}
+              $isActive={currentPage === page}
             >
-              <PageButton isActive={currentPage === page}>{page}</PageButton>
+              <PageButton $isActive={currentPage === page}>{page}</PageButton>
             </PageItem>
           ))}
         </PageButtonWrapper>
@@ -131,12 +131,12 @@ const PageItem = styled.div<ActivePageProps>`
   justify-content: center;
   align-items: center;
   border-radius: 999px;
-  background: ${({ isActive }) => (isActive ? "#5B6ACC" : "transparent")};
+  background: ${({ $isActive }) => ($isActive ? "#5B6ACC" : "transparent")};
   cursor: pointer;
   transition: background-color 0.2s ease-in-out;
 
   &:hover {
-    background: ${({ isActive }) => (isActive ? "#5B6ACC" : "rgba(91, 106, 204, 0.12)")};
+    background: ${({ $isActive }) => ($isActive ? "#5B6ACC" : "rgba(91, 106, 204, 0.12)")};
   }
 
   @media (max-width: 768px) {
@@ -146,7 +146,7 @@ const PageItem = styled.div<ActivePageProps>`
 `;
 
 const PageButton = styled.div<ActivePageProps>`
-  color: ${({ isActive }) => (isActive ? "#F9F9FB" : "#717486")};
+  color: ${({ $isActive }) => ($isActive ? "#F9F9FB" : "#717486")};
   font-family: Pretendard-SemiBold;
   font-size: 1rem;
   line-height: 1;

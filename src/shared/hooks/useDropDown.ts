@@ -90,7 +90,6 @@ export default function useDropdown<T = string | number>({
   }, [initialWidth, responsive]);
 
   const handleSelect = (value: T) => {
-    console.log("선택된 값:", value);
     setSelected(value);
     externalOnSelect(value);
     setIsOpen(false);

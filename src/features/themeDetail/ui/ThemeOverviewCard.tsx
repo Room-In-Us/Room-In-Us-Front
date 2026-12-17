@@ -18,8 +18,10 @@ import { scheduleModalState } from "../../schedule/modal/scheduleAtom";
 import useAuthSession from "../../../shared/hooks/useAuthSession";
 import PopUpModal from "../../../shared/components/PopUpModal";
 import { useNavigate } from "react-router-dom";
+import { getAuthSessionGeneration, hasAuthSessionExpired } from "../../../shared/auth/sessionState";
 import type { ThemeDetailView } from '../model/themeDetailView';
 import type { MouseEvent as ReactMouseEvent } from 'react';
+import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 
 type ThemeOverviewCardProps = { themeData: ThemeDetailView };
 type LikeSession = {
@@ -91,6 +93,7 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
       while (isCurrentLikeSession(session) && session.desired !== session.confirmed) {
         const next = !!session.desired;
         const revision = session.revision;
+        const authGeneration = getAuthSessionGeneration();
         try {
           if (next) await postThemeLikeAPI(themeId);
           else await deleteThemeLikeAPI(themeId);
@@ -98,7 +101,11 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
           trackFavorite(themeId, next, 'success');
           session.confirmed = next;
         } catch (error) {
-          if (!isCurrentLikeSession(session)) return;
+          // 재발급 실패로 로그인이 풀리면 찜 상태가 새로 시작돼 아래까지 오지 않으므로 여기서 안내 (#462)
+          if (!isCurrentLikeSession(session)) {
+            if (hasAuthSessionExpired(authGeneration)) setIsLoginModalOpen(true);
+            return;
+          }
           trackFavorite(themeId, next, 'fail');
           console.error('찜 상태 변경 실패:', error);
           if (session.revision === revision) {
@@ -117,6 +124,7 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
   };
 
   const handleToggleLike = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (!isLoggedIn) {
       if (themeData.themeId != null) trackFavorite(themeData.themeId, !isHeartActive, 'need_login');
       setIsLoginModalOpen(true);
@@ -148,7 +156,7 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
   return (
     <ComponentWrapper>
       {/* 이미지 영역 */}
-      <ImageSection imgUrl={imageUrl}>
+      <ImageSection $imgUrl={imageUrl}>
         {/* 보이지 않는 img 태그 추가 (onError 감지용) */}
         <img src={imageUrl} alt="테마 이미지" onError={handleImageError}/>
       </ImageSection>
@@ -182,6 +190,7 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
                   </ButtonText>
                 </StyledButton>
                 <StyledButton onClick={() => {
+                  if (isLoggedIn === null) return;
                   if (!isLoggedIn) {
                     track('add_to_schedule', { theme_id: themeData.themeId, result: 'need_login' });
                     setIsLoginModalOpen(true);
@@ -233,6 +242,7 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
             <StyledButton
               type="schedule"
               onClick={() => {
+                if (isLoggedIn === null) return;
                 if (!isLoggedIn) {
                   track('add_to_schedule', { theme_id: themeData.themeId, result: 'need_login' });
                   setIsLoginModalOpen(true);
@@ -278,7 +288,7 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
     </ComponentWrapper>
@@ -332,13 +342,13 @@ const ComponentWrapper = styled.div`
   }
 `;
 
-const ImageSection = styled.div<{ imgUrl?: string }>`
+const ImageSection = styled.div<{ $imgUrl?: string }>`
   border-radius: 0.625rem;
   /* 첫 화면에 포스터·테마명·공유·찜 버튼까지 함께 보이도록 뷰포트 높이에 맞춰 축소 (2:3 비율 유지) */
   height: clamp(15rem, calc(100vh - 24rem), 35.625rem);
   aspect-ratio: 2 / 3;
   align-self: center;
-  background-image: url(${props => props.imgUrl});
+  background-image: url(${props => props.$imgUrl});
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

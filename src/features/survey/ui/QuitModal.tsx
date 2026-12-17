@@ -31,10 +31,8 @@ function QuitModal() {
         preference: survey.preference,
       };
 
-      console.log('성향조사 제출 결과: ', payload);
-      const response = await patchPreferencesAPI(payload);
+      await patchPreferencesAPI(payload);
       trackPreferences(payload);
-      console.log('성향조사 제출 결과: ', response);
       setSurveySection('proficiency');
       resetSurvey();
       setModal(false);

@@ -11,7 +11,8 @@ function AuthError() {
       track('login_fail');
       hasRun.current = true; // 첫 실행 후 플래그 변경
       alert("에러가 발생하였습니다.");
-      navigate('/login');
+      // 기록을 바꿔야 뒤로 가기에 알림이 다시 뜨지 않음 (#462)
+      navigate('/login', { replace: true });
     }
   }, [navigate]);
 

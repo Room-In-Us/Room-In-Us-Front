@@ -122,7 +122,7 @@ const HeroFixed = styled.div<{ $darkOpacity: number }>`
     z-index: 1;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     gap: 1.875em;
   }
 `;
@@ -144,8 +144,14 @@ const HeroContentLayer = styled.div<{ $scale: number }>`
 
   transition: transform 80ms linear;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     gap: 1.875em;
+  }
+
+  /* 세로가 낮으면 헤더 아래~섹션1(90vh) 위 사이 가운데에 둠 */
+  @media (max-height: 560px) {
+    box-sizing: border-box;
+    padding: 5.625rem 0 10vh;
   }
 `;
 
@@ -167,7 +173,7 @@ const LogoWrapper = styled.div`
   background-color: var(--RIU_Monochrome-10, #f9f9fb);
   z-index: 1;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     border-radius: 0.625em;
     width: 3.75em;
     height: 3.75em;
@@ -177,7 +183,7 @@ const LogoWrapper = styled.div`
 const StyledLogoIcon = styled(LogoIcon)`
   width: 5em;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     width: 2.5em;
   }
 `;
@@ -189,7 +195,7 @@ const DescriptionWrapper = styled.div`
   gap: 1.25em;
   z-index: 1;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     gap: 0.625em;
   }
 `;
@@ -200,7 +206,7 @@ const Text = styled.div`
   font-size: 3em;
   line-height: normal;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     font-size: 1.75em;
   }
 `;
@@ -210,7 +216,7 @@ const TextRowWrapper = styled.div`
   align-items: flex-start;
   gap: 1.25em;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     gap: 0.625em;
   }
 `;
@@ -219,7 +225,7 @@ const StyledTextLogo = styled(TextLogo)`
   width: 13.75em;
   height: 4.875em;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     height: 2.25em;
     width: 6.1875em;
   }
@@ -237,7 +243,7 @@ const Button = styled.div`
   cursor: pointer;
   z-index: 1;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     width: 15em;
     height: 2.5em;
   }
@@ -249,7 +255,7 @@ const ButtonText = styled.div`
   font-size: 1.125em;
   line-height: 1.4625em;
 
-  @media (max-width: 768px) {
+  @media (max-width: 768px), (max-height: 560px) {
     font-size: 0.875em;
   }
 `;

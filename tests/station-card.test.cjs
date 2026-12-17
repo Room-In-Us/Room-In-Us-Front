@@ -30,6 +30,7 @@ function mount({ region = 1, zone = 1, page = 1, mobile = false, previousStores 
     stationCardVisible: true, storeCardVisible: false, locationStoreId: null,
     zoneName: '잠실', storeCount: 2, themeCount: 3,
     centerLatAndLng: { lat: 37, lng: 127 }, storeInfoList: previousStores, zoomLevel: 12,
+    storeSortOption: 'RECOMMEND',
   };
   const setters = new Map(), slots = [], requests = [], writes = [], errors = [];
   let cursor = 0, pending = [], changed = false, tree;
@@ -120,11 +121,11 @@ function mount({ region = 1, zone = 1, page = 1, mobile = false, previousStores 
     if (node === null || node === undefined || typeof node === 'boolean') return '';
     return typeof node === 'object' ? text(node.props?.children) : String(node);
   };
-  const pages = () => find(node => typeof node.props.isActive === 'boolean' && node.key !== undefined);
+  const pages = () => find(node => typeof node.props.$isActive === 'boolean' && node.key !== undefined);
   return {
     render, find, atoms, requests, writes, errors,
     pageNumbers: () => pages().map(node => node.key),
-    arrows: () => find(node => typeof node.props.hasNextPage === 'boolean'),
+    arrows: () => find(node => typeof node.props.$hasNextPage === 'boolean'),
     text: () => text(tree),
     listRequests: () => requests.filter(request => request.url.startsWith('stores/')),
     infoRequests: () => requests.filter(request => request.url.includes('zone-info')),
@@ -187,13 +188,13 @@ test('missing required IDs send no request and clear old stores, page numbers an
       m.render();
       assert.equal(m.text().includes('매장 10'), false);
       assert.deepEqual(m.pageNumbers(), []);
-      assert.deepEqual(m.arrows().map(node => node.props.hasNextPage), [false, false]);
+      assert.deepEqual(m.arrows().map(node => node.props.$hasNextPage), [false, false]);
       await m.settle();
       assert.equal(m.requests.length, 0);
       assert.equal(m.atoms.storeInfoList.length, 0);
       assert.equal(m.atoms.storePageNumber, 1);
       assert.deepEqual(m.pageNumbers(), []);
-      assert.deepEqual(m.arrows().map(node => node.props.hasNextPage), [false, false]);
+      assert.deepEqual(m.arrows().map(node => node.props.$hasNextPage), [false, false]);
       assert.equal(m.text().includes('매장 10'), false);
       m.unmount();
     }
@@ -213,7 +214,7 @@ test('a loaded list is cleared when a required zone or region becomes null', asy
     assert.equal(m.atoms.storeInfoList.length, 0);
     assert.equal(m.atoms.storePageNumber, 1);
     assert.deepEqual(m.pageNumbers(), []);
-    assert.deepEqual(m.arrows().map(node => node.props.hasNextPage), [false, false]);
+    assert.deepEqual(m.arrows().map(node => node.props.$hasNextPage), [false, false]);
     m.unmount();
   }
 });
@@ -277,8 +278,10 @@ test('switching A to B to A rejects the first A response even though its IDs mat
 test('page, sort and viewport changes preserve arguments and ignore superseded responses', async () => {
   const m = mount(); m.render(); replyList(m.listRequests()[0]); await m.settle();
   m.clickPage(2); const oldPage = m.listRequests().at(-1);
-  m.clickText('추천 순'); m.clickText('테마 많은 순'); const oldSort = m.listRequests().at(-1);
-  m.setMobile(true);
+  m.clickPage(3); m.clickText('추천 순'); m.clickText('테마 많은 순'); const oldSort = m.listRequests().at(-1);
+  // #463: 정렬을 바꾸면 1페이지부터, 정렬은 Recoil(storeSortOption)에 보관
+  assert.equal(m.atoms.storePageNumber, 1); assert.equal(m.atoms.storeSortOption, 'MANY_THEME');
+  m.clickPage(2); m.setMobile(true);
   assert.deepEqual(plain(m.listRequests().at(-1).options.params), { page: 2, size: 6, sortOption: 'MANY_THEME' });
   replyList(m.listRequests().at(-1), { pages: 4, stores: [store(20)] }); await m.settle();
   const writeCount = m.writes.length;
@@ -299,13 +302,17 @@ test('unmount prevents pending list and station responses from writing state', a
 
 test('valid loading, failure, store click and mobile back preserve the existing UI contract', async () => {
   for (const mobile of [false, true]) {
-    const m = mount({ page: 3, mobile, previousStores: [store()] }); m.render();
-    assert.deepEqual(m.pageNumbers(), [1]);
-    assert.deepEqual(m.arrows().map(node => node.props.hasNextPage), [true, false]);
+    // #463: 이전 구역 목록은 응답을 기다리지 않고 비우고, 실패해도 다시 보이지 않는다.
+    const m = mount({ page: 3, mobile, previousStores: [store(99)] }); m.render(); await m.settle();
+    assert.equal(m.atoms.storeInfoList.length, 0);
+    assert.deepEqual(m.pageNumbers(), []);
+    assert.deepEqual(m.arrows().map(node => node.props.$hasNextPage), [true, false]);
     m.listRequests()[0].reject(Error('Local mock failure')); await m.settle();
-    assert.deepEqual(m.pageNumbers(), [1]);
-    assert.equal(m.atoms.storeInfoList[0].storeId, 10);
+    assert.deepEqual(m.pageNumbers(), []);
+    assert.equal(m.atoms.storeInfoList.length, 0);
     assert.equal(m.errors.length, 1);
+    m.updateAtoms({ storePageNumber: 1 }); replyList(m.listRequests().at(-1)); await m.settle();
+    assert.equal(m.atoms.storeInfoList[0].storeId, 10);
     if (mobile) {
       m.clickText('지역 선택으로 돌아가기');
       assert.equal(m.atoms.stationCardVisible, false);
@@ -326,7 +333,7 @@ test('empty successful results preserve zero page numbers', async () => {
   const m = mount(); m.render(); replyList(m.listRequests()[0], { pages: 0, stores: [] }); await m.settle();
   assert.deepEqual(m.pageNumbers(), []);
   assert.equal(m.atoms.storeInfoList.length, 0);
-  assert.deepEqual(m.arrows().map(node => node.props.hasNextPage), [false, false]);
+  assert.deepEqual(m.arrows().map(node => node.props.$hasNextPage), [false, false]);
   m.unmount();
 });
 
@@ -336,4 +343,14 @@ test('invalid numeric totalPages retain the existing Array RangeError', async ()
     await assert.rejects(m.settle(), error => error.name === 'RangeError');
     m.unmount();
   }
+});
+
+test('#463 changing zone clears the previous zone stores and page numbers before the new response', async () => {
+  const m = mount({ zone: 1 }); m.render(); replyList(m.listRequests()[0], { pages: 12, stores: [store(10)] }); await m.settle();
+  assert.equal(m.pageNumbers().length, 12);
+  m.updateAtoms({ zoneId: 2 }); await m.settle();
+  assert.equal(m.atoms.storeInfoList.length, 0); assert.deepEqual(m.pageNumbers(), []);
+  m.listRequests().at(-1).reject(Error('Local mock failure')); await m.settle();
+  assert.equal(m.atoms.storeInfoList.length, 0); assert.deepEqual(m.pageNumbers(), []);
+  m.unmount();
 });

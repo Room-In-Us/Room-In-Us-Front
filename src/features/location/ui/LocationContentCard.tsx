@@ -15,6 +15,7 @@ import { postThemeLikeAPI, deleteThemeLikeAPI } from '../../../features/like/api
 import PopUpModal from '../../../shared/components/PopUpModal';
 import useAuthSession from '../../../shared/hooks/useAuthSession';
 import type { ThemeResponse } from '../../../shared/types/theme';
+import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 
 type LocationContentCardProps = {
   data: ThemeResponse;
@@ -65,6 +66,10 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
     setIsHeartActive(isLoggedIn ? isLiked : false);
   }, [isLiked, isLoggedIn]);
 
+  // 지역 목록 가격은 기준 인원 총액이므로 장르·숙련도 카드(ContentCard)와 같게 1인 가격·혼방가를 표기
+  const isSoloPrice = type !== 'home' && headCount === 1;
+  const perPersonPrice = type !== 'home' && price != null && headCount > 1 ? Math.round(price / headCount) : null;
+
   const handleImageError = () => {
     setImageUrl(ThumbnailImg);
   };
@@ -72,6 +77,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
   const handleFavoriteClick = (event: React.MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
     const adding = !isHeartActive;
+    if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (!isLoggedIn) {
       trackFavorite(themeId, adding, 'need_login');
       setIsLoginModalOpen(true);
@@ -93,7 +99,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
       navigate(`/theme/${themeId}`);
     }}>
       {/* 이미지 영역 */}
-      <ImageSection imgUrl={imageUrl}>
+      <ImageSection $imgUrl={imageUrl}>
         {awardsYear && (
           <AwardsTag>
             <StyledAwards />
@@ -154,9 +160,13 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
           ) : (
             <PriceWrapper>
               {type === 'home' && '1인'}
+              {isSoloPrice && '혼방가'}
               <Price>
                 ₩ {formatNumberWithCommas(price ?? 0)} {type === 'home' && '~'}
               </Price>
+              {perPersonPrice !== null && (
+                <PerPersonPrice>(1인 ₩ {formatNumberWithCommas(perPersonPrice)})</PerPersonPrice>
+              )}
             </PriceWrapper>
           )}
 
@@ -183,7 +193,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
     </ContentWrapper>
@@ -220,7 +230,7 @@ const ContentWrapper = styled.div`
   }
 `;
 
-const ImageSection = styled.div<{ imgUrl: string }>`
+const ImageSection = styled.div<{ $imgUrl: string }>`
   border-radius: 0.375rem;
   width: 7.875rem;
   min-width: 7.875rem;
@@ -228,7 +238,7 @@ const ImageSection = styled.div<{ imgUrl: string }>`
   display: flex;
   flex-direction: column;
   align-self: stretch;
-  background-image: url(${(props) => props.imgUrl});
+  background-image: url(${(props) => props.$imgUrl});
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -421,7 +431,9 @@ const PriceSection = styled.div`
 `;
 
 const PriceWrapper = styled.div`
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.17578125rem;
   color: var(--RIU_Monochrome-80, #a1a4b5);
@@ -454,7 +466,14 @@ const StyledCautionIcon = styled(CautionIcon)`
 `;
 
 const Price = styled.div`
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--RIU_Primary-80, #8da3ff);
   font-family: 'Pretendard-ExtraBold';
   font-size: 0.75rem;
+`;
+
+// 지역 카드는 글자 영역이 좁아 말줄임하면 1인 가격이 안 보이므로, 자리가 없으면 다음 줄로 내린다.
+const PerPersonPrice = styled.div`
+  white-space: nowrap;
 `;

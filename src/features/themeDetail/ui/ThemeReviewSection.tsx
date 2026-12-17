@@ -17,6 +17,7 @@ import { getPageRange } from "../../../shared/utils/dataUtils";
 import PopUpModal from "../../../shared/components/PopUpModal";
 import { useNavigate } from "react-router-dom";
 import type { ThemeDetailResponse, ThemeReviewDto } from '../api/types';
+import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 
 type ThemeReviewSectionProps = { themeId?: ThemeDetailResponse['themeId']; reviewRefetchKey?: number; onReviewCount?: (count?: number) => void };
 
@@ -107,6 +108,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
   };
 
   const handleReviewStart = () => {
+    if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (themeId != null) track('review_write_start', { theme_id: themeId, result: isLoggedIn ? 'success' : 'need_login' });
     if (isLoggedIn) setModal(true);
     else setIsLoginModalOpen(true);
@@ -167,14 +169,14 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
       {displayedTotalPages > 1 && (
         <PagingWrapper>
           <StyledLeftArrowIcon
-            hasNextPage={currentPage > 1}
+            $hasNextPage={currentPage > 1}
             onClick={handlePrevPage}
           />
           <PageNumberWrapper>
             {Array.from({ length: endPage - startPage + 1 }, (_, idx) => startPage + idx).map((page) => (
               <PageNumber
                 key={page}
-                pageState={currentPage === page}
+                $pageState={currentPage === page}
                 onClick={() => handlePageClick(page)}
               >
                 {page}
@@ -182,7 +184,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
             ))}
           </PageNumberWrapper>
           <StyledRightArrowIcon
-            hasNextPage={currentPage < totalPages}
+            $hasNextPage={currentPage < totalPages}
             onClick={handleNextPage}
           />
         </PagingWrapper>
@@ -195,7 +197,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
 
@@ -352,22 +354,22 @@ const PageNumberWrapper = styled.div`
   gap: 1.875rem;
 `;
 
-const StyledLeftArrowIcon = styled(LeftArrowIcon)<{ hasNextPage: boolean }>`
+const StyledLeftArrowIcon = styled(LeftArrowIcon)<{ $hasNextPage: boolean }>`
   width: 1.25rem;
   height: 1.25rem;
-  fill: ${(props) => (props.hasNextPage ? '#5B6ACC' : '#A1A4B5')};
-  cursor: ${(props) => (props.hasNextPage ? 'pointer' : 'default')};
+  fill: ${(props) => (props.$hasNextPage ? '#5B6ACC' : '#A1A4B5')};
+  cursor: ${(props) => (props.$hasNextPage ? 'pointer' : 'default')};
 `;
 
-const StyledRightArrowIcon = styled(RightArrowIcon)<{ hasNextPage: boolean }>`
+const StyledRightArrowIcon = styled(RightArrowIcon)<{ $hasNextPage: boolean }>`
   width: 1.25rem;
   height: 1.25rem;
-  fill: ${(props) => (props.hasNextPage ? '#5B6ACC' : '#A1A4B5')};
-  cursor: ${(props) => (props.hasNextPage ? 'pointer' : 'default')};
+  fill: ${(props) => (props.$hasNextPage ? '#5B6ACC' : '#A1A4B5')};
+  cursor: ${(props) => (props.$hasNextPage ? 'pointer' : 'default')};
 `;
 
-const PageNumber = styled.div<{ pageState: boolean }>`
-  color: ${(props) => (props.pageState ? '#5B6ACC' : '#A1A4B5')};
+const PageNumber = styled.div<{ $pageState: boolean }>`
+  color: ${(props) => (props.$pageState ? '#5B6ACC' : '#A1A4B5')};
   font-family: 'Pretendard-SemiBold';
   font-size: 0.875rem;
   cursor: pointer;

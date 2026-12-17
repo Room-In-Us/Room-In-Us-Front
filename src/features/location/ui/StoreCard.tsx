@@ -8,7 +8,7 @@ import TelIcon from "../../../shared/assets/icons/location/storeTelIcon.svg?reac
 import CopyIcon from "../../../shared/assets/icons/location/copyIcon.svg?react";
 import FilterImg from '../../../shared/assets/icons/genre/filter.svg';
 import { useRecoilState } from "recoil";
-import { stationCardVisible, storeCardVisible, locationStoreId } from "../../../features/location/model/locationAtom";
+import { stationCardVisible, storeCardVisible, locationStoreId, storeThemeHeadCount, storeThemeSort } from "../../../features/location/model/locationAtom";
 import LocationPeopleFilter from "./filter/LocationPeopleFilter";
 import LocationSortFilter from "./filter/LocationSortFilter";
 import LocationContentCard from "./LocationContentCard";
@@ -26,8 +26,8 @@ const LIST_NAME = '지역목록';
 
 function StoreCard() {
   // 상태 관리
-  const [headCount, setHeadCount] = useState(2); // 인원 필터 상태
-  const [selectedSort, setSelectedSort] = useState<ThemeSortOption>("HIGH_SATISFACTION_LEVEL"); // 정렬 필터 상태
+  const [headCount, setHeadCount] = useRecoilState(storeThemeHeadCount); // 인원 필터 상태
+  const [selectedSort, setSelectedSort] = useRecoilState(storeThemeSort); // 정렬 필터 상태
   const [themeList, setThemeList] = useState<ThemeResponse[]>([]);
   const [, setIsStationCardVisible] = useRecoilState(stationCardVisible);
   const [, setIsStoreCardVisible] = useRecoilState(storeCardVisible);
@@ -35,6 +35,11 @@ function StoreCard() {
   const [storeInfo, setStoreInfo] = useState<LocationStoreInfoResponse | []>([]);
   const currentStoreInfo = !Array.isArray(storeInfo) && storeInfo.storeId === storeId ? storeInfo : undefined;
   const visibleThemeList = storeId === null ? [] : themeList;
+  // 테마 상세(#448)처럼 값이 없거나 공백이면 「-」로 표시하고 복사·링크는 숨긴다. 불러오는 중에는 비워 두고 복사는 비활성.
+  const orDash = (value?: string | null) => (value?.trim() ? value : "-");
+  const storeAddress = currentStoreInfo && orDash(currentStoreInfo.storeAddress);
+  const storeWebsiteUrl = currentStoreInfo && orDash(currentStoreInfo.storeWebsiteUrl);
+  const storeContact = currentStoreInfo && orDash(currentStoreInfo.storeContact);
   // 복사 툴팁 상태 관리
   const [showAddressTooltip, setShowAddressTooltip] = useState(false);
   const [showUrlTooltip, setShowUrlTooltip] = useState(false);
@@ -84,7 +89,6 @@ function StoreCard() {
       try {
         const response = await getLocationStoreInfoAPI(storeId);
         if (!isActive) return;
-        console.log('매장 상세 정보: ', response);
         setStoreInfo(response);
       } catch (error) {
         console.error('매장 상세 정보 데이터를 불러오는 중 오류 발생:', error);
@@ -110,7 +114,6 @@ function StoreCard() {
       try {
         const response = await getLocationListAPI(storeId, headCount, 1, 10000, selectedSort);
         if (!isActive) return;
-        console.log('테마 목록: ', response.contents);
         setThemeList(response.contents);
       } catch (error) {
         console.error('테마 목록 데이터를 불러오는 중 오류 발생:', error);
@@ -323,31 +326,37 @@ function StoreCard() {
         <DescriptionWrapper>
           <DescriptionList>
             <StyledLocationIcon/>
-            <DescriptionText>{currentStoreInfo?.storeAddress}</DescriptionText>
+            <DescriptionText>{storeAddress}</DescriptionText>
+            {storeAddress !== '-' && (
             <CopyWrapper>
-              <StyledCopyIcon aria-disabled={!currentStoreInfo} onClick={currentStoreInfo ? () => handleAddressCopy(currentStoreInfo.storeAddress) : undefined}></StyledCopyIcon>
+              <StyledCopyIcon aria-disabled={!storeAddress} onClick={storeAddress ? () => handleAddressCopy(storeAddress) : undefined}></StyledCopyIcon>
               {showAddressTooltip && <Tooltip>주소 복사 완료!</Tooltip>}
             </CopyWrapper>
+            )}
           </DescriptionList>
           <DescriptionList>
             <StyledLinkIcon/>
             <DescriptionText
-              href={currentStoreInfo?.storeWebsiteUrl}
+              href={storeWebsiteUrl && storeWebsiteUrl !== '-' ? storeWebsiteUrl : undefined}
               target="_blank"
               rel="noopener noreferrer"
-            >{currentStoreInfo?.storeWebsiteUrl}</DescriptionText>
+            >{storeWebsiteUrl}</DescriptionText>
+            {storeWebsiteUrl !== '-' && (
             <CopyWrapper>
-              <StyledCopyIcon aria-disabled={!currentStoreInfo} onClick={currentStoreInfo ? () => handleUrlCopy(currentStoreInfo.storeWebsiteUrl) : undefined}/>
+              <StyledCopyIcon aria-disabled={!storeWebsiteUrl} onClick={storeWebsiteUrl ? () => handleUrlCopy(storeWebsiteUrl) : undefined}/>
               {showUrlTooltip && <Tooltip>URL 복사 완료!</Tooltip>}
             </CopyWrapper>
+            )}
           </DescriptionList>
           <DescriptionList>
             <StyledTelIcon/>
-            <DescriptionText>{currentStoreInfo?.storeContact}</DescriptionText>
+            <DescriptionText>{storeContact}</DescriptionText>
+            {storeContact !== '-' && (
             <CopyWrapper>
-              <StyledCopyIcon aria-disabled={!currentStoreInfo} onClick={currentStoreInfo ? () => handleContactCopy(currentStoreInfo.storeContact) : undefined}/>
+              <StyledCopyIcon aria-disabled={!storeContact} onClick={storeContact ? () => handleContactCopy(storeContact) : undefined}/>
               {showContactTooltip && <Tooltip>번호 복사 완료!</Tooltip>}
             </CopyWrapper>
+            )}
           </DescriptionList>
         </DescriptionWrapper>
       </TitleWrapper>

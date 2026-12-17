@@ -13,7 +13,7 @@ const Footer: FC<FooterProps> = () => {
       <LeftWrapper>
         <StyledButton onClick={() => window.open('/terms', '_blank', 'width=600,height=800')}>이용약관</StyledButton>
         <Divider>|</Divider>
-        <StyledButton onClick={() => window.open('/privacy', '_blank', 'width=600,height=800')}>개인정보처리방침</StyledButton>
+        <StyledButton onClick={() => window.open('/privacy', '_blank', 'width=600,height=800')}>개인정보 처리방침</StyledButton>
         <Divider>|</Divider>
         <StyledButton onClick={() => window.open('https://www.notion.so/2da2f8c6055280bf9b9cee64427d1468?pvs=106', '_blank')}>문의하기</StyledButton>
       </LeftWrapper>
@@ -46,6 +46,7 @@ const LeftWrapper = styled.div`
 `;
 
 const StyledButton = styled.p`
+  margin: 0; /* p 기본 여백 때문에 푸터 높이를 넘어 짧은 화면(404)에 세로 스크롤이 생김 (#459) */
   color: var(--Neutral-Palette-Byte-Black-200, #676676);
   font-size: 0.75rem;
   font-family: Pretendard-Bold;

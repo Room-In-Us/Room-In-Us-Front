@@ -34,7 +34,7 @@ function HeaderProfileModal({ visible }: HeaderProfileModalProps) {
 
   // 로그아웃 함수
   const handleLogout = async () => {
-    invalidateAuthSession();
+    invalidateAuthSession('logout');
     const generation = getAuthSessionGeneration();
     try {
       // 서버 로그아웃
@@ -56,7 +56,7 @@ function HeaderProfileModal({ visible }: HeaderProfileModalProps) {
   };
 
   return (
-    <ModalWrapper visible={visible}>
+    <ModalWrapper $visible={visible}>
       <StyledColorR />
       <StyledText>{nickname} 님</StyledText>
       <StyledHr/>
@@ -80,7 +80,7 @@ HeaderProfileModal.propTypes = {
 export default HeaderProfileModal;
 
 // CSS
-const ModalWrapper = styled.div<HeaderProfileModalProps>`
+const ModalWrapper = styled.div<{ $visible: boolean }>`
   border-radius: 0.46875rem;
   padding: 0.9375rem 0;
   width: 16.125rem;
@@ -93,9 +93,9 @@ const ModalWrapper = styled.div<HeaderProfileModalProps>`
   right: 3.75rem;
   background: #F9F9FB;
 
-  visibility: ${({ visible }) => (visible ? 'visible' : 'hidden')};
-  opacity: ${({ visible }) => (visible ? '1' : '0')};
-  pointer-events: ${({ visible }) => (visible ? 'auto' : 'none')};
+  visibility: ${({ $visible }) => ($visible ? 'visible' : 'hidden')};
+  opacity: ${({ $visible }) => ($visible ? '1' : '0')};
+  pointer-events: ${({ $visible }) => ($visible ? 'auto' : 'none')};
   transition: all 0.3s ease-in-out;
 `;
 

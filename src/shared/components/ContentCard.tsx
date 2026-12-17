@@ -18,6 +18,7 @@ import useAuthSession from '../hooks/useAuthSession';
 import { scheduleModalState } from '../../features/schedule/modal/scheduleAtom';
 import { useSetRecoilState } from 'recoil';
 import type { ThemeResponse } from '../types/theme';
+import { rememberLoginReturnPath } from '../utils/loginReturnPath';
 
 type ContentCardProps = {
   data: ThemeResponse;
@@ -89,6 +90,7 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
   const handleFavoriteClick = (event: React.MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
     const adding = !isHeartActive;
+    if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (!isLoggedIn) {
       trackFavorite(themeId, adding, 'need_login');
       setIsLoginModalOpen(true);
@@ -119,7 +121,7 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
       }}
     >
       {/* 이미지 영역 */}
-      <ImageSection imgUrl={imageUrl}>
+      <ImageSection $imgUrl={imageUrl}>
         <LocationTag>{locationName}</LocationTag>
         {awardsYear && <AwardsTag><StyledAwards/>{awardsYear}</AwardsTag>}
         {/* 보이지 않는 img 태그 추가 (onError 감지용) */}
@@ -230,7 +232,7 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
     </ContentWrapper>
@@ -281,13 +283,13 @@ const ContentWrapper = styled.div`
   }
 `;
 
-const ImageSection = styled.div<{ imgUrl: ThemeResponse['img'] }>`
+const ImageSection = styled.div<{ $imgUrl: ThemeResponse['img'] }>`
   display: flex;
   border-radius: 0.5625rem;
   width: 100%;
   height: 15.65625rem;
   align-self: stretch;
-  background-image: url(${props => props.imgUrl});
+  background-image: url(${props => props.$imgUrl});
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

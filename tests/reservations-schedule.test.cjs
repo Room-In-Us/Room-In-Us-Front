@@ -221,19 +221,21 @@ test('4-23 false modal state renders no preview and creates no fallback data', {
   assert.equal(state().selectedThemeId, null); assert.equal(state().reservedAt, null); assert.equal(m.requests.length, 0);
 });
 
-test('4-23 date-only remains enabled with null reservedAt; date/time changes keep existing formatting', async () => {
+test('#461 date-only stays disabled with null reservedAt until a time is chosen; date/time changes keep existing formatting', async () => {
   const { m, state } = itemSection({ themeId: 7 }); m.requests[0].resolve(detail()); await m.settle();
   const date = new Date(2026, 10, 2); m.children('VisitDatePicker')[0].props.onChange(date); m.render(); await m.settle();
-  assert.equal(state().visitDate, date); assert.equal(state().isSubmitEnabled, true); assert.equal(state().reservedAt, null);
+  assert.equal(state().visitDate, date); assert.equal(state().isSubmitEnabled, false); assert.equal(state().reservedAt, null);
   assert.equal(m.children('ReservedCard')[0].props.data.reservedAt, null);
-  m.children('ScheduleTimePicker')[0].props.onTimeChange('14:35:00'); m.render(); await m.settle(); assert.equal(state().reservedAt, '2026-11-02T14:35:00');
+  m.children('ScheduleTimePicker')[0].props.onTimeChange('14:35:00'); m.render(); await m.settle(); assert.equal(state().reservedAt, '2026-11-02T14:35:00'); assert.equal(state().isSubmitEnabled, true);
   m.children('VisitDatePicker')[0].props.onChange(new Date(2026, 10, 3)); m.render(); await m.settle(); assert.equal(state().reservedAt, '2026-11-03T14:35:00');
 });
 
-test('4-23 time-first keeps the existing today fallback, while edit restores Dayjs and ISO preview', async () => {
+test('#461 time-first stays disabled and the preview shows no today date, while edit restores Dayjs and ISO preview', async () => {
   const first = itemSection({ themeId: 7 }); first.m.requests[0].resolve(detail()); await first.m.settle();
   first.m.children('ScheduleTimePicker')[0].props.onTimeChange('14:35:00'); first.m.render(); await first.m.settle();
-  assert.equal(first.state().visitDate, null); assert.equal(first.state().reservedAt, `${dayjs().format('YYYY-MM-DD')}T14:35:00`); assert.equal(first.state().isSubmitEnabled, true);
+  assert.equal(first.state().visitDate, null); assert.equal(first.state().isSubmitEnabled, false); assert.equal(first.m.children('ReservedCard')[0].props.data.reservedAt, null);
+  first.m.children('VisitDatePicker')[0].props.onChange(new Date(2026, 10, 3)); first.m.render(); await first.m.settle();
+  assert.equal(first.state().reservedAt, '2026-11-03T14:35:00'); assert.equal(first.state().isSubmitEnabled, true);
   const edit = itemSection({}, { scheduleModalState: { isOpen: true, mode: 'edit', reservation: reservation() } }); await edit.m.settle();
   assert.equal(edit.m.requests.length, 0); assert.equal(dayjs.isDayjs(edit.state().visitDate), true); assert.equal(edit.state().reservedAt, '2026-11-01T14:30:00');
   assert.equal(edit.m.children('ReservedCard')[0].props.data.themeReservationId, 81); assert.equal(edit.m.children('ReservedCard')[0].props.hideTrash, false);
@@ -316,6 +318,15 @@ test('4-24 creation preserves null/date payloads, success alert, month refresh a
     m.requests[1].resolve({ themeReservationList: { '2026.11.02': [reservation()] } }); await pending; await m.settle();
     assert.equal(m.atoms.reservationListState['2026-11'].length, 1); assert.equal(m.atoms.reservationListState['2026-10'].length, 1); assert.equal(m.atoms.scheduleModalState.isOpen, false);
   }
+});
+
+test('#461 saving into a neighbouring month also refreshes that month after the current one', async () => {
+  const { m, select, submit } = saveModal(); select({ visitDate: new Date(2026, 11, 2), reservedAt: '2026-12-02T14:35:00' });
+  const pending = submit(); m.requests[0].resolve({ reservationId: 82 }); await m.settle();
+  assert.deepEqual(plain(m.requests[1].config.params), { year: '2026', month: '11' }); m.requests[1].resolve({ themeReservationList: {} }); await m.settle();
+  assert.deepEqual(plain(m.requests[2].config.params), { year: '2026', month: '12' });
+  m.requests[2].resolve({ themeReservationList: { '2026.12.02': [{ ...reservation(), reservedAt: '2026.12.02 14:35' }] } }); await pending; await m.settle();
+  assert.equal(m.atoms.reservationListState['2026-12'].length, 1); assert.equal(m.requests.length, 3); assert.equal(m.atoms.scheduleModalState.isOpen, false);
 });
 
 test('4-24 edit uses original reservation URL and selected new theme in PATCH body', async () => {

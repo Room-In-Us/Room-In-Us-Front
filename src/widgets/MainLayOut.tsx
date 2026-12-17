@@ -25,7 +25,7 @@ function MainLayOut() {
   return (
     <MainWrapper>
       {!(isAuthPage && !isMobile) && !isTermsPage && <Header />}
-      <ContentWrapper hasMarginBottom={isAuthPage || isLandingPage}>
+      <ContentWrapper $hasMarginBottom={isAuthPage || isLandingPage}>
         <Outlet />
       </ContentWrapper>
       {!isMobile && !isTermsPage && !isLandingPage && <Footer />}
@@ -42,7 +42,7 @@ const MainWrapper = styled.div`
   min-height: 100vh;
 `;
 
-const ContentWrapper = styled.div<{ hasMarginBottom: boolean }>`
-  margin-bottom: ${({ hasMarginBottom }) => (hasMarginBottom ? '0' : '3rem')};
+const ContentWrapper = styled.div<{ $hasMarginBottom: boolean }>`
+  margin-bottom: ${({ $hasMarginBottom }) => ($hasMarginBottom ? '0' : '3rem')};
   flex-grow: 1;
 `;

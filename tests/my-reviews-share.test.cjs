@@ -266,6 +266,30 @@ test('4-28 deletion retains confirmation sequence, original URL and error guidan
   }
 });
 
+test('#461 rapid delete clicks send one DELETE; failure unlocks retry, success keeps the lock', async () => {
+  for (const failed of [false, true]) {
+    const m = mount(reviewsUI('ReviewCard'), { props: { data: ownReview(), onDeleted() {}, onEdit() {} } }); m.render();
+    m.requests[0].resolve(themeDetail()); await m.settle();
+    const confirm = () => m.children('PopUpModal')[0].props.onConfirm();
+    confirm(); confirm(); m.render(); confirm();
+    assert.equal(m.requests.filter(r => r.method === 'DELETE').length, 1);
+    if (failed) {
+      m.requests[1].reject(Error('failed')); await m.settle(); assert.deepEqual(m.alerts, ['삭제 중 오류가 발생했습니다.']);
+      confirm(); assert.equal(m.requests.filter(r => r.method === 'DELETE').length, 2);
+    } else {
+      m.requests[1].resolve('deleted'); await m.settle(); assert.deepEqual(m.alerts, []); assert.equal(m.children('PopUpModal')[0].props.title, '삭제 완료');
+    }
+  }
+});
+
+test('#461 review card poster falls back to the default thumbnail when the image fails', async () => {
+  const m = mount(reviewsUI('ReviewCard'), { props: { data: ownReview(), onDeleted() {}, onEdit() {} } }); m.render();
+  m.requests[0].resolve(themeDetail()); await m.settle();
+  const poster = () => m.nodes(node => node.props.src !== undefined && typeof node.props.onError === 'function')[0];
+  const before = poster().props.src; poster().props.onError(); await m.settle();
+  assert.notEqual(poster().props.src, before); assert.match(poster().props.src, /thumbnailImg\.png/);
+});
+
 const sharePage = 'src/pages/ReviewSharePage.tsx';
 const templateIds = ['center-badge', 'bottom-record', 'poster', 'corner-stamp', 'date-card', 'minimal', 'score-grid', 'film'];
 const templateNames = ['센터 배지', '하단 기록', '포스터', '코너 스탬프', '날짜 카드', '미니멀', '스코어 그리드', '필름 로그'];
@@ -274,14 +298,22 @@ const previewImage = m => m.nodes(node => typeof node.props.onError === 'functio
 const shareData = () => ({ ...ownReview(), thumbnailUrl: '/theme.png', participantList: [{ proficiency: null, remark: null }], minRecommendedHeadcount: null, maxRecommendedHeadcount: null });
 
 for (const isMobile of [false, true]) {
-  test(`4-29 ${isMobile ? 'mobile' : 'desktop'} retains fallback review and all eight templates without component extraction`, async () => {
-    const m = mount(sharePage, { isMobile }); m.render(); await m.settle();
-    assert.match(m.text(), /후기 정보가 없어 예시 템플릿/); assert.deepEqual(templateNodes(m).slice(1).map(node => node.props.templateId), templateIds);
-    assert.equal(templateNodes(m)[0].props.data.themeName, '비밀의 화원');
+  test(`#461 ${isMobile ? 'mobile' : 'desktop'} without navigation review shows NotFoundPage instead of the sample review`, async () => {
+    for (const routeState of [null, { themeId: 7 }, { reviewData: null }]) {
+      const m = mount(sharePage, { isMobile, routeState }); m.render(); await m.settle();
+      assert.equal(m.children('NotFoundPage').length, 1); assert.equal(templateNodes(m).length, 0);
+      assert.doesNotMatch(m.text(), /비밀의 화원|예시 템플릿/); assert.equal(m.observers.length, 0); assert.equal(m.requests.length, 0);
+    }
+  });
+
+  test(`4-29 ${isMobile ? 'mobile' : 'desktop'} retains all eight templates without component extraction`, async () => {
+    const m = mount(sharePage, { isMobile, routeState: { reviewData: shareData() } }); m.render(); await m.settle();
+    assert.doesNotMatch(m.text(), /예시 템플릿/); assert.deepEqual(templateNodes(m).slice(1).map(node => node.props.templateId), templateIds);
+    assert.equal(templateNodes(m)[0].props.data.themeName, '테마');
     for (let i = 0; i < templateIds.length; i++) {
       const button = m.nodes(node => node.props.onClick && node.props.$active !== undefined && m.textOf(node).startsWith(templateNames[i]))[0];
       button.props.onClick(); m.render();
-      const node = templateNodes(m)[0]; assert.equal(node.props.templateId, templateIds[i]); assert.match(m.textOf(node.type(node.props)), /비밀의 화원/);
+      const node = templateNodes(m)[0]; assert.equal(node.props.templateId, templateIds[i]); assert.match(m.textOf(node.type(node.props)), /테마/);
     }
     assert.equal(m.observers.length, 1); assert.equal(m.observers[0].targets[0], m.preview);
     const scene = () => m.nodes(node => node.props.$sceneSize !== undefined)[0].props.$sceneSize;
@@ -345,7 +377,7 @@ test('proxy failure retains direct-image preview and retries the original image 
 });
 
 test('4-29 upload keeps object URL replacement/cleanup and resize-listener fallback', async () => {
-  const m = mount(sharePage, { hasResizeObserver: false }); m.render(); await m.settle(); assert.equal(m.listeners.get('resize').size, 1);
+  const m = mount(sharePage, { hasResizeObserver: false, routeState: { reviewData: shareData() } }); m.render(); await m.settle(); assert.equal(m.listeners.get('resize').size, 1);
   const upload = file => { m.nodes(node => node.props.type === 'file')[0].props.onChange({ target: { files: file ? [file] : [] } }); m.render(); };
   upload(null); assert.equal(m.objectUrls.length, 0);
   const first = new Blob(['first']), second = new Blob(['second']); upload(first); await m.settle();

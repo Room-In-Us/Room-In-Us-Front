@@ -24,6 +24,7 @@ import ScheduleModal from "../features/schedule/ui/ScheduleModal";
 import { scheduleModalState } from "../features/schedule/modal/scheduleAtom";
 import PopUpModal from "../shared/components/PopUpModal";
 import type { ThemeDetailView } from '../features/themeDetail/model/themeDetailView';
+import { rememberLoginReturnPath } from '../shared/utils/loginReturnPath';
 
 function ReviewDetailPage() {
   // 상태 관리
@@ -162,6 +163,7 @@ function ReviewDetailPage() {
               </InteractionButton>
               <InteractionButton
                 onClick={() => {
+                  if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
                   if (!isLoggedIn) {
                     if (themeDetail.themeId != null) track('add_to_schedule', { theme_id: themeDetail.themeId, result: 'need_login' });
                     setIsLoginModalOpen(true);
@@ -177,6 +179,7 @@ function ReviewDetailPage() {
               </InteractionButton>
               <InteractionButton
                 onClick={() => {
+                  if (isLoggedIn === null) return;
                   if (themeDetail.themeId != null) {
                     track('review_write_start', { theme_id: themeDetail.themeId, result: isLoggedIn ? 'success' : 'need_login' });
                   }
@@ -211,7 +214,7 @@ function ReviewDetailPage() {
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
 

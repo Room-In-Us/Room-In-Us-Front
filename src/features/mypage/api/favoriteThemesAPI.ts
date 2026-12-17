@@ -17,7 +17,6 @@ export const getFavoriteThemesAPI = async (
     };
 
     const response = await api.get<PageResponse<ThemeResponse>>('members/liked-themes', { params });
-    console.log('좋아요한 테마 목록 api 요청 성공: ', response);
 
     return response.data;
   } catch (error) {

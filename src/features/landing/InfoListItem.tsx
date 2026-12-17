@@ -10,7 +10,7 @@ type InfoListItemProps = {
 
 function InfoListItem({ number, Img, title, description, isLast }: InfoListItemProps) {
   return (
-    <ItemWrapper isLast={isLast}>
+    <ItemWrapper $isLast={isLast}>
       <StyledImg src={Img} />
       <DescriptionWrapper>
         <Number>{number}</Number>
@@ -33,9 +33,9 @@ function InfoListItem({ number, Img, title, description, isLast }: InfoListItemP
 export default InfoListItem;
 
 // CSS
-const ItemWrapper = styled.div<{ isLast?: boolean }>`
+const ItemWrapper = styled.div<{ $isLast?: boolean }>`
   border-top: 2px solid var(--RIU_Monochrome-200, #717486);
-  border-bottom: ${({ isLast }) => (isLast ? '2px solid var(--RIU_Monochrome-200, #717486)' : 'none')};
+  border-bottom: ${({ $isLast }) => ($isLast ? '2px solid var(--RIU_Monochrome-200, #717486)' : 'none')};
   display: flex;
   padding: 1.875em 3.125em;
   align-items: center;

@@ -13,7 +13,7 @@ import type { Location } from 'react-router-dom';
 import type { ThemeProficiency } from '../../../shared/types/theme';
 
 type LevelNavigationState = { level?: ThemeProficiency };
-type ActiveStyleProps = { isActive: boolean };
+type ActiveStyleProps = { $isActive: boolean };
 
 export default function LevelTabSection() {
 
@@ -105,13 +105,13 @@ export default function LevelTabSection() {
           <LevelButton 
             key={level} 
             onClick={() => { track('select_level', { level_name: level }); setActiveLevel(level); }}
-            isActive={activeLevel === level}
+            $isActive={activeLevel === level}
           >
-            <StyledLevelIcon isActive={activeLevel === level}>
+            <StyledLevelIcon $isActive={activeLevel === level}>
               <Icon />
             </StyledLevelIcon>
-            <ButtonText isActive={activeLevel === level}>{text}</ButtonText>
-            <ButtonLine isActive={activeLevel === level} />
+            <ButtonText $isActive={activeLevel === level}>{text}</ButtonText>
+            <ButtonLine $isActive={activeLevel === level} />
           </LevelButton>
         ))}
 
@@ -119,13 +119,13 @@ export default function LevelTabSection() {
             <LevelButton
             key={level}
             onClick={() => { track('select_level', { level_name: level }); setActiveLevel(level); }}
-            isActive={activeLevel === level}
+            $isActive={activeLevel === level}
             >
-              <StyledLevelIcon isActive={activeLevel === level}>
+              <StyledLevelIcon $isActive={activeLevel === level}>
                 <Icon />
               </StyledLevelIcon>
-              <ButtonText isActive={activeLevel === level}>{text}</ButtonText>
-              <ButtonLine isActive={activeLevel === level} />
+              <ButtonText $isActive={activeLevel === level}>{text}</ButtonText>
+              <ButtonLine $isActive={activeLevel === level} />
             </LevelButton>
             ))}
 
@@ -309,7 +309,7 @@ const ButtonText = styled.div<ActiveStyleProps>`
   display: flex;
   align-items: center;
   justify-content: center;
-  color: ${props => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "var(--RIU_Monochrome-100, #818496)")};
+  color: ${props => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "var(--RIU_Monochrome-100, #818496)")};
   font-family: 'Pretendard-Bold';
   transition: color 0.1s ease-in-out;
 
@@ -326,7 +326,7 @@ const ButtonLine = styled.div<ActiveStyleProps>`
   border-radius: 1.875rem;
   width: 6.625rem;
   height: 0.25rem;
-  background-color: ${props => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "#D6D6DF")};
+  background-color: ${props => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "#D6D6DF")};
   transition: background-color 0.1s ease-in-out;
 
   @media (max-width: 1024px) {
@@ -345,7 +345,7 @@ const StyledLevelIcon = styled.div<ActiveStyleProps>`
   align-items: center;
   transition: all 0.1s ease-in-out;
   gap: 0.5rem;
-  color: ${(props) => (props.isActive ? "#718FF2" : "#818496")};
+  color: ${(props) => (props.$isActive ? "#718FF2" : "#818496")};
 
   svg {
     width: 100%;
@@ -381,7 +381,7 @@ const LevelButton = styled.div<ActiveStyleProps>`
   box-sizing: border-box;
   cursor: pointer;
 
-  ${props => props.isActive && `
+  ${props => props.$isActive && `
     ${ButtonText} {
       color: var(--RIU_Primary-100, #718FF2);
     }
