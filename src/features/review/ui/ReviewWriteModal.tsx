@@ -261,11 +261,12 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
       return;
     }
 
-    // 조회에서 복원한 null/누락 값을 요청용 빈 문자열로 보정하지 않는다.
-    // 단, 미선택 숙련도('' 또는 누락)는 서버 enum 변환이 실패하지 않도록 null로 보낸다. (#371)
+    // 누락(undefined) 특이 사항은 보정하지 않는다. 기존 후기에 null로 저장된 특이 사항은 빈 값으로 보낸다. (#449)
+    // 미선택 숙련도('' 또는 누락)는 서버 enum 변환이 실패하지 않도록 null로 보낸다. (#371)
     const participants: ReviewDraftParticipant[] = reviewData.participantList.map(participant => ({
       ...participant,
       proficiency: participant.proficiency || null,
+      remark: participant.remark === null ? '' : participant.remark,
     }));
     if (!participants.every((participant): participant is ReviewDraftParticipant & ThemeReviewMutationParticipant =>
       participant.proficiency !== undefined && typeof participant.remark === 'string'
