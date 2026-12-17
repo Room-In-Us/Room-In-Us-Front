@@ -75,28 +75,6 @@ function Header() {
     }
   }, [isMobile, isTablet, isDesktop]);
 
-  // 메뉴바 참조를 위한 ref
-  const menuRef = useRef<HTMLDivElement>(null);
-
-  // 메뉴바 외부 클릭 시 메뉴를 닫기
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node | null)) {
-        setIsVisibleMenu(false);
-      }
-    };
-
-    if (isVisibleMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    } else {
-      document.removeEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isVisibleMenu]);
-
   // 프로필 모달 참조를 위한 ref
   const profileRef = useRef<HTMLDivElement>(null);
 
@@ -174,6 +152,7 @@ function Header() {
             </LogoLink>
             <ButtonWrapper $isDesktop={isDesktop} $isTablet={isTablet}>
               <StyledButton
+                type="button"
                 onClick={() => handleNavigation('/', '홈 피드')}
                 $isActive={isHomePage}
                 $isDesktop={isDesktop}
@@ -182,6 +161,7 @@ function Header() {
                 홈 피드
               </StyledButton>
               <StyledButton
+                type="button"
                 onClick={() => handleNavigation('/location', '지역 검색')}
                 $isActive={location.pathname === '/location'}
                 $isDesktop={isDesktop}
@@ -190,6 +170,7 @@ function Header() {
                 지역 검색
               </StyledButton>
               <StyledButton
+                type="button"
                 onClick={() => handleNavigation('/level', '숙련도 검색')}
                 $isActive={location.pathname === '/level'}
                 $isDesktop={isDesktop}
@@ -198,6 +179,7 @@ function Header() {
                 숙련도 검색
               </StyledButton>
               <StyledButton
+                type="button"
                 onClick={() => handleNavigation('/genre', '장르 검색')}
                 $isActive={location.pathname === '/genre'}
                 $isDesktop={isDesktop}
@@ -222,13 +204,18 @@ function Header() {
             {/* 로그인, 프로필 */}
             {isLoggedIn ? (
               <ProfileWrapper ref={profileRef}>
-                <CircleButton onClick={() => setIsVisibleProfile(!isVisibleProfile)}>
+                <CircleButton
+                  type="button"
+                  aria-label="프로필 메뉴"
+                  aria-expanded={isVisibleProfile}
+                  onClick={() => setIsVisibleProfile(!isVisibleProfile)}
+                >
                   <StyledProfileIcon />
                 </CircleButton>
                 <HeaderProfileModal visible={isVisibleProfile} />
               </ProfileWrapper>
             ) : (
-              <CircleButton onClick={() => handleNavigation('/login')}>
+              <CircleButton type="button" aria-label="로그인" onClick={() => handleNavigation('/login')}>
                 <StyledLoginIcon />
               </CircleButton>
             )}
@@ -250,11 +237,16 @@ function Header() {
             >
               <LogoIcon aria-hidden="true" focusable="false" />
             </LogoLink>
-            <StyledMenuIcon onClick={() => handleMenu()} />
+            <MenuButton type="button" aria-label="메뉴" aria-expanded={isVisibleMenu} onClick={() => handleMenu()}>
+              <StyledMenuIcon aria-hidden="true" focusable="false" />
+            </MenuButton>
           </MobileHeaderWrapper>
 
+          {/* 메뉴 바깥을 누르면 메뉴만 닫히도록 덮는 투명 레이어 */}
+          {isVisibleMenu && <MenuBackdrop onClick={() => setIsVisibleMenu(false)} />}
+
           {/* 메뉴바 */}
-          <MenuWrapper $isVisible={isVisibleMenu} ref={menuRef}>
+          <MenuWrapper $isVisible={isVisibleMenu}>
             <MenuTopWrapper>
               <MobileSearchInputWrapper>
                 <SearchInput
@@ -265,30 +257,31 @@ function Header() {
                 />
               </MobileSearchInputWrapper>
               <MobileButtonWrapper>
-                <MobileButton onClick={() => handleNavigation('/', '홈 피드')} $isActive={isHomePage}>
+                <MobileButton type="button" onClick={() => handleNavigation('/', '홈 피드')} $isActive={isHomePage}>
                   홈 피드
                 </MobileButton>
                 <MobileButton
+                  type="button"
                   onClick={() => handleNavigation('/location', '지역 검색')}
                   $isActive={location.pathname === '/location'}
                 >
                   지역 검색
                 </MobileButton>
-                <MobileButton onClick={() => handleNavigation('/level', '숙련도 검색')} $isActive={location.pathname === '/level'}>
+                <MobileButton type="button" onClick={() => handleNavigation('/level', '숙련도 검색')} $isActive={location.pathname === '/level'}>
                   숙련도 검색
                 </MobileButton>
-                <MobileButton onClick={() => handleNavigation('/genre', '장르 검색')} $isActive={location.pathname === '/genre'}>
+                <MobileButton type="button" onClick={() => handleNavigation('/genre', '장르 검색')} $isActive={location.pathname === '/genre'}>
                   장르 검색
                 </MobileButton>
               </MobileButtonWrapper>
               <ProfileButtonWrapper>
                 {isLoggedIn ? (
                   <>
-                    <ProfileButton onClick={() => handleNavigation('/mypage')}>마이페이지</ProfileButton>
-                    <ProfileButton onClick={handleLogout}>로그아웃</ProfileButton>
+                    <ProfileButton type="button" onClick={() => handleNavigation('/mypage')}>마이페이지</ProfileButton>
+                    <ProfileButton type="button" onClick={handleLogout}>로그아웃</ProfileButton>
                   </>
                 ) : (
-                  <ProfileButton onClick={() => handleNavigation('/login')}>로그인</ProfileButton>
+                  <ProfileButton type="button" onClick={() => handleNavigation('/login')}>로그인</ProfileButton>
                 )}
               </ProfileButtonWrapper>
             </MenuTopWrapper>
@@ -377,7 +370,10 @@ const ButtonWrapper = styled.div<DeviceProps>`
   background: #fff;
 `;
 
-const StyledButton = styled.div<DeviceProps & ActiveProps>`
+const StyledButton = styled.button<DeviceProps & ActiveProps>`
+  border: 0;
+  padding: 0;
+  background: none;
   border-radius: 1.40625rem;
   width: ${(props) => (props.$isDesktop ? '7.5rem' : '5.625rem')};
   height: 1.875rem;
@@ -408,7 +404,10 @@ const ProfileWrapper = styled.div`
   flex-direction: column;
 `;
 
-const CircleButton = styled.div`
+const CircleButton = styled.button`
+  border: 0;
+  padding: 0;
+  background: none;
   border-radius: 30px;
   width: 2.8125rem;
   height: 2.8125rem;
@@ -449,10 +448,23 @@ const MobileHeaderWrapper = styled.div<{ $hasScrolled: boolean }>`
   transition: all 0.3s ease-in-out;
 `;
 
+const MenuButton = styled.button`
+  border: 0;
+  padding: 0;
+  display: flex;
+  background: none;
+  cursor: pointer;
+`;
+
 const StyledMenuIcon = styled(MenuIcon)`
   width: 1.5625rem;
   height: 1.5625rem;
-  cursor: pointer;
+`;
+
+const MenuBackdrop = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
 `;
 
 const MenuWrapper = styled.div<{ $isVisible: boolean }>`
@@ -469,8 +481,12 @@ const MenuWrapper = styled.div<{ $isVisible: boolean }>`
   justify-content: space-between;
   background: var(--RIU_Primary-Gradient-03, linear-gradient(180deg, #e7e8ed 53.14%, #334eab 100%));
   backdrop-filter: blur(15px);
+  overflow-y: auto;
   transform: ${({ $isVisible }) => ($isVisible ? 'translateX(0)' : 'translateX(-100%)')};
-  transition: transform 0.3s ease;
+  visibility: ${({ $isVisible }) => ($isVisible ? 'visible' : 'hidden')};
+  transition:
+    transform 0.3s ease,
+    visibility 0.3s;
   z-index: 3000;
 `;
 
@@ -499,7 +515,8 @@ const MobileButtonWrapper = styled.div`
   gap: 0.625rem;
 `;
 
-const MobileButton = styled.div<ActiveProps>`
+const MobileButton = styled.button<ActiveProps>`
+  border: 0;
   border-bottom: 1px solid var(--RIU_Primary-200, #6680df);
   padding: 0.75rem 1.25rem;
   box-sizing: border-box;
@@ -510,6 +527,7 @@ const MobileButton = styled.div<ActiveProps>`
   align-items: flex-start;
   gap: 0.75rem;
   align-self: stretch;
+  background: none;
   color: ${({ $isActive }) => ($isActive ? '#303281' : '#515DBA')};
   font-family: 'Pretendard-Medium';
   font-size: 0.875rem;
@@ -528,7 +546,10 @@ const ProfileButtonWrapper = styled.div`
   gap: 1.125rem;
 `;
 
-const ProfileButton = styled.div`
+const ProfileButton = styled.button`
+  border: 0;
+  padding: 0;
+  background: none;
   color: var(--RIU_Primary-700, #1b1c5c);
   text-align: center;
   font-family: 'Pretendard-Bold';

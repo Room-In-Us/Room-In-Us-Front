@@ -19,7 +19,7 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
   const [expanded, setExpanded] = useState(type !== 'header');
 
   // 검색 버튼 클릭
-  const handleSearchClick = (e: MouseEvent<SVGSVGElement>) => {
+  const handleSearchClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (!expanded) {
       setExpanded(true);
@@ -34,9 +34,9 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
       $isHeader={type === 'header'}
       onClick={() => setExpanded(true)}
     >
-      <StyledSearchIcon
-        onClick={handleSearchClick}
-      />
+      <SearchButton type="button" aria-label="검색" onClick={handleSearchClick}>
+        <StyledSearchIcon aria-hidden="true" focusable="false" />
+      </SearchButton>
       <StyledInput
         value={keyword}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setKeyword(e.target.value)}
@@ -98,6 +98,16 @@ const InputWrapper = styled.div<ExpandedProps & { $isHeader: boolean }>`
       fill: #F9F9FB;
     }
   `}
+`;
+
+const SearchButton = styled.button`
+  border: 0;
+  padding: 0;
+  display: flex;
+  flex-shrink: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 `;
 
 const StyledSearchIcon = styled(SearchIcon)<{ $expanded?: boolean }>`
