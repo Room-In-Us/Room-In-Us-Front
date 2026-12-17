@@ -95,13 +95,13 @@ function GenreSection() {
           <LevelButton 
             key={genre} 
             onClick={() => handleGenreClick(genre)}
-            isActive={activeGenre === genre}
+            $isActive={activeGenre === genre}
           >
-            <ButtonText isActive={activeGenre === genre}>
-              <Icon isActive={activeGenre === genre} />
+            <ButtonText $isActive={activeGenre === genre}>
+              <Icon $isActive={activeGenre === genre} />
               {text}
             </ButtonText>
-            <ButtonLine isActive={activeGenre === genre}></ButtonLine>
+            <ButtonLine $isActive={activeGenre === genre}></ButtonLine>
           </LevelButton>
         ))}
       </LevelWrapper>
@@ -129,7 +129,7 @@ function GenreSection() {
           )}
           { !isDesktop && (
             <StyledSwiper
-              isMobile={isMobile}
+              $isMobile={isMobile}
               pagination={true} 
               modules={[Pagination]}
               spaceBetween={isMobile ? 30 : 70} 
@@ -247,10 +247,10 @@ const LevelWrapper = styled.div`
   }
 `;
 
-const ButtonText = styled.div<{ isActive: boolean }>`
+const ButtonText = styled.div<{ $isActive: boolean }>`
   display: flex;
   align-items: center;
-  color: ${props => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "var(--RIU_Monochrome-100, #818496)")};
+  color: ${props => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "var(--RIU_Monochrome-100, #818496)")};
   font-family: 'Pretendard-Bold';
   font-size: 0.875rem;
   transition: color 0.1s ease-in-out;
@@ -263,11 +263,11 @@ const ButtonText = styled.div<{ isActive: boolean }>`
   }
 `;
 
-const ButtonLine = styled.div<{ isActive: boolean }>`
+const ButtonLine = styled.div<{ $isActive: boolean }>`
   border-radius: 1.875rem;
   width: 6.625rem;
   height: 0.25rem;
-  background-color: ${props => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "#D6D6DF")};
+  background-color: ${props => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "#D6D6DF")};
   transition: background-color 0.1s ease-in-out;
 
   @media (max-width: 1024px) {
@@ -281,11 +281,11 @@ const ButtonLine = styled.div<{ isActive: boolean }>`
   }
 `;
 
-const StyledEmotional = styled(Emotional)<{ isActive: boolean }>`
+const StyledEmotional = styled(Emotional)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -296,11 +296,11 @@ const StyledEmotional = styled(Emotional)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledHorror = styled(Horror)<{ isActive: boolean }>`
+const StyledHorror = styled(Horror)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -311,11 +311,11 @@ const StyledHorror = styled(Horror)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledDetective = styled(Detective)<{ isActive: boolean }>`
+const StyledDetective = styled(Detective)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -326,11 +326,11 @@ const StyledDetective = styled(Detective)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledMystery = styled(Mystery)<{ isActive: boolean }>`
+const StyledMystery = styled(Mystery)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -341,11 +341,11 @@ const StyledMystery = styled(Mystery)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledComic = styled(Comic)<{ isActive: boolean }>`
+const StyledComic = styled(Comic)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -356,11 +356,11 @@ const StyledComic = styled(Comic)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledFantasy = styled(Fantasy)<{ isActive: boolean }>`
+const StyledFantasy = styled(Fantasy)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -371,11 +371,11 @@ const StyledFantasy = styled(Fantasy)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledAdventure = styled(Adventure)<{ isActive: boolean }>`
+const StyledAdventure = styled(Adventure)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -386,11 +386,11 @@ const StyledAdventure = styled(Adventure)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledDrama = styled(Drama)<{ isActive: boolean }>`
+const StyledDrama = styled(Drama)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -402,7 +402,7 @@ const StyledDrama = styled(Drama)<{ isActive: boolean }>`
   }
 `;
 
-const LevelButton = styled.div<{ isActive: boolean }>`
+const LevelButton = styled.div<{ $isActive: boolean }>`
   width: 8.125rem;
   height: 2.25rem;
   display: flex;
@@ -411,7 +411,7 @@ const LevelButton = styled.div<{ isActive: boolean }>`
   align-items: center;
   cursor: pointer;
   
-  ${props => props.isActive && `
+  ${props => props.$isActive && `
     ${ButtonText} {
       color: var(--RIU_Primary-100, #718FF2);
     }
@@ -452,18 +452,18 @@ const ListWrapper = styled.div`
   }
 `;
 
-const StyledSwiper = styled(Swiper)<{ isMobile: boolean }>`
+const StyledSwiper = styled(Swiper)<{ $isMobile: boolean }>`
   width: 100%;
   height: auto;
-  padding-bottom: ${({ isMobile }) => (isMobile ? "2.3rem" : "4rem")};
+  padding-bottom: ${({ $isMobile }) => ($isMobile ? "2.3rem" : "4rem")};
 
   .swiper-pagination {
     gap: 0.375rem;
   }
 
   .swiper-pagination-bullet {
-    width: ${({ isMobile }) => (isMobile ? "0.375rem" : "0.5rem")};
-    height: ${({ isMobile }) => (isMobile ? "0.375rem" : "0.5rem")};
+    width: ${({ $isMobile }) => ($isMobile ? "0.375rem" : "0.5rem")};
+    height: ${({ $isMobile }) => ($isMobile ? "0.375rem" : "0.5rem")};
     background-color: var(--RIU_Monochrome-70, #B3B6C3);
     opacity: 1;
   }

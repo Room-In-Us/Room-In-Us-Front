@@ -93,7 +93,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
       navigate(`/theme/${themeId}`);
     }}>
       {/* 이미지 영역 */}
-      <ImageSection imgUrl={imageUrl}>
+      <ImageSection $imgUrl={imageUrl}>
         {awardsYear && (
           <AwardsTag>
             <StyledAwards />
@@ -220,7 +220,7 @@ const ContentWrapper = styled.div`
   }
 `;
 
-const ImageSection = styled.div<{ imgUrl: string }>`
+const ImageSection = styled.div<{ $imgUrl: string }>`
   border-radius: 0.375rem;
   width: 7.875rem;
   min-width: 7.875rem;
@@ -228,7 +228,7 @@ const ImageSection = styled.div<{ imgUrl: string }>`
   display: flex;
   flex-direction: column;
   align-self: stretch;
-  background-image: url(${(props) => props.imgUrl});
+  background-image: url(${(props) => props.$imgUrl});
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

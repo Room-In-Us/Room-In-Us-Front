@@ -515,11 +515,11 @@ test('review page reset: A page 3 → B page 1 makes no intermediate B page 3 re
   assert.deepEqual(m.requests.map(request => [request.url, request.config.params.page, request.config.params.size]), [
     ['themes/7/reviews', 1, 3], ['themes/7/reviews', 3, 3], ['themes/8/reviews', 1, 3],
   ]);
-  m.requests[2].resolve(list(81, 9)); await m.settle(); assert.deepEqual(m.nodes(node => node.props.pageState === true).map(m.textOf), ['1']);
+  m.requests[2].resolve(list(81, 9)); await m.settle(); assert.deepEqual(m.nodes(node => node.props.$pageState === true).map(m.textOf), ['1']);
   m.click('2'); m.requests[3].resolve(list(82, 9)); await m.settle();
   m.update({ themeId: 8 }); await m.settle(); assert.equal(m.requests.length, 4);
   m.update({ reviewRefetchKey: 1 }); assert.equal(m.requests[4].config.params.page, 2);
-  m.requests[4].resolve(list(83, 9)); await m.settle(); assert.deepEqual(m.nodes(node => node.props.pageState === true).map(m.textOf), ['2']);
+  m.requests[4].resolve(list(83, 9)); await m.settle(); assert.deepEqual(m.nodes(node => node.props.$pageState === true).map(m.textOf), ['2']);
 });
 
 test('review page reset: A page 3 → B → A stays on latest A page 1 despite old A/B successes or failures', async () => {
@@ -532,7 +532,7 @@ test('review page reset: A page 3 → B → A stays on latest A page 1 despite o
     if (finish === 'resolve') { m.requests[1].resolve(list(23, 9)); m.requests[2].resolve(list(81, 9)); }
     else { m.requests[1].reject(Error('old A3')); m.requests[2].reject(Error('old B1')); }
     await m.settle(); assert.equal(m.stateWrites.length, writes); assert.deepEqual(resultIds(m), [31]);
-    assert.deepEqual(m.nodes(node => node.props.pageState === true).map(m.textOf), ['1']); assert.equal(m.requests.length, 4);
+    assert.deepEqual(m.nodes(node => node.props.$pageState === true).map(m.textOf), ['1']); assert.equal(m.requests.length, 4);
   }
 });
 

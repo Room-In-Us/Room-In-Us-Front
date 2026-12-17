@@ -242,7 +242,7 @@ function LocationPage() {
   }, [entryZoneName, stationList, activeRegionId, handleStationSelect]);
 
   return (
-    <PageWrapper isMobile={isMobile}>
+    <PageWrapper $isMobile={isMobile}>
       {/* 지도 영역 */}
       <GoogleMapComponent />
 
@@ -250,22 +250,22 @@ function LocationPage() {
         <OverlayWrapper>
           {/* 지역 선택 영역 */}
           <LocationButtonWrapper>
-            <LocationButton isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
-              <StyledMarkerIcon isSeoulCheck={isSeoulCheck} />
+            <LocationButton $isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
+              <StyledMarkerIcon $isSeoulCheck={isSeoulCheck} />
               <LocationText>서울</LocationText>
             </LocationButton>
-            <LocationButton isSeoulCheck={!isSeoulCheck} onClick={() => handleLocationCheck(2)}>
-              <StyledMarkerIcon isSeoulCheck={!isSeoulCheck} />
+            <LocationButton $isSeoulCheck={!isSeoulCheck} onClick={() => handleLocationCheck(2)}>
+              <StyledMarkerIcon $isSeoulCheck={!isSeoulCheck} />
               <LocationText>경기/인천</LocationText>
             </LocationButton>
           </LocationButtonWrapper>
 
           {/* 역 선택 영역 */}
-          <StationListWrapper isVisible={isStationListVisible}>
+          <StationListWrapper $isVisible={isStationListVisible}>
             {stationList.map((station, index) => (
               <StationList
                 key={index}
-                isSelected={selectedStationIndices[activeRegionId] === index}
+                $isSelected={selectedStationIndices[activeRegionId] === index}
                 onClick={() => {
                   handleStationClick(station);
                   setSelectedStationIndices({
@@ -290,7 +290,7 @@ function LocationPage() {
                 setIsStationListVisible(!isStationListVisible);
               }}
             >
-              <SideButtonArrow openState={isStationListVisible} />
+              <SideButtonArrow $openState={isStationListVisible} />
             </SideButton>
           </SideButtonWrapper>
 
@@ -332,12 +332,12 @@ function LocationPage() {
                   <MobileSheetBody>
                     {/* 지역 선택 영역 */}
                     <LocationButtonWrapper>
-                      <LocationButton isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
-                        <StyledMarkerIcon isSeoulCheck={isSeoulCheck} />
+                      <LocationButton $isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
+                        <StyledMarkerIcon $isSeoulCheck={isSeoulCheck} />
                         <LocationText>서울</LocationText>
                       </LocationButton>
-                      <LocationButton isSeoulCheck={!isSeoulCheck} onClick={() => handleLocationCheck(2)}>
-                        <StyledMarkerIcon isSeoulCheck={!isSeoulCheck} />
+                      <LocationButton $isSeoulCheck={!isSeoulCheck} onClick={() => handleLocationCheck(2)}>
+                        <StyledMarkerIcon $isSeoulCheck={!isSeoulCheck} />
                         <LocationText>경기/인천</LocationText>
                       </LocationButton>
                     </LocationButtonWrapper>
@@ -347,7 +347,7 @@ function LocationPage() {
                       {stationList.map((station, index) => (
                         <StationList
                           key={index}
-                          isSelected={selectedStationIndices[activeRegionId] === index}
+                          $isSelected={selectedStationIndices[activeRegionId] === index}
                           onClick={() => {
                             handleStationClick(station);
                             setSelectedStationIndices({
@@ -403,11 +403,11 @@ function LocationPage() {
 export default LocationPage;
 
 // CSS
-const PageWrapper = styled.div<{ isMobile: boolean }>`
+const PageWrapper = styled.div<{ $isMobile: boolean }>`
   font-size: 0.6rem; // 임의로 지정
-  margin-top: ${({ isMobile }) => (isMobile ? '4.375rem' : '5.625rem')}; // 헤더높이
+  margin-top: ${({ $isMobile }) => ($isMobile ? '4.375rem' : '5.625rem')}; // 헤더높이
   width: 100vw;
-  height: calc(100vh - ${({ isMobile }) => (isMobile ? '4.375rem' : '5.625rem')} - 2.375rem); // 100vh-헤더-풋터
+  height: calc(100vh - ${({ $isMobile }) => ($isMobile ? '4.375rem' : '5.625rem')} - 2.375rem); // 100vh-헤더-풋터
   position: absolute;
   display: flex;
 `;
@@ -440,7 +440,7 @@ const LocationButtonWrapper = styled.div`
   }
 `;
 
-const LocationButton = styled.div<{ isSeoulCheck: boolean }>`
+const LocationButton = styled.div<{ $isSeoulCheck: boolean }>`
   border-bottom: 1px solid var(--RIU_Monochrome-50, #d6d6df);
   width: 4.375em;
   height: 4.375em;
@@ -450,18 +450,18 @@ const LocationButton = styled.div<{ isSeoulCheck: boolean }>`
   align-items: center;
   gap: 0.625em;
   background: ${(props) =>
-    props.isSeoulCheck ? 'var(--RIU_Primary-100, #718FF2)' : 'var(--RIU_Monochrome-10, #F9F9FB)'};
+    props.$isSeoulCheck ? 'var(--RIU_Primary-100, #718FF2)' : 'var(--RIU_Monochrome-10, #F9F9FB)'};
   color: ${(props) =>
-    props.isSeoulCheck ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Monochrome-500, #515467)'};
+    props.$isSeoulCheck ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Monochrome-500, #515467)'};
   line-height: normal;
   cursor: pointer;
   transition: all 0.2s ease-in-out;
 `;
 
-const StyledMarkerIcon = styled(MarkerIcon)<{ isSeoulCheck: boolean }>`
+const StyledMarkerIcon = styled(MarkerIcon)<{ $isSeoulCheck: boolean }>`
   width: 1.875em;
   height: 1.875em;
-  fill: ${(props) => (props.isSeoulCheck ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Primary-100, #718FF2)')};
+  fill: ${(props) => (props.$isSeoulCheck ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Primary-100, #718FF2)')};
   transition: all 0.2s ease-in-out;
 `;
 
@@ -491,15 +491,15 @@ const SideButton = styled.div`
   background: #fff;
 `;
 
-const SideButtonArrow = styled(ArrowIcon)<{ openState: boolean }>`
+const SideButtonArrow = styled(ArrowIcon)<{ $openState: boolean }>`
   width: 0.9375em;
   height: 0.9375em;
   fill: var(--RIU_Primary-80, #8da3ff);
-  transform: rotate(${(props) => (props.openState ? '-180deg' : '0deg')});
+  transform: rotate(${(props) => (props.$openState ? '-180deg' : '0deg')});
   transition: all 0.3s ease;
 `;
 
-const StationListWrapper = styled.div<{ isVisible: boolean }>`
+const StationListWrapper = styled.div<{ $isVisible: boolean }>`
   font-size: 1.3em; // 임의로 지정
   height: 100%;
   display: flex;
@@ -514,9 +514,9 @@ const StationListWrapper = styled.div<{ isVisible: boolean }>`
     width 0.2s ease,
     transform 0.2s ease-out;
 
-  width: ${(props) => (props.isVisible ? '15em' : '0')};
-  transform: ${(props) => (props.isVisible ? 'translateX(0)' : 'translateX(-100%)')};
-  pointer-events: ${(props) => (props.isVisible ? 'auto' : 'none')};
+  width: ${(props) => (props.$isVisible ? '15em' : '0')};
+  transform: ${(props) => (props.$isVisible ? 'translateX(0)' : 'translateX(-100%)')};
+  pointer-events: ${(props) => (props.$isVisible ? 'auto' : 'none')};
 
   &::-webkit-scrollbar {
     width: 0.5em;
@@ -557,7 +557,7 @@ const StyledArrowIcon = styled(ArrowIcon)`
   }
 `;
 
-const StationList = styled.div<{ isSelected: boolean }>`
+const StationList = styled.div<{ $isSelected: boolean }>`
   border-bottom: 1px solid var(--RIU_Monochrome-50, #d6d6df);
   padding: 0em 1.25em 0em 2.5em;
   box-sizing: border-box;
@@ -568,25 +568,25 @@ const StationList = styled.div<{ isSelected: boolean }>`
   align-items: center;
   flex-shrink: 0;
   background: ${(props) =>
-    props.isSelected ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Monochrome-20, #F0F0F4)'};
+    props.$isSelected ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Monochrome-20, #F0F0F4)'};
   line-height: normal;
   transition: background 0.1s ease;
   cursor: pointer;
 
   &:hover {
     background: ${(props) =>
-      props.isSelected ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Primary-60, #A2ADFF)'};
+      props.$isSelected ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Primary-60, #A2ADFF)'};
     ${StationTitle} {
       color: ${(props) =>
-        props.isSelected ? 'var(--RIU_Monochrome-500, #515467)' : 'var(--RIU_Monochrome-10, #F9F9FB)'};
+        props.$isSelected ? 'var(--RIU_Monochrome-500, #515467)' : 'var(--RIU_Monochrome-10, #F9F9FB)'};
     }
     ${StoreNumber} {
-      color: ${(props) => (props.isSelected ? 'var(--RIU_Primary-80, #8DA3FF)' : 'var(--RIU_Primary-0, #E8EAFF)')};
+      color: ${(props) => (props.$isSelected ? 'var(--RIU_Primary-80, #8DA3FF)' : 'var(--RIU_Primary-0, #E8EAFF)')};
     }
     ${StyledArrowIcon} {
       path {
         fill: ${(props) =>
-          props.isSelected ? 'var(--RIU_Monochrome-200, #717486)' : 'var(--RIU_Monochrome-10, #F9F9FB)'};
+          props.$isSelected ? 'var(--RIU_Monochrome-200, #717486)' : 'var(--RIU_Monochrome-10, #F9F9FB)'};
       }
     }
   }

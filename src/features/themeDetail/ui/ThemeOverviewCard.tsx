@@ -148,7 +148,7 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
   return (
     <ComponentWrapper>
       {/* 이미지 영역 */}
-      <ImageSection imgUrl={imageUrl}>
+      <ImageSection $imgUrl={imageUrl}>
         {/* 보이지 않는 img 태그 추가 (onError 감지용) */}
         <img src={imageUrl} alt="테마 이미지" onError={handleImageError}/>
       </ImageSection>
@@ -332,13 +332,13 @@ const ComponentWrapper = styled.div`
   }
 `;
 
-const ImageSection = styled.div<{ imgUrl?: string }>`
+const ImageSection = styled.div<{ $imgUrl?: string }>`
   border-radius: 0.625rem;
   /* 첫 화면에 포스터·테마명·공유·찜 버튼까지 함께 보이도록 뷰포트 높이에 맞춰 축소 (2:3 비율 유지) */
   height: clamp(15rem, calc(100vh - 24rem), 35.625rem);
   aspect-ratio: 2 / 3;
   align-self: center;
-  background-image: url(${props => props.imgUrl});
+  background-image: url(${props => props.$imgUrl});
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

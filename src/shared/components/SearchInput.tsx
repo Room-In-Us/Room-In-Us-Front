@@ -12,7 +12,7 @@ type SearchInputProps = {
   onSearch: (keyword: string) => void;
 };
 
-type ExpandedProps = { expanded: boolean };
+type ExpandedProps = { $expanded: boolean };
 
 function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) {
 
@@ -30,8 +30,8 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
 
   return (
     <InputWrapper
-      expanded={expanded}
-      isHeader={type === 'header'}
+      $expanded={expanded}
+      $isHeader={type === 'header'}
       onClick={() => setExpanded(true)}
     >
       <StyledSearchIcon
@@ -46,13 +46,13 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
             onSearch((e.target as HTMLInputElement).value);
           }
         }}
-        expanded={expanded}
+        $expanded={expanded}
         type="text"
         placeholder='오늘 예약하고 싶은 테마는?'
       />
       {type === 'header' && (
         <StyledCancelIcon
-          expanded={expanded}
+          $expanded={expanded}
           onClick={(event) => {
             event.stopPropagation();
             setExpanded(false);
@@ -74,11 +74,11 @@ SearchInput.propTypes = {
 export default SearchInput;
 
 // CSS
-const InputWrapper = styled.div<ExpandedProps & { isHeader: boolean }>`
+const InputWrapper = styled.div<ExpandedProps & { $isHeader: boolean }>`
   border-radius: 30px;
   padding: 0 0.703125rem;
   box-sizing: border-box;
-  width: ${({ expanded }) => (expanded ? 'min(21.875rem, 100%)' : '2.8125rem')};
+  width: ${({ $expanded }) => ($expanded ? 'min(21.875rem, 100%)' : '2.8125rem')};
   max-width: 100%;
   height: 2.8125rem;
   display: flex;
@@ -87,8 +87,8 @@ const InputWrapper = styled.div<ExpandedProps & { isHeader: boolean }>`
   background-color: #F9F9FB;
   transition: width 0.3s ease-in-out;
 
-  ${({ expanded }) =>
-    !expanded &&
+  ${({ $expanded }) =>
+    !$expanded &&
     `
     &:hover, &:hover input {
       cursor: pointer;
@@ -100,11 +100,11 @@ const InputWrapper = styled.div<ExpandedProps & { isHeader: boolean }>`
   `}
 `;
 
-const StyledSearchIcon = styled(SearchIcon)<{ expanded?: boolean }>`
+const StyledSearchIcon = styled(SearchIcon)<{ $expanded?: boolean }>`
   width: 1.40625rem;
   flex-shrink: 0; /* 아이콘 크기 줄어드는 것 방지 */
   transition: opacity 0.2s ease-in-out;
-  opacity: ${({ expanded }) => (expanded ? '0' : '1')}; /* input 나타날 때 아이콘 사라짐 */
+  opacity: ${({ $expanded }) => ($expanded ? '0' : '1')}; /* input 나타날 때 아이콘 사라짐 */
   cursor: pointer;
 `;
 
@@ -112,14 +112,14 @@ const StyledInput = styled.input<ExpandedProps>`
   border: none;
   margin: 0 0.4375rem;
   outline: none;
-  width: ${({ expanded }) => (expanded ? '100%' : '0')}; /* 초기 width 0으로 설정 */
+  width: ${({ $expanded }) => ($expanded ? '100%' : '0')}; /* 초기 width 0으로 설정 */
   min-width: 0;
   flex-grow: 1;
   background-color: #F9F9FB;
   font-family: 'Pretendard-Medium';
   font-size: 0.75rem;
-  opacity: ${({ expanded }) => (expanded ? '1' : '0')}; /* 자연스럽게 나타나고 사라지도록 */
-  visibility: ${({ expanded }) => (expanded ? 'visible' : 'hidden')};
+  opacity: ${({ $expanded }) => ($expanded ? '1' : '0')}; /* 자연스럽게 나타나고 사라지도록 */
+  visibility: ${({ $expanded }) => ($expanded ? 'visible' : 'hidden')};
   transition: width 0.3s ease-in-out, opacity 0.2s ease-in-out, visibility 0.2s ease-in-out;
   
   &::placeholder {
@@ -138,7 +138,7 @@ const StyledCancelIcon = styled(CancelIcon)<ExpandedProps>`
   width: 0.625rem;
   flex-shrink: 0;
   cursor: pointer;
-  opacity: ${({ expanded }) => (expanded ? '1' : '0')};
-  visibility: ${({ expanded }) => (expanded ? 'visible' : 'hidden')};
+  opacity: ${({ $expanded }) => ($expanded ? '1' : '0')};
+  visibility: ${({ $expanded }) => ($expanded ? 'visible' : 'hidden')};
   transition: opacity 0.2s ease-in-out, visibility 0.2s ease-in-out;
 `;

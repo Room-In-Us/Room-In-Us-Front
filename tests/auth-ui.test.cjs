@@ -280,7 +280,7 @@ test('4-31 mypage retains 409/generic failure guidance, current input, 2000ms er
     m.nodes(node => node.props.onClick && String(node.type).includes('updateIcon.svg'))[0].props.onClick(); m.render(); m.input('new-name');
     const update = () => m.nodes(node => node.props.onClick && String(node.type).includes('checkIcon.svg'))[0].props.onClick();
     const failed = update(); m.requests[1].reject(error); await failed; await m.settle(); assert.match(m.text(), error.response ? /이미 존재하는 닉네임/ : /닉네임 수정 중 오류가 발생했습니다/); assert.equal(m.nodes(node => node.props.onChange)[0].props.value, 'new-name'); assert.equal(m.timers[0].ms, 2000);
-    m.timers[0].fn(); await m.settle(); assert.equal(m.nodes(node => Object.hasOwn(node.props, 'errorState'))[0].props.errorState, false);
+    m.timers[0].fn(); await m.settle(); assert.equal(m.nodes(node => Object.hasOwn(node.props, '$errorState'))[0].props.$errorState, false);
     const retry = update(); m.requests[2].resolve('updated'); await retry; await m.settle(); assert.equal(m.nodes(node => node.props.onChange).length, 0);
   }
 });
@@ -348,7 +348,7 @@ test('auth races: initial profile response preserves an active nickname edit whi
 });
 
 const checkNickname = m => m.nodes(node => node.props.onClick && m.textOf(node) === '닉네임 중복 검사')[0].props.onClick;
-const profileErrors = m => m.nodes(node => Object.hasOwn(node.props, 'errorState'))[0].props.errorState;
+const profileErrors = m => m.nodes(node => Object.hasOwn(node.props, '$errorState'))[0].props.$errorState;
 const loadedProfile = async () => {
   const m = mount('src/pages/myPage/MyPage.tsx'); m.render(); m.requests[0].resolve(memberInfo()); await m.settle(); return m;
 };

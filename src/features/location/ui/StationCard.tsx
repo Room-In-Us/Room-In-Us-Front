@@ -208,7 +208,7 @@ function StationCard() {
               총 {CapitalStoreCount}개의 매장, {CapitalThemeCount}개의 테마가 있습니다
             </StationDescription>
           </StationTitleWrapper>
-          <StationListWrapper isSmallSize={isSmallStationSize}>
+          <StationListWrapper $isSmallSize={isSmallStationSize}>
             {isZoneId !== null && isZoneId > 0 && isZoneId < 17
               ? stationList.map((station, index) => (
                   <StationList key={index}>
@@ -216,14 +216,14 @@ function StationCard() {
                     {station.stationLineList.map((line, lineIndex) => {
                       const LineIcon = stationLineConversion(line);
                       return LineIcon ? (
-                        <StationLineIconWrapper key={lineIndex} isSmallSize={isSmallStationSize}>
+                        <StationLineIconWrapper key={lineIndex} $isSmallSize={isSmallStationSize}>
                           <LineIcon />
                         </StationLineIconWrapper>
                       ) : null;
                     })}
 
                     {/* 역 이름 */}
-                    <StationListName isSmallSize={isSmallStationSize}>
+                    <StationListName $isSmallSize={isSmallStationSize}>
                       {formatStationName(station.stationName, stationDisplayZoneName)}
                     </StationListName>
                   </StationList>
@@ -241,7 +241,7 @@ function StationCard() {
               <FilterName>
                 {sortStatus === 'RECOMMEND' ? '추천 순' : sortStatus === 'MANY_THEME' ? '테마 많은 순' : '가나다 순'}
               </FilterName>
-              <StyledDownArrowIcon isSortOpen={isSortOpen} />
+              <StyledDownArrowIcon $isSortOpen={isSortOpen} />
               {isSortOpen && (
                 <SortModalWrapper>
                   <SortOption onClick={() => setSortStatus('RECOMMEND')}>
@@ -297,20 +297,20 @@ function StationCard() {
 
       {/* 페이징 영역 */}
       <PagingWrapper>
-        <StyledLeftArrowIcon hasNextPage={hasRequiredIds && currentPage > 1} onClick={handlePrevPage} />
+        <StyledLeftArrowIcon $hasNextPage={hasRequiredIds && currentPage > 1} onClick={handlePrevPage} />
         <PageNumberWrapper>
           {hasRequiredIds && [...(totalPages === '' ? [totalPages] : Array<undefined>(totalPages))].map((_, idx) => {
             const page = idx + 1;
             const isActive = currentPage === page;
 
             return (
-              <PageItem key={page} isActive={isActive} onClick={() => handlePageClick(page)}>
-                <PageButton isActive={isActive}>{page}</PageButton>
+              <PageItem key={page} $isActive={isActive} onClick={() => handlePageClick(page)}>
+                <PageButton $isActive={isActive}>{page}</PageButton>
               </PageItem>
             );
           })}
         </PageNumberWrapper>
-        <StyledRightArrowIcon hasNextPage={hasNextPage} onClick={handleNextPage} />
+        <StyledRightArrowIcon $hasNextPage={hasNextPage} onClick={handleNextPage} />
       </PagingWrapper>
     </ComponentWrapper>
   );
@@ -406,12 +406,12 @@ const StationDescription = styled.div`
   line-height: normal;
 `;
 
-const StationListWrapper = styled.div<{ isSmallSize: boolean }>`
+const StationListWrapper = styled.div<{ $isSmallSize: boolean }>`
   display: flex;
   width: 29em;
   height: 1.8125em;
   align-items: center;
-  gap: ${({ isSmallSize }) => (isSmallSize ? '1.625em' : '1.875em')};
+  gap: ${({ $isSmallSize }) => ($isSmallSize ? '1.625em' : '1.875em')};
 `;
 
 const StationList = styled.div`
@@ -421,20 +421,20 @@ const StationList = styled.div`
   gap: 0.375em;
 `;
 
-const StationLineIconWrapper = styled.div<{ isSmallSize?: boolean }>`
-  width: ${({ isSmallSize }) => (isSmallSize ? '1em' : '1.25em')};
-  height: ${({ isSmallSize }) => (isSmallSize ? '1em' : '1.25em')};
+const StationLineIconWrapper = styled.div<{ $isSmallSize?: boolean }>`
+  width: ${({ $isSmallSize }) => ($isSmallSize ? '1em' : '1.25em')};
+  height: ${({ $isSmallSize }) => ($isSmallSize ? '1em' : '1.25em')};
   svg {
     width: 100%;
     height: 100%;
   }
 `;
 
-const StationListName = styled.div<{ isSmallSize?: boolean }>`
+const StationListName = styled.div<{ $isSmallSize?: boolean }>`
   color: var(--RIU_Monochrome-500, #515467);
   text-align: center;
   font-family: 'Pretendard-Medium';
-  font-size: ${({ isSmallSize }) => (isSmallSize ? '0.75em' : '0.875em')};
+  font-size: ${({ $isSmallSize }) => ($isSmallSize ? '0.75em' : '0.875em')};
 `;
 
 const ListWrapper = styled.div`
@@ -476,11 +476,11 @@ const FilterName = styled.div`
   line-height: 1.25em;
 `;
 
-const StyledDownArrowIcon = styled(DownArrowIcon)<{ isSortOpen: boolean }>`
+const StyledDownArrowIcon = styled(DownArrowIcon)<{ $isSortOpen: boolean }>`
   width: 1.25em;
   height: 1.25em;
   transition: transform 0.2s ease-in-out;
-  transform: rotate(${(props) => (props.isSortOpen ? 180 : 0)}deg);
+  transform: rotate(${(props) => (props.$isSortOpen ? 180 : 0)}deg);
 
   path {
     fill: var(--RIU_Monochrome-200, #717486);
@@ -592,17 +592,17 @@ const PagingWrapper = styled.div`
   }
 `;
 
-const StyledLeftArrowIcon = styled(LeftArrowIcon)<{ hasNextPage: boolean }>`
+const StyledLeftArrowIcon = styled(LeftArrowIcon)<{ $hasNextPage: boolean }>`
   width: 1.25em;
   height: 1.25em;
-  fill: ${(props) => (props.hasNextPage ? 'var(--RIU_Primary-300, #5B6ACC)' : 'var(--RIU_Monochrome-80, #A1A4B5)')};
-  cursor: ${(props) => (props.hasNextPage ? 'pointer' : 'default')};
+  fill: ${(props) => (props.$hasNextPage ? 'var(--RIU_Primary-300, #5B6ACC)' : 'var(--RIU_Monochrome-80, #A1A4B5)')};
+  cursor: ${(props) => (props.$hasNextPage ? 'pointer' : 'default')};
 `;
-const StyledRightArrowIcon = styled(RightArrowIcon)<{ hasNextPage: boolean }>`
+const StyledRightArrowIcon = styled(RightArrowIcon)<{ $hasNextPage: boolean }>`
   width: 1.25em;
   height: 1.25em;
-  fill: ${(props) => (props.hasNextPage ? 'var(--RIU_Primary-300, #5B6ACC)' : 'var(--RIU_Monochrome-80, #A1A4B5)')};
-  cursor: ${(props) => (props.hasNextPage ? 'pointer' : 'default')};
+  fill: ${(props) => (props.$hasNextPage ? 'var(--RIU_Primary-300, #5B6ACC)' : 'var(--RIU_Monochrome-80, #A1A4B5)')};
+  cursor: ${(props) => (props.$hasNextPage ? 'pointer' : 'default')};
 `;
 
 const PageNumberWrapper = styled.div`
@@ -611,24 +611,24 @@ const PageNumberWrapper = styled.div`
   gap: 0.625em;
 `;
 
-const PageItem = styled.div<{ isActive: boolean }>`
+const PageItem = styled.div<{ $isActive: boolean }>`
   display: flex;
   width: 2em;
   height: 2em;
   justify-content: center;
   align-items: center;
   border-radius: 999px;
-  background: ${({ isActive }) => (isActive ? 'var(--RIU_Primary-300, #5B6ACC)' : 'transparent')};
+  background: ${({ $isActive }) => ($isActive ? 'var(--RIU_Primary-300, #5B6ACC)' : 'transparent')};
   cursor: pointer;
   transition: background-color 0.2s ease-in-out;
 
   &:hover {
-    background: ${({ isActive }) => (isActive ? 'var(--RIU_Primary-300, #5B6ACC)' : 'rgba(91, 106, 204, 0.12)')};
+    background: ${({ $isActive }) => ($isActive ? 'var(--RIU_Primary-300, #5B6ACC)' : 'rgba(91, 106, 204, 0.12)')};
   }
 `;
 
-const PageButton = styled.div<{ isActive: boolean }>`
-  color: ${({ isActive }) => (isActive ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Monochrome-80, #A1A4B5)')};
+const PageButton = styled.div<{ $isActive: boolean }>`
+  color: ${({ $isActive }) => ($isActive ? 'var(--RIU_Monochrome-10, #F9F9FB)' : 'var(--RIU_Monochrome-80, #A1A4B5)')};
   font-family: 'Pretendard-SemiBold';
   font-size: 0.875em;
   line-height: 1;

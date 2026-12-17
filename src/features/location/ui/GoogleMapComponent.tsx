@@ -63,7 +63,7 @@ function GoogleMapComponent() {
   const { isMobile } = useDevice();
 
   return (
-    <MapWrapper isMobile={isMobile}>
+    <MapWrapper $isMobile={isMobile}>
       {isLoaded && <GoogleMap mapContainerStyle={containerStyle} center={adjustedCenter} zoom={zoomLevelState} options={options}>
         {storeList.map((store) => (
           <div key={store.storeId}>
@@ -104,10 +104,10 @@ function GoogleMapComponent() {
 export default GoogleMapComponent;
 
 // CSS
-const MapWrapper = styled.div<{ isMobile: boolean }>`
+const MapWrapper = styled.div<{ $isMobile: boolean }>`
   width: 100vw;
   height: calc(
-    100vh - ${({ isMobile }) => (isMobile ? '4.375rem - 1.625rem' : '5.625rem - 2.375rem')}
+    100vh - ${({ $isMobile }) => ($isMobile ? '4.375rem - 1.625rem' : '5.625rem - 2.375rem')}
   ); // 100vh-헤더-풋터
   position: absolute;
 `;
