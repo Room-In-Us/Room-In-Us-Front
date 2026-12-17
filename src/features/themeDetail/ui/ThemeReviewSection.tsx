@@ -12,6 +12,8 @@ import { useSetRecoilState } from 'recoil';
 import { reviewModalState } from "../model/reviewAtom";
 import PropTypes from 'prop-types';
 import useAuthSession from "../../../shared/hooks/useAuthSession";
+import useDevice from "../../../shared/hooks/useDevice";
+import { getPageRange } from "../../../shared/utils/dataUtils";
 import PopUpModal from "../../../shared/components/PopUpModal";
 import { useNavigate } from "react-router-dom";
 import type { ThemeDetailResponse, ThemeReviewDto } from '../api/types';
@@ -43,6 +45,9 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
   const isLoggedIn = useAuthSession();
 
   const pageSize = 3;
+  // 번호가 한 줄을 넘지 않게 모바일 5개, 데스크톱 10개씩 끊어 보여 준다.
+  const { isMobile } = useDevice();
+  const { startPage, endPage } = getPageRange(currentPage, displayedTotalPages, isMobile ? 5 : 10);
 
   useLayoutEffect(() => {
     requestContext.current = { themeId, currentPage, reviewRefetchKey };
@@ -166,13 +171,13 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
             onClick={handlePrevPage}
           />
           <PageNumberWrapper>
-            {[...Array(displayedTotalPages)].map((_: unknown, idx) => (
+            {Array.from({ length: endPage - startPage + 1 }, (_, idx) => startPage + idx).map((page) => (
               <PageNumber
-                key={idx}
-                pageState={currentPage === idx + 1}
-                onClick={() => handlePageClick(idx + 1)}
+                key={page}
+                pageState={currentPage === page}
+                onClick={() => handlePageClick(page)}
               >
-                {idx + 1}
+                {page}
               </PageNumber>
             ))}
           </PageNumberWrapper>

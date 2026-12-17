@@ -443,6 +443,7 @@ const Tag = styled.div`
   color: var(--RIU_Monochrome-80, #A1A4B5);
   font-family: 'Pretendard-Medium';
   font-size: 0.65625rem;
+  white-space: nowrap;
   transition: background 0.2s ease-in-out;
 
   ${ContentWrapper}:hover & {
@@ -602,6 +603,7 @@ const GenreSection = styled.div`
   margin-top: 0.3125rem;
   width: 100%;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.1875rem;
 

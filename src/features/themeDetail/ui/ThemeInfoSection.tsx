@@ -29,6 +29,9 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
 
   const { isMobile } = useDevice();
 
+  // 빈 문자열·공백도 값 없음("-")으로 본다.
+  const orDash = (value?: string | null) => (value?.trim() ? value : "-");
+
   // 임시 테마 정보 값
   const themeInfo = {
     playTime: themeData?.playTime ? `${themeData.playTime}분` : "-",
@@ -38,15 +41,15 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
       : "-",
     level: themeData?.level != null ? `⭐ ${themeData?.level}` : "-",
     horror: themeData?.horrorLevel != null ? `👻 ${themeData.horrorLevel}` : "-",
-    story: themeData?.synopsis ?? "-",
+    story: orDash(themeData?.synopsis),
   };
 
   // 임시 매장 정보 값
   const storeInfo = {
-    storeName: themeData?.storeInfo?.storeName ?? "-",
-    storeAddress: themeData?.storeInfo?.storeAddress ?? "-",
-    storeWebsiteUrl: themeData?.storeInfo?.storeWebsiteUrl ?? "-",
-    storeContact: themeData?.storeInfo?.storeContact ?? "-",
+    storeName: orDash(themeData?.storeInfo?.storeName),
+    storeAddress: orDash(themeData?.storeInfo?.storeAddress),
+    storeWebsiteUrl: orDash(themeData?.storeInfo?.storeWebsiteUrl),
+    storeContact: orDash(themeData?.storeInfo?.storeContact),
   };
   
   // 상세 정보 복사 기능
@@ -186,30 +189,36 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
             <DescriptionList>
               <StyledLocationIcon/>
               <DescriptionText>{storeInfo.storeAddress}</DescriptionText>
+              {storeInfo.storeAddress !== '-' && (
               <CopyWrapper>
                 <StyledCopyIcon onClick={() => handleAddressCopy(storeInfo.storeAddress)}></StyledCopyIcon>
                 {showAddressTooltip && <Tooltip>주소 복사 완료!</Tooltip>}
               </CopyWrapper>
+              )}
             </DescriptionList>
             <DescriptionList>
               <StyledLinkIcon/>
               <DescriptionText
-                href={storeInfo.storeWebsiteUrl}
+                href={storeInfo.storeWebsiteUrl !== '-' ? storeInfo.storeWebsiteUrl : undefined}
                 target="_blank"
                 rel="noopener noreferrer"
               >{storeInfo.storeWebsiteUrl}</DescriptionText>
+              {storeInfo.storeWebsiteUrl !== '-' && (
               <CopyWrapper>
                 <StyledCopyIcon onClick={() => handleUrlCopy(storeInfo.storeWebsiteUrl)}/>
                 {showUrlTooltip && <Tooltip>URL 복사 완료!</Tooltip>}
               </CopyWrapper>
+              )}
             </DescriptionList>
             <DescriptionList>
               <StyledTelIcon/>
               <DescriptionText>{storeInfo.storeContact}</DescriptionText>
+              {storeInfo.storeContact !== '-' && (
               <CopyWrapper>
-                <StyledCopyIcon onClick={() => handleContactCopy(storeInfo.storeContact)}/>          
+                <StyledCopyIcon onClick={() => handleContactCopy(storeInfo.storeContact)}/>
                 {showContactTooltip && <Tooltip>번호 복사 완료!</Tooltip>}
               </CopyWrapper>
+              )}
             </DescriptionList>
           </DescriptionWrapper>
         </StoreInfoWrapper>

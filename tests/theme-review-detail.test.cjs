@@ -263,10 +263,10 @@ test('4-26 info keeps empty and optional display policies, price branch, clipboa
   const prices = [{ headcount: 2, price: 15000 }]; m.update({ themeData: data, themePrice: prices });
   assert.deepEqual(m.children('SummaryInfoCard').map(node => node.props.value), ['-', '-', '드라마', '⭐ 0', '👻 0']);
   assert.equal(m.children('PriceTable')[0].props.themePrice, prices); assert.equal(m.children('ThemeReviewSection')[0].props.reviewRefetchKey, 2);
-  assert.doesNotMatch(m.text(), /작성된 스토리가 없습니다/); // Empty string remains a normal stored string.
+  assert.match(m.text(), /작성된 스토리가 없습니다/); // #448 빈 문자열도 값 없음으로 본다.
   const copyButtons = m.nodes(node => node.props.onClick && String(node.type).includes('copyIcon.svg'));
   for (const button of copyButtons) button.props.onClick(); await m.settle();
-  assert.deepEqual(m.copied, ['', 'https://example.com/store', '02-1234']); assert.equal(m.timers.length, 3);
+  assert.deepEqual(m.copied, ['https://example.com/store', '02-1234']); assert.equal(m.timers.length, 2); // #448 빈 주소는 복사 아이콘 없음
 });
 
 test('4-26 theme page preserves parallel detail/price mapping, initial objects, navigation, review refetch and responsive actions', async () => {
