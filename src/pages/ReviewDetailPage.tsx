@@ -230,7 +230,7 @@ export default ReviewDetailPage;
 // CSS
 const PageWrapper = styled.div`
   margin-top: 5.625rem; // 헤더높이
-  width: 100vw;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -243,6 +243,11 @@ const PageWrapper = styled.div`
 
 const BackButtonWrapper = styled.div`
   width: 70rem;
+
+  /* 태블릿: 2단(포스터 23.75rem + 정보 43.75rem)이 안 들어가 세로로 쌓으므로 정보 칸 폭에 맞춤 */
+  @media (min-width: 769px) and (max-width: 1119px) {
+    width: 43.75rem;
+  }
 
   @media (max-width: 768px) {
     width: 90%;
@@ -271,6 +276,17 @@ const ContentWrapper = styled.div`
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
+
+  @media (min-width: 769px) and (max-width: 1119px) {
+    width: 43.75rem;
+    flex-direction: column;
+    gap: 1.25rem;
+
+    /* 세로 배치에서 포스터 sticky가 아래 정보 위로 겹치지 않게 */
+    & > :first-child {
+      position: static;
+    }
+  }
 
   @media (max-width: 768px) {
     width: 90%;
