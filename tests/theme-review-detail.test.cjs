@@ -13,6 +13,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 
 // Actual UI, atom defaults, converters and API functions run with a deferred,
 // local HTTP transport. Child UI and library widgets are inspected via props.
+const backButton = m => m.nodes(node => node.props['aria-label'] === '뒤로 가기' && typeof node.props.onClick === 'function')[0];
 function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, pathname = '/theme/7', history = { state: { idx: 0 } } } = {}) {
   const atoms = sharedAtoms || { ...values }, slots = [], effects = [], layoutEffects = [], writes = [], stateWrites = [], requests = [], navigation = [], alerts = [], errors = [];
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
@@ -274,12 +275,12 @@ test('4-26 info keeps empty and optional display policies, price branch, clipboa
 
 test('4-26 theme page preserves parallel detail/price mapping, initial objects, navigation, review refetch and responsive actions', async () => {
   for (const isMobile of [false, true]) {
-    const m = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, routeState: { backButtonText: '목록으로' }, history: { state: { idx: 1 } }, isMobile, loggedIn: true }); m.render();
+    const m = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, history: { state: { idx: 1 } }, isMobile, loggedIn: true }); m.render();
     assert.deepEqual(plain(m.children('ThemeOverviewCard')[0].props.themeData), {}); assert.deepEqual(m.requests.map(request => request.url), ['themes/7', 'themes/7/price']);
     const data = themeDetail(), prices = [{ headcount: 2, price: 15000 }]; m.requests[0].resolve(data); m.requests[1].resolve(prices); await m.settle();
     assert.equal(m.children('ThemeOverviewCard')[0].props.themeData, data); assert.equal(m.children('ThemeInfoSection')[0].props.themePrice, prices);
     m.setAtom('reviewModalState', true); m.children('ReviewWriteModal')[0].props.onUpdated(); m.render(); assert.equal(m.children('ThemeInfoSection')[0].props.reviewRefetchKey, 1);
-    m.click('목록으로'); assert.deepEqual(m.navigation, [[-1]]);
+    assert.doesNotMatch(m.text(), /돌아가기/); backButton(m).props.onClick(); assert.deepEqual(m.navigation, [[-1]]);
     if (isMobile) {
       m.nodes(node => node.props.onClick && JSON.stringify(node.props.children).includes('more.svg'))[0].props.onClick(); m.render();
       m.click('일정 추가하기'); assert.equal(m.atoms.scheduleModalState.isOpen, true); assert.equal(m.children('ScheduleModal')[0].props.themeId, '7');
@@ -291,17 +292,17 @@ test('theme details use home when browser history has no prior app entry, includ
   const history = { state: { idx: 0 }, length: 3 };
   const desktop = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, history });
   desktop.render();
-  desktop.click('홈으로 돌아가기');
+  assert.doesNotMatch(desktop.text(), /돌아가기/); backButton(desktop).props.onClick();
   assert.deepEqual(plain(desktop.navigation), [['/', { replace: true }]]);
 
   const mobile = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, history, isMobile: true });
   mobile.render();
-  mobile.click('홈으로 돌아가기');
+  backButton(mobile).props.onClick();
   assert.deepEqual(plain(mobile.navigation), [['/', { replace: true }]]);
 
   history.state.idx = 1;
   mobile.render();
-  mobile.click('테마 선택으로 돌아가기');
+  backButton(mobile).props.onClick();
   assert.deepEqual(plain(mobile.navigation), [['/', { replace: true }], [-1]]);
 });
 
@@ -456,9 +457,7 @@ test('4-27 review page keeps independent theme fetch, modal props, backdrop with
     m.setAtom('scheduleModalState', { isOpen: true, mode: 'add', reservation: null }); assert.equal(m.children('ScheduleModal')[0].props.themeId, '7');
     assert.equal(m.nodes(node => Object.hasOwn(node.props, 'ModalBackdrop')).length, 0);
     m.setParams({ themeId: '7' }); await m.settle(); assert.equal(m.requests.length, 1); assert.equal(m.children('ThemeOverviewCard')[0].props.themeData.themeId, 7); assert.equal(m.children('ReviewInfoSection')[0].props.reviewId, undefined);
-    const link = m.nodes(node => node.type === 'styled(router-link)' && m.textOf(node) === '테마 상세로 돌아가기')[0];
-    assert.equal(link.props.to, '/theme/7');
-    assert.equal(link.props.replace, true);
+    assert.doesNotMatch(m.text(), /돌아가기/); backButton(m).props.onClick(); assert.deepEqual(plain(m.navigation.at(-1)), ['/theme/7', { replace: true }]);
     if (isMobile) {
       m.nodes(node => node.props.onClick && JSON.stringify(node.props.children).includes('more.svg'))[0].props.onClick(); m.render();
       m.click('후기 작성하기'); assert.equal(m.atoms.reviewModalState, true);
@@ -466,18 +465,16 @@ test('4-27 review page keeps independent theme fetch, modal props, backdrop with
   }
 });
 
-test('shared review URLs link back to the theme before the API returns, including on mobile', () => {
-  const desktop = mount('src/pages/ReviewDetailPage.tsx', { params: { themeId: '007', reviewId: '21' } });
-  desktop.render();
-  const desktopLink = desktop.nodes(node => node.type === 'styled(router-link)')[0];
-  assert.equal(desktopLink.props.to, '/theme/007');
-  assert.equal(desktopLink.props.replace, true);
+test('review detail back goes to the theme on direct entry and back in history otherwise, including on mobile', () => {
+  for (const isMobile of [false, true]) {
+    const direct = mount('src/pages/ReviewDetailPage.tsx', { params: { themeId: '007', reviewId: '21' }, isMobile });
+    direct.render(); backButton(direct).props.onClick();
+    assert.deepEqual(plain(direct.navigation), [['/theme/007', { replace: true }]]);
 
-  const mobile = mount('src/pages/ReviewDetailPage.tsx', { params: { themeId: '007', reviewId: '21' }, isMobile: true });
-  mobile.render();
-  const mobileLink = mobile.nodes(node => node.type === 'styled(router-link)')[0];
-  assert.equal(mobileLink.props.to, '/theme/007');
-  assert.equal(mobileLink.props.replace, true);
+    const inApp = mount('src/pages/ReviewDetailPage.tsx', { params: { themeId: '007', reviewId: '21' }, isMobile, history: { state: { idx: 2 } } });
+    inApp.render(); backButton(inApp).props.onClick();
+    assert.deepEqual(plain(inApp.navigation), [[-1]]);
+  }
 });
 
 test('4-27 review page theme A → B → A hides old data, ignores stale outcomes and preserves missing-ID/failure UI', async () => {

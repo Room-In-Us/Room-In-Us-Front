@@ -1,7 +1,7 @@
 import { openTrackedReservation, track } from '../shared/utils/analytics';
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { isAxiosError } from 'axios';
 import NotFoundPage from './NotFoundPage';
 import LeftArrowIcon from "../shared/assets/icons/common/arrow/leftArrow.svg?react";
@@ -23,10 +23,9 @@ import useAuthSession from "../shared/hooks/useAuthSession";
 import ScheduleModal from "../features/schedule/ui/ScheduleModal";
 import { scheduleModalState } from "../features/schedule/modal/scheduleAtom";
 import PopUpModal from "../shared/components/PopUpModal";
-import { hasAppBackHistory, navigateBackWithinApp } from '../shared/utils/navigation';
-import type { Location } from 'react-router-dom';
+import { navigateBackWithinApp } from '../shared/utils/navigation';
 import type { ThemePriceResponse } from '../features/themeDetail/api/types';
-import type { DetailNavigationState, ThemeDetailView } from '../features/themeDetail/model/themeDetailView';
+import type { ThemeDetailView } from '../features/themeDetail/model/themeDetailView';
 import { rememberLoginReturnPath } from '../shared/utils/loginReturnPath';
 
 function ThemeDetailPage() {
@@ -45,8 +44,6 @@ function ThemeDetailPage() {
   const [notFoundThemeId, setNotFoundThemeId] = useState<string>();
 
   const navigate = useNavigate();
-  const location: Location<DetailNavigationState | null> = useLocation();
-  const { backButtonText } = location.state || {};
   const { themeId } = useParams();
   const [resolvedThemeId, setResolvedThemeId] = useState(themeId);
   const requestGeneration = useRef(0);
@@ -115,9 +112,8 @@ function ThemeDetailPage() {
     <PageWrapper>
       {/* 돌아가기 버튼 */}
       <BackButtonWrapper>
-        <BackButton type="button" onClick={() => navigateBackWithinApp(navigate)}>
+        <BackButton type="button" aria-label="뒤로 가기" onClick={() => navigateBackWithinApp(navigate)}>
           <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
-          {hasAppBackHistory() ? backButtonText || '테마 선택으로 돌아가기' : '홈으로 돌아가기'}
         </BackButton>
       </BackButtonWrapper>
 

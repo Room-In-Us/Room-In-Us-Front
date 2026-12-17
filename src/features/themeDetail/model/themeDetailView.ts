@@ -5,4 +5,3 @@ export type ThemeDetailView = ThemeDetailResponse | {
   [Field in keyof ThemeDetailResponse]?: never;
 };
 
-export type DetailNavigationState = { backButtonText?: string };
