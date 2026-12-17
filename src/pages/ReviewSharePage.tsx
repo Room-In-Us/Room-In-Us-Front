@@ -9,6 +9,7 @@ import CloseIcon from '../shared/assets/icons/common/cancelIcon.svg?react';
 import WatermarkLogo from '../shared/assets/icons/landing/landingTextLogo1.svg?react';
 import { formatDateToDot, mapRecommendedHeadcount, reviewEnumConversion } from '../shared/utils/dataUtils';
 import { exportReviewImage, toProxyImageUrl } from '../features/review/lib/reviewShareImage';
+import NotFoundPage from './NotFoundPage';
 
 import type { ChangeEvent } from 'react';
 import type { Location } from 'react-router-dom';
@@ -56,23 +57,6 @@ type ShareOperation = { generation: number };
 
 const TEMPLATE_THUMB_SIZE = 96;
 
-const fallbackReview: ReviewShareData = {
-  themeName: '비밀의 화원',
-  storeName: '루미너스 강남점',
-  review: 'FLOWER_GARDEN',
-  satisfactionLevel: 4.5,
-  playedAt: '2026-05-28',
-  isEscaped: true,
-  remainingTime: '00:12:34',
-  usedHint: 2,
-  participantList: [
-    { proficiency: 'SENIOR', remark: '', isOwner: true },
-    { proficiency: 'JUNIOR', remark: '', isOwner: false },
-  ],
-  minRecommendedHeadcount: 2,
-  maxRecommendedHeadcount: 4,
-};
-
 const templates: { id: TemplateId; name: string; description: string }[] = [
   {
     id: 'center-badge',
@@ -116,11 +100,11 @@ const templates: { id: TemplateId; name: string; description: string }[] = [
   },
 ];
 
-function getRawReviewThemeImageUrl(reviewData: ReviewShareData): string {
+function getRawReviewThemeImageUrl(reviewData: ReviewShareData | null): string {
   return reviewData?.thumbnailUrl || reviewData?.img || reviewData?.themeImg || ThumbnailImg;
 }
 
-function getReviewThemeImageUrl(reviewData: ReviewShareData): string {
+function getReviewThemeImageUrl(reviewData: ReviewShareData | null): string {
   return toProxyImageUrl(getRawReviewThemeImageUrl(reviewData));
 }
 
@@ -137,7 +121,7 @@ function ReviewSharePage() {
   const [previewSceneSize, setPreviewSceneSize] = useState(0);
 
   const selected = templates.find((template) => template.id === selectedTemplate) ?? templates[0];
-  const reviewData = state?.reviewData ?? fallbackReview;
+  const reviewData = state?.reviewData ?? null;
   const rawThemeImageUrl = getRawReviewThemeImageUrl(reviewData);
   const proxiedThemeImageUrl = getReviewThemeImageUrl(reviewData);
   const [themeImageUrl, setThemeImageUrl] = useState(proxiedThemeImageUrl);
@@ -183,7 +167,8 @@ function ReviewSharePage() {
     setIsSharePending(false);
   };
 
-  const displayData = useMemo<ShareDisplayData>(() => {
+  const displayData = useMemo<ShareDisplayData | null>(() => {
+    if (!reviewData) return null;
     const memberCount = Array.isArray(reviewData.participantList)
       ? reviewData.participantList.length
       : reviewData.participantCnt;
@@ -255,6 +240,9 @@ function ReviewSharePage() {
       if (uploadedImage) URL.revokeObjectURL(uploadedImage);
     };
   }, [uploadedImage]);
+
+  // 화면 이동 때 넘겨받은 후기가 없으면(새로고침·주소 직접 입력·링크 공유) 예시 대신 404 (#461)
+  if (!displayData) return <NotFoundPage />;
 
   const handleThemeImageError = (failedUrl: string) => {
     setThemeImageUrl(current => {
@@ -431,9 +419,7 @@ function ReviewSharePage() {
         <TitleGroup>
           <Title>방탈출 후기 템플릿</Title>
           <SubTitle>
-            {state?.reviewData
-              ? '내 후기 정보를 템플릿에 얹어 공유 이미지처럼 확인할 수 있어요.'
-              : '후기 정보가 없어 예시 템플릿으로 미리보기를 보여주고 있어요.'}
+            내 후기 정보를 템플릿에 얹어 공유 이미지처럼 확인할 수 있어요.
           </SubTitle>
         </TitleGroup>
         <ActionGroup>
