@@ -48,9 +48,10 @@ function Header() {
 
   // 검색 함수
   const handleHeaderSearch = (value: string) => {
-    console.log('[검색 실행]', value);
-    if (!value) return;
-    navigate('/search', { state: { keyword: value } });
+    const trimmed = value.trim();
+    if (!trimmed) return;
+    navigate('/search', { state: { keyword: trimmed } });
+    setIsVisibleMenu(false);
   };
 
   // 반응형 함수
@@ -95,6 +96,28 @@ function Header() {
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isVisibleMenu]);
+
+  // 프로필 모달 참조를 위한 ref
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  // 프로필 모달 외부 클릭·ESC 시 닫기
+  useEffect(() => {
+    if (!isVisibleProfile) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(event.target as Node | null)) {
+        setIsVisibleProfile(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsVisibleProfile(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isVisibleProfile]);
 
   // 페이지 이동 시 프로필 모달 닫기
   useEffect(() => {
@@ -198,7 +221,7 @@ function Header() {
             </SearchInputWrapper>
             {/* 로그인, 프로필 */}
             {isLoggedIn ? (
-              <ProfileWrapper>
+              <ProfileWrapper ref={profileRef}>
                 <CircleButton onClick={() => setIsVisibleProfile(!isVisibleProfile)}>
                   <StyledProfileIcon />
                 </CircleButton>

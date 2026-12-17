@@ -15,8 +15,9 @@ function LandingSection3() {
   const [keyword, setKeyword] = useState('');
 
   const goToSearchPage = () => {
-    if (!keyword) return;
-    navigate('/search', { state: { keyword } });
+    const trimmed = keyword.trim();
+    if (!trimmed) return;
+    navigate('/search', { state: { keyword: trimmed } });
   };
 
   return (
