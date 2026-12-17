@@ -1,4 +1,5 @@
 import './App.css';
+import type { ReactElement } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import MainLayOut from '../widgets/MainLayOut';
 import MainPage from '../pages/MainPage';
@@ -20,8 +21,10 @@ import SerachPage from '../pages/SerachPage';
 import ReviewDetailPage from '../pages/ReviewDetailPage';
 import ReviewSharePage from '../pages/ReviewSharePage';
 import NotFoundPage from '../pages/NotFoundPage';
+import LoginRequiredPage from '../pages/LoginRequiredPage';
 import DatePickerGlobalStyle from '../shared/styles/DatePickerGlobalStyle';
 import useAuthSession from '../shared/hooks/useAuthSession';
+import { isLoggingOut } from '../shared/auth/sessionState';
 import TermsPage from '../pages/TermsPage';
 import PrivacyPage from '../pages/PrivacyPage';
 import LandingPage from '../pages/LandingPage';
@@ -34,6 +37,10 @@ function LegacyHomeRedirect() {
 
 function App() {
   const isLoggedIn = useAuthSession();
+  // 비로그인이면 404 대신 로그인 안내. 로그아웃 처리 중에는 보던 화면 유지 (#462)
+  const memberOnly = (page: ReactElement) => (
+    isLoggedIn === null ? <div>로딩 중…</div> : isLoggedIn || isLoggingOut() ? page : <LoginRequiredPage />
+  );
 
   // 지도 스크립트는 GoogleMapComponent에서만 불러옴. 여기서 감싸면 스크립트가 막힐 때 전체 화면이 멈춤 (#432)
   return (
@@ -81,23 +88,23 @@ function App() {
           {/* 마이 페이지 */}
           <Route
             path="/mypage"
-            element={isLoggedIn === null ? <div>로딩 중…</div> : isLoggedIn ? <MyPage /> : <NotFoundPage />}
+            element={memberOnly(<MyPage />)}
           />
           <Route
             path="/mypage/preferences"
-            element={isLoggedIn === null ? <div>로딩 중…</div> : isLoggedIn ? <PreferencesPage /> : <NotFoundPage />}
+            element={memberOnly(<PreferencesPage />)}
           />
           <Route
             path="/mypage/reservations"
-            element={isLoggedIn === null ? <div>로딩 중…</div> : isLoggedIn ? <ReservationsPage /> : <NotFoundPage />}
+            element={memberOnly(<ReservationsPage />)}
           />
           <Route
             path="/mypage/favorites"
-            element={isLoggedIn === null ? <div>로딩 중…</div> : isLoggedIn ? <FavoritesPage /> : <NotFoundPage />}
+            element={memberOnly(<FavoritesPage />)}
           />
           <Route
             path="/mypage/reviews"
-            element={isLoggedIn === null ? <div>로딩 중…</div> : isLoggedIn ? <ReviewsPage /> : <NotFoundPage />}
+            element={memberOnly(<ReviewsPage />)}
           />
 
           {/* 성향조사 페이지 */}

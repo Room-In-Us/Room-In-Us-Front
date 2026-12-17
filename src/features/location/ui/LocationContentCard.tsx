@@ -15,6 +15,7 @@ import { postThemeLikeAPI, deleteThemeLikeAPI } from '../../../features/like/api
 import PopUpModal from '../../../shared/components/PopUpModal';
 import useAuthSession from '../../../shared/hooks/useAuthSession';
 import type { ThemeResponse } from '../../../shared/types/theme';
+import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 
 type LocationContentCardProps = {
   data: ThemeResponse;
@@ -72,6 +73,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
   const handleFavoriteClick = (event: React.MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
     const adding = !isHeartActive;
+    if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (!isLoggedIn) {
       trackFavorite(themeId, adding, 'need_login');
       setIsLoginModalOpen(true);
@@ -183,7 +185,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
     </ContentWrapper>

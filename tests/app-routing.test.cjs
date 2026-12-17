@@ -26,7 +26,7 @@ function sourcePath(relative) {
 
 // Real App, layout, React rendering and React Router matching/history run here.
 // Pages, map loading and auth snapshots are local stand-ins: no API or map script runs.
-function appHarness({ loggedIn = false, isMobile = false } = {}) {
+function appHarness({ loggedIn = false, isMobile = false, loggingOut = false } = {}) {
   const cache = new Map(), atoms = new Map(), writes = [];
   const badge = name => () => React.createElement('span', { 'data-ui': name });
   const component = name => {
@@ -48,6 +48,7 @@ function appHarness({ loggedIn = false, isMobile = false } = {}) {
         useSetRecoilState: key => value => { atoms.set(key, value); writes.push({ key, value }); },
       };
       if (id.endsWith('/hooks/useAuthSession')) return { __esModule: true, default: () => loggedIn };
+      if (id.endsWith('/auth/sessionState')) return { isLoggingOut: () => loggingOut };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.endsWith('/widgets/MainLayOut')) return load('src/widgets/MainLayOut.tsx');
       if (id.endsWith('/model/locationAtom')) return load('src/features/location/model/locationAtom.ts');
@@ -67,6 +68,7 @@ function appHarness({ loggedIn = false, isMobile = false } = {}) {
     App, atoms, writes,
     tree: () => App(),
     setLoggedIn: value => { loggedIn = value; },
+    setLoggingOut: value => { loggingOut = value; },
     render(location) { return renderToStaticMarkup(React.createElement(StaticRouter, { location }, React.createElement(App))); },
     routes() { return router.createRoutesFromElements(App().props.children[0].props.children); },
   };
@@ -97,14 +99,17 @@ test('all public routes preserve direct entry/refresh matching under all three a
   }
 });
 
-test('protected routes retain loading → member page/404 with no login redirect added', () => {
+// #202 때 비로그인 마이페이지는 404였으나 로그인 안내로 바꿈 (#462)
+test('protected routes show loading → member page, and the login prompt instead of 404 when logged out (#462)', () => {
   const app = appHarness({ loggedIn: null });
   for (const [url, page] of protectedRoutes) {
     app.setLoggedIn(null); const loading = app.render(url);
     assert.match(loading, /로딩 중…/); assert.doesNotMatch(loading, /data-page=/);
-    app.setLoggedIn(false); assert.match(app.render(url), /data-page="NotFoundPage"/);
+    app.setLoggedIn(false); assert.match(app.render(url), /data-page="LoginRequiredPage"/); assert.doesNotMatch(app.render(url), /NotFoundPage/);
     app.setLoggedIn(true); assert.match(app.render(url), new RegExp(`data-page="${page}"`));
-    app.setLoggedIn(false); assert.match(app.render(url), /data-page="NotFoundPage"/);
+    // 로그아웃 응답을 기다리는 동안에는 보던 화면을 그대로 둠
+    app.setLoggingOut(true); app.setLoggedIn(false); assert.match(app.render(url), new RegExp(`data-page="${page}"`));
+    app.setLoggingOut(false); assert.match(app.render(url), /data-page="LoginRequiredPage"/);
   }
 });
 

@@ -27,6 +27,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
   const clock = createTimers(), { timers } = clock;
   const dataLayer = [];
   let currentLoggedIn = loggedIn;
+  const authSession = { generation: 0, expired: new Set() };
   let cursor = 0, changed = false, tree, unmounted = false;
   const setAtom = (key, value) => { atoms[key] = typeof value === 'function' ? value(atoms[key]) : value; writes.push({ key, value: atoms[key] }); changed = true; };
   const setter = key => { if (!setters.has(key)) setters.set(key, value => setAtom(key, value)); return setters.get(key); };
@@ -79,6 +80,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
         useRecoilValue: key => atoms[key], useSetRecoilState: setter, useRecoilState: key => [atoms[key], setter(key)],
       };
       if (id.endsWith('/hooks/useAuthSession')) return { __esModule: true, default: () => currentLoggedIn };
+      if (id.endsWith('/auth/sessionState')) return { getAuthSessionGeneration: () => authSession.generation, hasAuthSessionExpired: generation => authSession.expired.has(generation) };
       if (id.endsWith('/api/themeLikeAPI') && !deferLikes) return { postThemeLikeAPI: id => { mutations.push(['post', id]); return Promise.resolve(); }, deleteThemeLikeAPI: id => { mutations.push(['delete', id]); return Promise.resolve(); } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.includes('app/API')) return { api };
@@ -119,6 +121,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
     update(next) { Object.assign(props, next); return render(); },
     setParams(next) { for (const key of Object.keys(params)) delete params[key]; Object.assign(params, next); return render(); },
     setLoggedIn(next) { currentLoggedIn = next; return render(); },
+    authSession,
     setAtom(key, value, options) { setAtom(key, value); return render(options); },
     flushEffects() { effects.splice(0).forEach(effect => effect()); },
     click(textValue, event = {}) { const result = nodes(node => typeof node.props.onClick === 'function' && text(node) === textValue)[0].props.onClick(event); render(); return result; },
@@ -642,6 +645,19 @@ test('optimistic likes: logout and unmount discard pending success/failure witho
   }
 });
 
+
+test('#462 likes: a session that expires during the request shows the login prompt; checking-login clicks do nothing', async () => {
+  const m = likeCard(); toggleHeart(m);
+  m.authSession.expired.add(0); m.setLoggedIn(false); await m.settle();
+  m.requests[0].reject(axiosFailure(401)); await m.settle(); m.render();
+  assert.equal(heartActive(m), false); assert.equal(m.children('PopUpModal')[0].props.isOpen, true);
+  const checking = mount(themeUI('ThemeOverviewCard'), { props: { themeData: themeDetail() }, loggedIn: null, deferLikes: true }); checking.render();
+  toggleHeart(checking); assert.equal(checking.children('PopUpModal')[0].props.isOpen, false); assert.equal(checking.requests.length, 0);
+  checking.click('일정에 추가하기'); assert.equal(checking.children('PopUpModal')[0].props.isOpen, false);
+  for (const ui of ['ThemeDetailPage', 'ReviewDetailPage']) assert.match(fs.readFileSync(path.join(root, 'src/pages', ui + '.tsx'), 'utf8'), /if \(isLoggedIn === null\) return;[\s\S]*if \(isLoggedIn === null\) return;/);
+  const review = mount(themeUI('ThemeReviewSection'), { props: { themeId: 7, reviewRefetchKey: 0 }, loggedIn: null }); review.render();
+  review.click('후기 작성하기'); assert.equal(review.children('PopUpModal')[0].props.isOpen, false); assert.notEqual(review.atoms.reviewModalState, true);
+});
 
 test('review tags: ENTRY_DELAY matches the editing option; other labels, order, icons and unknown fallback stay unchanged', () => {
   const tags = ['AGING', 'DEVICE_ERROR', 'ENTRY_DELAY', 'SAME_DAY_BOOKING', 'EARLY_EXIT', 'UNREGISTERED'];
