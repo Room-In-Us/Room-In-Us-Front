@@ -8,6 +8,8 @@ import CustomPagination from '../../../shared/components/CustomPagination';
 import useDevice from '../../../shared/hooks/useDevice';
 import useDebouncedCallback from '../../../shared/hooks/useDebouncedCallback';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import { useRecoilState } from 'recoil';
+import { searchKeywordState, searchPageState } from '../model/searchAtom';
 import NoDataImg from '../../../shared/assets/images/common/noData/noDataImageLarge.png';
 import type { Location } from 'react-router-dom';
 import type { ThemeResponse } from '../../../shared/types/theme';
@@ -23,7 +25,10 @@ export default function SearchSection() {
   const keywordFromState = location.state?.keyword ?? '';
   const navigationType = useNavigationType();
   const submittedKeyword = useRef<string | null>(navigationType === 'PUSH' ? keywordFromState : null);
-  const [keyword, setKeyword] = useState(keywordFromState);
+  // 새로 검색해 들어오면(PUSH) 넘겨받은 검색어, 뒤로 오면 화면 안에서 마지막으로 쓴 검색어·페이지를 쓴다.
+  const [savedKeyword, setSavedKeyword] = useRecoilState(searchKeywordState);
+  const isRestoring = useRef(navigationType !== 'PUSH' && savedKeyword !== null).current;
+  const [keyword, setKeyword] = useState(isRestoring ? savedKeyword ?? '' : keywordFromState);
   const isTypingSearch = useRef(false);
   const requestGeneration = useRef(0);
   const requestContext = useRef<{ keyword: string } | null>(null);
@@ -39,7 +44,7 @@ export default function SearchSection() {
   
   const [themes, setThemes] = useState<ThemeResponse[]>([]);
 
-  const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useRecoilState(searchPageState);
   const itemsPerPage = isMobile ? 4 : 16;
   const adjustedTotalPages = Math.ceil(themes.length / itemsPerPage);
 
@@ -55,12 +60,18 @@ export default function SearchSection() {
   const handleSearch = useCallback(async () => {
     const context = requestContext.current;
     if (!context || context.keyword !== keyword) return;
+    // 헤더 검색(#446)처럼 앞뒤 공백을 지운다. 빈 검색어는 전체 검색이고, 공백만 있으면 요청하지 않는다.
+    const query = keyword.trim();
+    if (keyword && !query) {
+      if (submittedKeyword.current === keyword) submittedKeyword.current = null;
+      return;
+    }
     const generation = ++requestGeneration.current;
     const isCurrent = () => requestContext.current === context
       && requestGeneration.current === generation && context.keyword === keyword;
     try {
       const data = await getThemesAPI({
-        keyword: keyword || undefined,
+        keyword: query || undefined,
         page: 1,
         size: 10000,
       });
@@ -69,10 +80,9 @@ export default function SearchSection() {
       const results = data.contents || [];
       if (submittedKeyword.current === context.keyword) {
         submittedKeyword.current = null;
-        trackSearch(context.keyword, results.length);
+        trackSearch(query, results.length);
       }
       setThemes(results);
-      setCurrentPage(1);
     } catch (error) {
       if (!isCurrent()) return;
       if (submittedKeyword.current === context.keyword) submittedKeyword.current = null;
@@ -80,6 +90,26 @@ export default function SearchSection() {
       setThemes([]);
     }
   }, [keyword]); 
+
+  // 화면 안에서 바꾼 검색어를 보관하고, 검색어가 실제로 바뀔 때만 1페이지로 돌린다.
+  useEffect(() => {
+    setSavedKeyword(keyword);
+  }, [keyword, setSavedKeyword]);
+
+  const lastKeyword = useRef(keyword);
+  useEffect(() => {
+    if (!isRestoring) setCurrentPage(1);
+  }, [isRestoring, setCurrentPage]);
+  useEffect(() => {
+    if (lastKeyword.current === keyword) return;
+    lastKeyword.current = keyword;
+    setCurrentPage(1);
+  }, [keyword, setCurrentPage]);
+
+  // 결과가 줄어 보관된 페이지가 범위를 넘으면 1페이지로 돌린다(결과를 받기 전 빈 목록일 때는 유지).
+  useEffect(() => {
+    if (themes.length > 0 && currentPage > adjustedTotalPages) setCurrentPage(1);
+  }, [themes, currentPage, adjustedTotalPages, setCurrentPage]);
 
   const { debouncedCallback: debounceSearch, cancel: cancelSearch } = useDebouncedCallback(handleSearch);
 
@@ -110,7 +140,10 @@ export default function SearchSection() {
           if (requestContext.current?.keyword !== keyword) return;
           cancelSearch();
           submittedKeyword.current = value;
-          if (value === keyword) return handleSearch();
+          if (value === keyword) {
+            setCurrentPage(1);
+            return handleSearch();
+          }
           setKeyword(value);
         }}
       />

@@ -13,7 +13,7 @@ const Footer: FC<FooterProps> = () => {
       <LeftWrapper>
         <StyledButton onClick={() => window.open('/terms', '_blank', 'width=600,height=800')}>이용약관</StyledButton>
         <Divider>|</Divider>
-        <StyledButton onClick={() => window.open('/privacy', '_blank', 'width=600,height=800')}>개인정보처리방침</StyledButton>
+        <StyledButton onClick={() => window.open('/privacy', '_blank', 'width=600,height=800')}>개인정보 처리방침</StyledButton>
         <Divider>|</Divider>
         <StyledButton onClick={() => window.open('https://www.notion.so/2da2f8c6055280bf9b9cee64427d1468?pvs=106', '_blank')}>문의하기</StyledButton>
       </LeftWrapper>

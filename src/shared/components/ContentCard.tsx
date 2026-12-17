@@ -18,6 +18,7 @@ import useAuthSession from '../hooks/useAuthSession';
 import { scheduleModalState } from '../../features/schedule/modal/scheduleAtom';
 import { useSetRecoilState } from 'recoil';
 import type { ThemeResponse } from '../types/theme';
+import { rememberLoginReturnPath } from '../utils/loginReturnPath';
 
 type ContentCardProps = {
   data: ThemeResponse;
@@ -89,6 +90,7 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
   const handleFavoriteClick = (event: React.MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
     const adding = !isHeartActive;
+    if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (!isLoggedIn) {
       trackFavorite(themeId, adding, 'need_login');
       setIsLoginModalOpen(true);
@@ -230,7 +232,7 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
         subMessage="로그인하시겠습니까?"
         confirmText="확인"
         cancelText="취소"
-        onConfirm={() => navigate('/login')}
+        onConfirm={() => { rememberLoginReturnPath(); navigate('/login'); }}
         onCancel={() => setIsLoginModalOpen(false)}
       />
     </ContentWrapper>

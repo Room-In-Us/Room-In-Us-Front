@@ -317,6 +317,19 @@ for (const [feature, title] of [['genre', 'Genre'], ['level', 'Level']]) {
     back.unmount();
   });
 
+  test(`${feature}: #463 condition change clears old cards, shows loading and stays empty on failure`, async () => {
+    const m = mount(relative); await m.settle();
+    const cards = () => m.find(node => String(node.type).endsWith('/ContentCard')).length;
+    assert.ok(cards() > 0);
+    m.setFailure(true);
+    m.child('PeopleFilter').props.onSelect(4); m.render(); m.render();
+    assert.equal(cards(), 0); assert.notEqual(m.child('Loading'), undefined);
+    await m.settle();
+    assert.equal(cards(), 0); assert.equal(m.child('Loading'), undefined);
+    assert.equal(m.find(node => node.props.alt === '데이터 없음').length, 1);
+    m.unmount();
+  });
+
   test(`${feature}: empty API response preserves the no-data branch`, async () => {
     const m = mount(relative, { themes: [] }); await m.settle();
     assert.equal(m.find(node => node.props.alt === '데이터 없음').length, 1);

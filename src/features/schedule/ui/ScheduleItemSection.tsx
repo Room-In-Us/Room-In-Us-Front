@@ -150,15 +150,10 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
     setReservedAt(finalValue.format("YYYY-MM-DDTHH:mm:ss"));
   }, [visitDate, reservation]);
 
-  const isSubmitEnabled = !!selectedThemeId && (!!visitDate || !!reservedAt);
+  // 날짜·시간 중 하나만 있으면 400이거나 오늘 날짜로 저장된다. 수정 모드는 둘 다 채워져 있다 (#461)
+  const isSubmitEnabled = !!selectedThemeId && !!visitDate && !!reservedAt;
 
   useEffect(() => {
-    console.log('--- ScheduleItemSection 상태 업데이트 ---');
-    console.log('선택된 테마 ID:', selectedThemeId);
-    console.log('선택된 날짜:', visitDate);
-    console.log('버튼 활성화 여부:', isSubmitEnabled);
-    console.log('------------------------------------');
-
     if (onStateChange) {
       const state: ScheduleSubmitState = isSubmitEnabled && selectedThemeId !== null
         ? { selectedThemeId, visitDate, isSubmitEnabled: true, reservedAt }
@@ -251,7 +246,7 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
       {isModal && (selectedTheme ? (
         <ReservedCard 
           isModal={isModal} 
-          data={{ ...selectedTheme, reservedAt }}
+          data={{ ...selectedTheme, reservedAt: visitDate ? reservedAt : null }}
           setSelectedTheme={setSelectedTheme} 
           setSelectedThemeId={setSelectedThemeId}
           hideTrash={mode !== "edit"}

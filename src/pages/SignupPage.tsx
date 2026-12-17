@@ -19,6 +19,8 @@ function SignupPage() {
   // 첫 단계에서만 본다. 새 회원은 약관 단계에서 가입하며 로그인되고 바로 완료 화면으로 넘어가야 함
   useEffect(() => {
     if (isLoggedIn && signupSection === 'nickname') navigate('/', { replace: true });
+    // 소셜 로그인 없이(가입 코드 없이) 주소로 들어오면 로그인 화면으로 (#462)
+    else if (isLoggedIn === false && signupSection === 'nickname' && !localStorage.getItem('userCode')) navigate('/login', { replace: true });
   }, [isLoggedIn, signupSection, navigate]);
 
   // 완료 화면을 보고 떠나면 첫 단계로 되돌린다. 다시 오면 위 규칙으로 홈 이동 (#447)

@@ -16,6 +16,7 @@ import CustomPagination from '../../../shared/components/CustomPagination';
 import BottomSheet from '../../../shared/components/BottomSheet';
 import { sortOptions } from '../../../shared/components/filter/OptionList';
 import NoDataImgLarge from '../../../shared/assets/images/common/noData/noDataImageLarge.png'
+import Loading from '../../../shared/components/Loading';
 
 import type { RegionId, RegionResponse } from '../../location/api/types';
 import type { ThemeResponse, ThemeSortOption } from '../../../shared/types/theme';
@@ -39,6 +40,7 @@ export default function LevelContentSection() {
 
   // 필터링 상태
   const [themeList, setThemeList] = useState<ThemeResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   
   // 지역 필터 관련 상태
   const [regions, setRegions] = useState<RegionResponse[]>([]);
@@ -134,6 +136,9 @@ export default function LevelContentSection() {
       && requestContext.current.activeLevel === activeLevel && requestContext.current.headCount === headCount
       && requestContext.current.selectedSort === selectedSort && requestContext.current.keyword === keyword
       && requestContext.current.regionId === regionId && requestContext.current.zoneIdList === zoneIdList;
+    // 조건이 바뀌면 이전 목록을 바로 비우고 로딩을 표시한다.
+    setThemeList([]);
+    setIsLoading(true);
     const fetchData = async () => {
       try {
         const response = await getLevelListAPI(
@@ -148,9 +153,11 @@ export default function LevelContentSection() {
         );
         if (!isCurrent()) return;
         setThemeList(response.contents);
+        setIsLoading(false);
       } catch (error) {
         if (!isCurrent()) return;
         console.error('숙련도 기반 방탈출 목록 데이터를 불러오는 중 오류 발생:', error);
+        setIsLoading(false);
       }
     };
     fetchData();
@@ -422,7 +429,9 @@ export default function LevelContentSection() {
       )}
 
       {/* 콘텐츠 카드 영역 */}
-      {themeList.length === 0 ? (
+      {isLoading ? (
+        <Loading />
+      ) : themeList.length === 0 ? (
         <NoDataWrapper>
           <img src={NoDataImgLarge} alt="데이터 없음" />
           <NonDataTextWrapper>

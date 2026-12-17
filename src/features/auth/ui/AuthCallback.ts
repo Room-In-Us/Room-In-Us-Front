@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { checkAuthSession } from '../../../shared/auth/authSession';
+import { takeLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 
 const AuthCallback = () => {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ const AuthCallback = () => {
         localStorage.setItem('userCode', userCode);
         // URL 정리
         window.history.replaceState(window.history.state, document.title, window.location.pathname);
-        navigate('/signup');
+        navigate('/signup', { replace: true });
         return;
       }
 
@@ -46,7 +47,8 @@ const AuthCallback = () => {
 
         // URL 정리
         window.history.replaceState(window.history.state, document.title, window.location.pathname);
-        navigate('/');
+        // 로그인 안내에서 왔으면 보던 화면으로. 콜백은 기록에 남기지 않음 (#462)
+        navigate(takeLoginReturnPath(), { replace: true });
         return;
       }
 

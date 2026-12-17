@@ -13,7 +13,6 @@ export const getThemeDetailAPI = async (
 ): Promise<ThemeDetailResponse> => {
   try {
     const response = await api.get<ThemeDetailResponse>(`themes/${themeId}`);
-    console.log('테마 상세 조회 api 요청 성공:', response);
     return response.data;
   } catch (error) {
     console.error('테마 상세 조회 api 요청 실패:', error);
@@ -27,7 +26,6 @@ export const getThemePriceAPI = async (
 ): Promise<ThemePriceResponse[]> => {
   try {
     const response = await api.get<ThemePriceResponse[]>(`themes/${themeId}/price`);
-    console.log('테마 가격 조회 api 요청 성공:', response);
     return response.data;
   } catch (error) {
     console.error('테마 가격 조회 api 요청 실패:', error);
@@ -47,7 +45,6 @@ export const getThemeReviewsListAPI = async (
   };
   try {
     const response = await api.get<ThemeReviewListResponse>(`themes/${themeId}/reviews`, { params });
-    console.log('테마 후기 목록 조회 api 요청 성공:', response);
     return response.data;
   } catch (error) {
     console.error('테마 후기 목록 조회 api 요청 실패:', error);

@@ -34,7 +34,7 @@ function HeaderProfileModal({ visible }: HeaderProfileModalProps) {
 
   // 로그아웃 함수
   const handleLogout = async () => {
-    invalidateAuthSession();
+    invalidateAuthSession('logout');
     const generation = getAuthSessionGeneration();
     try {
       // 서버 로그아웃

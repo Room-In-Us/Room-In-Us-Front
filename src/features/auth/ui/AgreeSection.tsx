@@ -93,7 +93,6 @@ function AgreeSection() {
         isPrivacyAgreed: agreePrivacy,
         isMarketingAgreed: agreeMarketing,
       };
-      console.log('전송 데이터:', payload);
 
       // 회원가입 API 호출
       const signupRequest = postSignupAPI(payload);
@@ -101,7 +100,6 @@ function AgreeSection() {
       const response = await signupRequest;
       attempt.status = 'succeeded';
       if (!isCurrent()) return;
-      console.log('회원가입 API 응답:', response);
       // 가입 성공과 자동 로그인 성공을 구분한다. 토큰 없는 성공의 후속 UX는
       // 확인되지 않았으므로 현재 화면을 유지하고 실패로 안내하지 않는다.
       if (!response.accessToken) return;
