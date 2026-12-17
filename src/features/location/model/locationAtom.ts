@@ -1,5 +1,6 @@
 import { atom } from 'recoil';
-import type { RegionId, SeoulZoneStoreResponse, StoreId, ZoneId, ZoneStoreResponse } from '../api/types';
+import type { RegionId, SeoulZoneStoreResponse, StoreId, StoreSortOption, ZoneId, ZoneStoreResponse } from '../api/types';
+import type { ThemeSortOption } from '../../../shared/types/theme';
 
 export interface LocationMapCenter {
   lat: number;
@@ -38,6 +39,23 @@ export const zoneId = atom<ZoneId | null>({
 export const storePageNumber = atom<number>({
   key: 'storePageNumber',
   default: 1,
+});
+
+// 매장 목록 정렬 (매장에 들어갔다 돌아와도 페이지와 함께 유지)
+export const storeSortOption = atom<StoreSortOption>({
+  key: 'storeSortOption',
+  default: 'RECOMMEND',
+});
+
+// 매장 테마 목록의 인원·정렬 (테마 상세에서 뒤로 와도 유지, 장르·숙련도 #316과 같은 방식)
+export const storeThemeHeadCount = atom<number>({
+  key: 'storeThemeHeadCount',
+  default: 2,
+});
+
+export const storeThemeSort = atom<ThemeSortOption>({
+  key: 'storeThemeSort',
+  default: 'HIGH_SATISFACTION_LEVEL',
 });
 
 // 매장 ID

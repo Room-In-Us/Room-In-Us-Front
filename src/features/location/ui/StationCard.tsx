@@ -19,6 +19,7 @@ import {
   centerLatAndLng,
   storeInfoList,
   zoomLevel,
+  storeSortOption,
 } from '../../../features/location/model/locationAtom';
 import { getSeoulZonesInfoAPI, getSeoulZoneStoreListAPI, getZoneStoreListAPI } from '../api/locationAPI';
 import { stationLineConversion } from '../../../shared/utils/stationLineUtils';
@@ -43,7 +44,8 @@ function StationCard() {
   const [storeList, setStoreList] = useRecoilState(storeInfoList); // 매장 리스트
   const [, setZoomLevel] = useRecoilState(zoomLevel); // 줌 레벨
   const [isSortOpen, setIsSortOpen] = useState(false);
-  const [sortStatus, setSortStatus] = useState<StoreSortOption>('RECOMMEND');
+  // 매장에 들어갔다 돌아와도 페이지(storePageNumber)와 함께 유지되도록 Recoil에 둔다.
+  const [sortStatus, setSortStatus] = useRecoilState(storeSortOption);
   const [stationDisplayZoneName, setStationDisplayZoneName] = useState<string | null>('');
 
   // 반응형 함수
@@ -94,6 +96,18 @@ function StationCard() {
       isActive = false;
     };
   }, [isZoneId, CapitalZoneName]);
+
+  // 구역이 바뀌면 응답을 기다리지 않고 이전 구역 목록·페이지 수를 비운다.
+  useEffect(() => {
+    setStoreList([]);
+    setTotalPages(0);
+  }, [isZoneId, selectedRegionId, setStoreList]);
+
+  // 정렬을 바꾸면 1페이지부터 본다.
+  const handleSortSelect = (sort: StoreSortOption) => {
+    setSortStatus(sort);
+    setCurrentPage(1);
+  };
 
   // 서울 구역 매장 목록 조회
   useEffect(() => {
@@ -148,7 +162,10 @@ function StationCard() {
           setZoomLevel(14); // 줌 레벨
         }
       } catch (error) {
+        if (!isActive) return;
         console.error('구역 매장 목록 데이터를 불러오는 중 오류 발생:', error);
+        setStoreList([]);
+        setTotalPages(0);
       }
     };
     fetchData();
@@ -244,13 +261,13 @@ function StationCard() {
               <StyledDownArrowIcon isSortOpen={isSortOpen} />
               {isSortOpen && (
                 <SortModalWrapper>
-                  <SortOption onClick={() => setSortStatus('RECOMMEND')}>
+                  <SortOption onClick={() => handleSortSelect('RECOMMEND')}>
                     <SortText>추천 순</SortText>
                   </SortOption>
-                  <SortOption onClick={() => setSortStatus('MANY_THEME')}>
+                  <SortOption onClick={() => handleSortSelect('MANY_THEME')}>
                     <SortText>테마 많은 순</SortText>
                   </SortOption>
-                  <SortOption onClick={() => setSortStatus('NAME')}>
+                  <SortOption onClick={() => handleSortSelect('NAME')}>
                     <SortText>가나다 순</SortText>
                   </SortOption>
                 </SortModalWrapper>

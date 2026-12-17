@@ -20,7 +20,7 @@ const theme = themeId => ({
 const zone = (zoneId, zoneName) => ({ zoneId, zoneName, storeCount: 3, themeCount: 5 });
 
 // Real API functions run against a deferred in-memory transport. No HTTP is sent.
-function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn = false, copyFails = false, mapsLoaded = true, props = {} } = {}) {
+function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn = false, copyFails = false, mapsLoaded = true, props = {}, initialAtoms = {} } = {}) {
   const files = {
     store: 'src/features/location/ui/StoreCard.tsx', page: 'src/pages/LocationPage.tsx',
     card: 'src/features/location/ui/LocationContentCard.tsx',
@@ -30,6 +30,8 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
     locationStoreId: storeId, locationRegionId: 1, stationCardVisible: false, storeCardVisible: false,
     selectedLocationRegionId: null, zoneId: null, zoneName: null, storeCount: null, themeCount: null,
     storePageNumber: 1, storeInfoList: [], centerLatAndLng: { lat: 37, lng: 127 }, zoomLevel: 12,
+    storeSortOption: 'RECOMMEND', storeThemeHeadCount: 2, storeThemeSort: 'HIGH_SATISFACTION_LEVEL',
+    ...initialAtoms,
   };
   const slots = [], setters = new Map(), requests = [], writes = [], copied = [], timers = [], navigation = [], mutations = [];
   let cursor = 0, pending = [], changed = false, tree;
@@ -333,4 +335,34 @@ test('location theme card keeps detail navigation, mock likes and logged-out log
       assert.equal(m.mutations.length, 0); assert.equal(m.find(n => n.props.message?.includes('로그인 후'))[0].props.isOpen, true);
     }
   }
+});
+
+test('#463 store info without homepage or contact shows "-" with no copy icon or link', async () => {
+  const m = mount('store'); m.render();
+  m.info()[0].resolve({ ...detail(1), storeWebsiteUrl: null, storeContact: '  ' }); await m.settle();
+  const copies = m.find(n => String(n.type).includes('/copyIcon.svg'));
+  assert.equal(copies.length, 1); copies[0].props.onClick(); await m.settle();
+  assert.deepEqual(m.copied, [detail(1).storeAddress]);
+  const texts = m.find(n => Object.hasOwn(n.props, 'rel'));
+  assert.equal(texts[0].props.href, undefined); assert.equal(texts[0].props.children, '-');
+  assert.equal(m.text().includes('null'), false);
+});
+
+test('#463 store theme headcount and sort live in Recoil so they survive theme detail and back', async () => {
+  const m = mount('store'); m.render();
+  m.find(n => String(n.type).endsWith('/LocationPeopleFilter'))[0].props.onSelect(4); m.render();
+  m.find(n => String(n.type).endsWith('/LocationSortFilter'))[0].props.onSelect('LOW_PRICE'); m.render();
+  assert.equal(m.atoms.storeThemeHeadCount, 4); assert.equal(m.atoms.storeThemeSort, 'LOW_PRICE'); m.unmount();
+  const back = mount('store', { initialAtoms: { storeThemeHeadCount: 4, storeThemeSort: 'LOW_PRICE' } }); back.render();
+  assert.deepEqual(plain(back.themes()[0].params), { storeId: 1, headcount: 4, page: 1, size: 10000, sortOption: 'LOW_PRICE' });
+  assert.equal(back.find(n => String(n.type).endsWith('/LocationPeopleFilter'))[0].props.selected, 4);
+});
+
+test('#463 location theme card shows per-person price for 2+ people and 혼방가 for 1 person like ContentCard', () => {
+  const price = (headCount, value) => {
+    const m = mount('card', { props: { data: { ...theme(93), price: value, maxHeadcount: 6 }, headCount, type: 'location' } }); m.render();
+    return (m.text().replace(/\s+/g, ' ').match(/(?:혼방가)?₩.*$/) || [''])[0].trim();
+  };
+  assert.equal(price(4, 100000), '₩ 100,000 (1인 ₩ 25,000)');
+  assert.equal(price(1, 20000), '혼방가₩ 20,000');
 });
