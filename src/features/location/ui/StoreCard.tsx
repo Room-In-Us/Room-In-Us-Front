@@ -84,7 +84,6 @@ function StoreCard() {
       try {
         const response = await getLocationStoreInfoAPI(storeId);
         if (!isActive) return;
-        console.log('매장 상세 정보: ', response);
         setStoreInfo(response);
       } catch (error) {
         console.error('매장 상세 정보 데이터를 불러오는 중 오류 발생:', error);
@@ -110,7 +109,6 @@ function StoreCard() {
       try {
         const response = await getLocationListAPI(storeId, headCount, 1, 10000, selectedSort);
         if (!isActive) return;
-        console.log('테마 목록: ', response.contents);
         setThemeList(response.contents);
       } catch (error) {
         console.error('테마 목록 데이터를 불러오는 중 오류 발생:', error);

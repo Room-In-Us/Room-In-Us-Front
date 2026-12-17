@@ -80,7 +80,6 @@ function StationCard() {
       try {
         const response = await getSeoulZonesInfoAPI(isZoneId);
         if (!isActive) return;
-        console.log('서울 구역 상세정보: ', response);
         setZoneInfo(response);
         setStationList(response.stationList);
         setStationDisplayZoneName(CapitalZoneName);
@@ -111,7 +110,6 @@ function StationCard() {
         if (isZoneId > 0 && isZoneId < 17) {
           const response = await getSeoulZoneStoreListAPI(isZoneId, currentPage, isMobile ? 6 : 10, sortStatus);
           if (!isActive) return;
-          console.log('서울 구역 매장 목록: ', response);
           setTotalPages(response.storeData.totalPages);
           setCenterLatAndLng({
             // 구역 중앙 좌표
@@ -137,7 +135,6 @@ function StationCard() {
             sortStatus,
           );
           if (!isActive) return;
-          console.log('수도권 구역 매장 목록: ', response);
           setTotalPages(response.storeData.totalPages);
           setCenterLatAndLng({
             // 구역 중앙 좌표

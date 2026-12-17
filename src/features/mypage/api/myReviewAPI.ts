@@ -25,7 +25,6 @@ export const getMyReviewAPI = async (
     }
 
     const response = await api.get<PageResponse<MyReviewListItem>>('members/reviews', { params });
-    console.log('작성한 후기 목록 api 요청 성공: ', response);
 
     return response.data.contents;
   } catch (error) {
@@ -40,7 +39,6 @@ export const deleteMyReviewAPI = async (
 ): Promise<ReviewMutationResponse> => {
   try {
     const response = await api.delete<ReviewMutationResponse>(`themes/${themeId}/reviews/${reviewId}`);
-    console.log('후기 삭제 성공:', response);
     return response.data;
   } catch (error) {
     console.error('후기 삭제 실패:', error);
@@ -55,7 +53,6 @@ export const putMyReviewAPI = async (
 ): Promise<ReviewMutationResponse> => {
   try {
     const response = await api.put<ReviewMutationResponse>(`themes/${themeId}/reviews/${reviewId}`, data);
-    console.log('후기 수정 성공:', response);
     return response.data;
   } catch (error) {
     console.error('후기 수정 실패:', error);

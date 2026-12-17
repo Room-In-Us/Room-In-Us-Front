@@ -23,7 +23,6 @@ export const getMyReservationsAPI = async (
     };
 
     const response = await api.get<GetThemeReservationListResponse>('members/reservations', { params });
-    console.log('예약한 방탈출 목록 api 요청 성공: ', response);
 
     return response.data;
   } catch (error) {
@@ -42,7 +41,6 @@ export const addReservationsAPI = async (
     };
 
     const response = await api.post<PostThemeReservationResponse>(`themes/${themeId}/reservations`, params);
-    console.log('방탈출 테마 예약 생성 api 요청 성공: ', response);
 
     return response.data;
   } catch (error) {
@@ -65,7 +63,6 @@ export const deleteReservationAPI = async (
       `themes/${themeId}/reservations/${reservationId}`,
       {params},
     );
-    console.log('예약한 방탈출 목록 삭제 성공: ', response);
 
     return response.data;
   } catch (error) {
@@ -86,7 +83,6 @@ export const patchReservationAPI = async (
       `themes/${themeId}/reservations/${reservationId}`,
       body,
     );
-    console.log('예약한 방탈출 목록 수정 성공: ', response);
 
     return response.data;
   } catch (error) {

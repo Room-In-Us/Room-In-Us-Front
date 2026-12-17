@@ -1,4 +1,5 @@
 import { navigateAfterAnalytics, track } from '../shared/utils/analytics';
+import axios from 'axios';
 import styled from 'styled-components';
 import NoiseFilter from '../shared/assets/icons/login/loginNoiseFilter.svg';
 import TextLogo from '../shared/assets/icons/common/textLogo.svg?react';
@@ -9,7 +10,8 @@ import useDevice from '../shared/hooks/useDevice';
 import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
 import useAuthSession from '../shared/hooks/useAuthSession';
-import { completeAuthSessionCheck, getAuthSessionGeneration } from '../shared/auth/sessionState';
+import { completeAuthSessionCheck, getAuthSessionGeneration, isAuthSessionCurrent } from '../shared/auth/sessionState';
+import { clearAuthSession } from '../shared/auth/authSession';
 import { getMemberInfoAPI } from '../features/auth/api/memberAPI';
 
 type SocialProviderProps = { type: 'kakao' | 'google' };
@@ -28,10 +30,15 @@ function LoginPage() {
   }, [isLoggedIn, navigate]);
 
   // /login에서는 공통 세션 확인을 건너뛰므로 토큰이 있을 때만 직접 확인. 만료면 재발급 없이 실패해 로그인 화면 유지
+  // 만료(401)면 남은 토큰을 정리. 네트워크 오류 등은 토큰을 그대로 둔다 (#460)
   useEffect(() => {
     if (!localStorage.getItem('accessToken')) return;
     const generation = getAuthSessionGeneration();
-    getMemberInfoAPI().then(() => completeAuthSessionCheck(generation, true)).catch(() => {});
+    getMemberInfoAPI()
+      .then(() => completeAuthSessionCheck(generation, true))
+      .catch((error: unknown) => {
+        if (axios.isAxiosError(error) && error.response?.status === 401 && isAuthSessionCurrent(generation)) clearAuthSession();
+      });
   }, []);
 
   // 카카오 로그인

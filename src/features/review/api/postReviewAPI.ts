@@ -18,7 +18,6 @@ export const postReviewAPI = async (
       `themes/${themeId}/reviews`,
       reviewData,
     );
-    console.log('후기 작성 api 요청 성공:', response.data);
 
     return {
       success: true,

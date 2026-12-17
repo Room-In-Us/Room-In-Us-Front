@@ -8,7 +8,6 @@ import type { MemberIdPathParam, MemberInfoResponse } from "./types";
 export const getMemberInfoAPI = async (): Promise<MemberInfoResponse> => {
   try {
     const response = await api.get<MemberInfoResponse>('members');
-    console.log('내 정보 조회 api 요청 성공:', response);
 
     return response.data;
   } catch (error) {
@@ -25,7 +24,6 @@ export const getUserInfoAPI = async (
 ): Promise<MemberPreferenceResponse> => {
   try {
     const response = await api.get<MemberPreferenceResponse>(`members/${memberId}/preferences`);
-    console.log('유저 정보 조회 api 요청 성공:', response);
 
     return response.data;
   } catch (error) {

@@ -143,11 +143,6 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
     if (!operation) return;
     const saved: SavedReservation = { kind: mode, year: format(currentMonth, "yyyy"), month: format(currentMonth, "MM") };
 
-    console.log('--- API 요청 데이터 확인 ---');
-    console.log('Theme ID:', selectedThemeId);
-    console.log('Reserved At:', reservedAt);
-    console.log('---------------------------');
-
     try {
       if (mode === "edit") {
         if (!reservation) return;
