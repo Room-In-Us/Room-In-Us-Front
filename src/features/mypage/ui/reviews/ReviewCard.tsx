@@ -59,6 +59,8 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
   const editGeneration = useRef(0);
   const shareGeneration = useRef(0);
   const thumbnailGeneration = useRef(0);
+  // 삭제 요청 중 연타로 DELETE가 두 번 나가지 않게 동기적으로 잠근다 (#461)
+  const isDeleting = useRef(false);
   const [thumbnail, setThumbnail] = useState<{ target: typeof target; url: string | null }>({ target, url: null });
   const thumbnailUrl = thumbnail.target === target ? thumbnail.url : null;
 
@@ -67,6 +69,7 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
     editGeneration.current += 1;
     shareGeneration.current += 1;
     thumbnailGeneration.current += 1;
+    isDeleting.current = false;
     setThumbnail({ target, url: null });
     setIsOpen(false);
     setIsDeleteModalOpen(false);
@@ -128,17 +131,25 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
   };
 
   const handleDelete = async () => {
-    if (currentTarget.current !== target) return;
+    if (currentTarget.current !== target || isDeleting.current) return;
+    isDeleting.current = true;
     setIsOpen(false);
     try {
       await deleteMyReviewAPI(themeId, reviewId);
       if (currentTarget.current !== target) return;
+      // 성공 뒤에는 잠금을 풀지 않는다. 「삭제 완료」가 그려지기 전 클릭이 다시 DELETE를 보내지 않게.
       setIsDeleteSuccess(true);
     } catch (error) {
       if (currentTarget.current !== target) return;
+      isDeleting.current = false;
       console.error('[ReviewCard] 후기 삭제 실패:', error);
       alert("삭제 중 오류가 발생했습니다.");
     }
+  };
+
+  // 이미지 로드 실패 시, 기본 썸네일로 변경 (ReservedCard와 같은 방식, #461)
+  const handleImageError = () => {
+    setThumbnail({ target, url: DefaultThumbnail });
   };
 
   const handleEdit = async () => {
@@ -231,7 +242,7 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
       onPointerCancel={() => { pressStart.current = null; }}
       onClick={handleCardClick}
     >
-      <Img src={thumbnailUrl || DefaultThumbnail} />
+      <Img src={thumbnailUrl || DefaultThumbnail} onError={handleImageError} />
 
       {isMobile && (
         <MoreWrapper ref={moreRef}>

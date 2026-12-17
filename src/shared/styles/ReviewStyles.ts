@@ -1,4 +1,6 @@
 import styled from "styled-components";
+import type { SyntheticEvent } from "react";
+import ThumbnailImg from "../assets/images/common/thumbnailImg.png";
 
 export const Wrap1 = styled.div`
   display: flex;
@@ -121,7 +123,13 @@ export const ImgSection = styled.div`
   }
 `;
 
-export const ThemeImg = styled.img`
+// 후기 작성·수정 모달 포스터. 주소가 없거나 못 불러오면 기본 썸네일 (#461)
+export const ThemeImg = styled.img.attrs(({ src }) => ({
+  src: src || ThumbnailImg,
+  onError: (e: SyntheticEvent<HTMLImageElement>) => {
+    if (e.currentTarget.getAttribute('src') !== ThumbnailImg) e.currentTarget.src = ThumbnailImg;
+  },
+}))`
   width: 10.875em;
   height: 16.25em;
   border-radius: 0.625em;
