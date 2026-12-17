@@ -11,7 +11,7 @@ test('메인 장르·숙련도 탭은 마지막 요청 응답만 반영 (#459)',
     const src = read(file);
     const effect = src.slice(src.indexOf('useEffect(() => {'), src.indexOf('<SectionWrapper'));
     assert.match(effect, /let ignore = false;/, file);
-    assert.match(effect, /if \(ignore\) return;\s*console\.log/, file);
+    assert.match(effect, /if \(ignore\) return;\s*setThemeList\(response\.contents\)/, file);
     assert.match(effect, /if \(!ignore\) setIsLoading\(false\);/, file);
     assert.match(effect, /return \(\) => \{\s*ignore = true;\s*\};\s*\}, \[active(Genre|Level)\]\);/, file);
   }
