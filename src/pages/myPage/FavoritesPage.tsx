@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
+import { navigateBackWithinApp } from "../../shared/utils/navigation";
 import LeftArrow from "../../shared/assets/icons/common/arrow/leftArrow.svg?react";
 import FavoriteDropDown from "../../features/mypage/ui/favorites/FavoriteDropDown";
 import ContentCardSection from "../../features/mypage/ui/favorites/ContentCardSection";
@@ -15,11 +16,8 @@ function FavoritesPage() {
       <ContentWrapper>
         {/* 뒤로가기 버튼 */}
         {!isMobile && (
-        <BackButtonWrapper onClick={() => navigate('/mypage')}>
+        <BackButtonWrapper type="button" aria-label="뒤로 가기" onClick={() => navigateBackWithinApp(navigate)}>
           <StyledLeftArrow/>
-          <BackButtonText>
-            마이페이지로 돌아가기
-          </BackButtonText>
         </BackButtonWrapper>
         )}
 
@@ -67,7 +65,10 @@ const ContentWrapper = styled.div`
   }
 `;
 
-const BackButtonWrapper = styled.div`
+const BackButtonWrapper = styled.button`
+  padding: 0;
+  border: 0;
+  background: transparent;
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -81,13 +82,6 @@ const StyledLeftArrow = styled(LeftArrow)`
   path {
     fill: var(--RIU_Monochrome-200, #717486);
   }
-`;
-
-const BackButtonText = styled.div`
-  color: var(--RIU_Monochrome-500, #515467);
-  text-align: center;
-  font-family: 'Pretendard-Medium';
-  line-height: normal;
 `;
 
 const TitleWrapper = styled.div`

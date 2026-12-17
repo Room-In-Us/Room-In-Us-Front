@@ -84,7 +84,7 @@ export default function ReservedCard({ data, isModal, hideTrash=false, setSelect
         <Wrapper>
       <ThemeItemBox isMyPage={isMyPage}
         onClick={() => {
-          if (isMyPage) navigate(`/theme/${themeId}`, { state: { backButtonText: '내 후기 목록으로 돌아가기' } });
+          if (isMyPage) navigate(`/theme/${themeId}`);
         }}
       >
         {/* 이미지 영역 */}

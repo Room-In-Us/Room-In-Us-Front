@@ -39,7 +39,7 @@ type ReviewShareData = Pick<MyReviewListItem,
   | 'isEscaped' | 'remainingTime' | 'usedHint' | 'participantCnt'>
   & Partial<Pick<ReviewDraftState, 'participantList' | 'minRecommendedHeadcount' | 'maxRecommendedHeadcount' | 'img'>>
   & { thumbnailUrl?: string; themeImg?: ThemeReservationResponse['themeImg'] };
-type ReviewShareNavigationState = { themeId?: MyReviewListItem['themeId']; backButtonText?: string; reviewData?: ReviewShareData | null };
+type ReviewShareNavigationState = { themeId?: MyReviewListItem['themeId']; reviewData?: ReviewShareData | null };
 type ShareDisplayData = {
   themeName: ReviewShareData['themeName'];
   storeName: ReviewShareData['storeName'];

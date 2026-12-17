@@ -91,7 +91,6 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
     track('review_share_start', { theme_id: themeData.themeId, entry_type: isEditMode ? 'mypage' : 'write_complete' });
     navigate('/review/share', {
       state: {
-        backButtonText: isEditMode ? '후기 수정으로 돌아가기' : '후기 작성으로 돌아가기',
         reviewData: completedReviewData,
         themeId: themeData.themeId,
       },

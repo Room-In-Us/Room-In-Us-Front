@@ -205,7 +205,6 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
     navigate('/review/share', {
       state: {
         themeId: data.themeId,
-        backButtonText: '내 후기 목록으로 돌아가기',
         reviewData: {
           ...data,
           storeName,
