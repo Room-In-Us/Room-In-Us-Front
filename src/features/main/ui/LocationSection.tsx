@@ -62,6 +62,11 @@ const SectionWrapper = styled.section`
   flex-direction: column;
   align-items: center;
 
+  /* 1025~1119px: 70rem이 화면보다 넓어 양옆이 잘리므로 모양 그대로 축소 (#459) */
+  @media (min-width: 1025px) and (max-width: 1119px) {
+    zoom: 0.88;
+  }
+
   @media (max-width: 1024px) {
     width: 43.3125rem;
   }

@@ -44,18 +44,23 @@ function LevelSection() {
 
   // 숙련도 목록 조회
   useEffect(() => {
+    let ignore = false; // 탭을 빨리 바꾸면 늦게 온 이전 탭 응답은 버림 (#459)
     const fetchData = async () => {
       setIsLoading(true);
       try {
         const response = await getLevelListAPI(activeLevel, headCount, 1, 8);
+        if (ignore) return;
         setThemeList(response.contents);
       } catch (error) {
         console.error('숙련도 기반 방탈출 목록 데이터를 불러오는 중 오류 발생:', error);
       } finally {
-        setIsLoading(false);
+        if (!ignore) setIsLoading(false);
       }
     };
     fetchData();
+    return () => {
+      ignore = true;
+    };
   }, [activeLevel]);
 
   return (
@@ -120,6 +125,7 @@ function LevelSection() {
           )}
           { !isDesktop && (
             <StyledSwiper
+              key={activeLevel} // 탭 바꾸면 첫 슬라이드부터
               $isMobile={isMobile}
               pagination={true} 
               modules={[Pagination]}
@@ -133,6 +139,7 @@ function LevelSection() {
                   ))}
                 </ListWrapper>
               </StyledSwiperSlide1>
+              {themeList.length > 4 && (
               <StyledSwiperSlide2>
                 <ListWrapper>
                   {themeList.slice(4, 8).map((items, index) => (
@@ -140,6 +147,7 @@ function LevelSection() {
                   ))}
                 </ListWrapper>
               </StyledSwiperSlide2>
+              )}
             </StyledSwiper>
           )}
         </>
@@ -157,6 +165,11 @@ const SectionWrapper = styled.section`
   flex-direction: column;
   align-items: center;
   gap: 1.875rem;
+
+  /* 1025~1119px: 70rem이 화면보다 넓어 양옆이 잘리므로 모양 그대로 축소 (#459) */
+  @media (min-width: 1025px) and (max-width: 1119px) {
+    zoom: 0.88;
+  }
 
   @media (max-width: 1024px) {
     width: 43.3125rem;
