@@ -84,8 +84,8 @@ export default function RangeItem({ disabled, onChange, value }: RangeItemProps)
     <SliderContainer>
 
       <Wrap>
-        <ItemText2 $disabled={disabled}>자물쇠</ItemText2>
         <ItemText2 $disabled={disabled}>장치</ItemText2>
+        <ItemText2 $disabled={disabled}>자물쇠</ItemText2>
       </Wrap>
 
       <TrackWrapper>
