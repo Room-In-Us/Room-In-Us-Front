@@ -53,17 +53,17 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                     <Wrap4>
                       <ItemText>장치/자물쇠 비율</ItemText>
                       <Asterisk2>*</Asterisk2>
-                      <ValueText>{`${review.lockRatio ?? 0}:${10 - (review.lockRatio ?? 0)}`}</ValueText>
+                      <ValueText>{`${10 - (review.lockRatio ?? 0)}:${review.lockRatio ?? 0}`}</ValueText>
                     </Wrap4>
 
                   <RangeItem 
                     onChange={(value: number) => {
                       setReview(prev => ({
                         ...prev,
-                        lockRatio: Math.round(value / 10),
+                        lockRatio: 10 - Math.round(value / 10),
                       }))
                     }}
-                    value={(review.lockRatio ?? 0) * 10}
+                    value={(10 - (review.lockRatio ?? 0)) * 10}
                   />
 
                 </ItemSection>
@@ -178,17 +178,17 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                 <Wrap4>
                   <ItemText>장치/자물쇠 비율</ItemText>
                   <Asterisk2>*</Asterisk2>
-                  <ValueText>{`${review.lockRatio ?? 0}:${10 - (review.lockRatio ?? 0)}`}</ValueText>
+                  <ValueText>{`${10 - (review.lockRatio ?? 0)}:${review.lockRatio ?? 0}`}</ValueText>
                 </Wrap4>
 
               <RangeItem
                 onChange={(value: number) => {
                   setReview(prev => ({
                     ...prev,
-                    lockRatio: Math.round(value / 10),
+                    lockRatio: 10 - Math.round(value / 10),
                   }))
                 }} 
-                value={(review.lockRatio ?? 0) * 10}
+                value={(10 - (review.lockRatio ?? 0)) * 10}
               />
 
             </ItemSection>

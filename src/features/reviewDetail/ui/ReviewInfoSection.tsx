@@ -205,12 +205,12 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit, onNotFound }:
         <TitleWrapper>
           <SectionTitle>장치/자물쇠 비율</SectionTitle>
           <RatioText>
-            {hasValidLockRatio ? `${lockRatio}:${10 - lockRatio}` : '-'}
+            {hasValidLockRatio ? `${10 - lockRatio}:${lockRatio}` : '-'}
           </RatioText>
         </TitleWrapper>
         <Divider />
         <RangeWrapper>
-          {hasValidLockRatio && <RangeItem disabled={false} onChange={() => {}} value={lockRatio * 10} />}
+          {hasValidLockRatio && <RangeItem disabled={false} onChange={() => {}} value={(10 - lockRatio) * 10} />}
         </RangeWrapper>
       </SectionWrapper>
 
