@@ -1,6 +1,9 @@
+import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styled from 'styled-components';
 import { useRecoilState } from 'recoil';
 import { signupSectionState } from '../features/auth/model/authAtom';
+import useAuthSession from '../shared/hooks/useAuthSession';
 import NoiseFilter from '../shared/assets/icons/login/loginNoiseFilter.svg';
 import TextLogo from '../shared/assets/icons/common/textLogo.svg?react'
 import NicknameSection from '../features/auth/ui/NicknameSection';
@@ -9,7 +12,15 @@ import CompleteSection from '../features/auth/ui/CompleteSection';
 
 function SignupPage() {
   const [signupSection,] = useRecoilState(signupSectionState);
-  
+  const navigate = useNavigate();
+  const isLoggedIn = useAuthSession();
+
+  // 이미 가입한 회원이 /signup에 오면 홈으로 (#440)
+  // 첫 단계에서만 본다. 새 회원은 약관 단계에서 가입하며 로그인되고 바로 완료 화면으로 넘어가야 함
+  useEffect(() => {
+    if (isLoggedIn && signupSection === 'nickname') navigate('/', { replace: true });
+  }, [isLoggedIn, signupSection, navigate]);
+
   return (
     <PageWrapper>
       <StyledTextLogo/>

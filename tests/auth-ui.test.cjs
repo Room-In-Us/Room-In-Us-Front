@@ -169,6 +169,15 @@ test('4-31 signup page retains all three Recoil stages and does not add a reques
   m.setAtom('signupSectionState', 'complete'); assert.equal(m.children('CompleteSection').length, 1); assert.equal(m.requests.length, 0);
 });
 
+test('#440 logged-in visit to /signup goes home; guests and a new member logging in during signup stay', () => {
+  const login = m => { const s = m.sessionState(); s.completeAuthSessionCheck(s.getAuthSessionGeneration(), true); m.render(); };
+  const member = mount('src/pages/SignupPage.tsx'); member.render(); assert.deepEqual(member.navigation, []);
+  login(member); assert.deepEqual(plain(member.navigation), [['/', { replace: true }]]);
+  const guest = mount('src/pages/SignupPage.tsx'); guest.render(); assert.deepEqual(guest.navigation, []); assert.equal(guest.children('NicknameSection').length, 1);
+  const fresh = mount('src/pages/SignupPage.tsx', { values: { signupSectionState: 'agree' } }); fresh.render(); login(fresh); // 약관 단계에서 가입하며 로그인됨
+  fresh.setAtom('signupSectionState', 'complete'); assert.deepEqual(fresh.navigation, []); assert.equal(fresh.children('CompleteSection').length, 1);
+});
+
 test('4-31 callback prioritizes userCode, cleans the URL and keeps successful OAuth token → shared lookup → / order', async () => {
   const signup = mount(ui('AuthCallback.ts'), { search: '?userCode=code-a&accessToken=ignored' }); signup.render(); await signup.settle();
   assert.equal(signup.localStorage.getItem('userCode'), 'code-a'); assert.equal(signup.localStorage.getItem('accessToken'), null); assert.equal(signup.authChecks.length, 0); assert.deepEqual(plain(signup.navigation), [['/signup']]); assert.equal(signup.cleanedUrls.length, 1);
