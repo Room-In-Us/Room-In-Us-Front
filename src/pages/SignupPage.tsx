@@ -11,7 +11,7 @@ import AgreeSection from '../features/auth/ui/AgreeSection';
 import CompleteSection from '../features/auth/ui/CompleteSection';
 
 function SignupPage() {
-  const [signupSection,] = useRecoilState(signupSectionState);
+  const [signupSection, setSignupSection] = useRecoilState(signupSectionState);
   const navigate = useNavigate();
   const isLoggedIn = useAuthSession();
 
@@ -20,6 +20,11 @@ function SignupPage() {
   useEffect(() => {
     if (isLoggedIn && signupSection === 'nickname') navigate('/', { replace: true });
   }, [isLoggedIn, signupSection, navigate]);
+
+  // 완료 화면을 보고 떠나면 첫 단계로 되돌린다. 다시 오면 위 규칙으로 홈 이동 (#447)
+  useEffect(() => () => {
+    if (signupSection === 'complete') setSignupSection('nickname');
+  }, [signupSection, setSignupSection]);
 
   return (
     <PageWrapper>

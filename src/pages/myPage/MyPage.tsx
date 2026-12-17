@@ -108,6 +108,20 @@ function MyPage() {
     setEditState(false);
   };
 
+  // 안내 문구를 2초 보여 준다
+  const showNicknameError = (operation: NicknameUpdate, message: string) => {
+    clearErrorTimer();
+    setErrorMessage(message);
+    setErrorState(true);
+    errorTimer.current = setTimeout(() => {
+      if (mountedProfile.current && viewGeneration.current === operation.viewGeneration
+        && editGeneration.current === operation.editGeneration && updateGeneration.current === operation.generation) {
+        setErrorState(false);
+        errorTimer.current = null;
+      }
+    }, 2000);
+  };
+
   // 닉네임 수정하기
   const handleNicknameUpdate = async () => {
     if (!mountedProfile.current || !editingNickname.current || pendingUpdate.current !== null) return;
@@ -117,6 +131,16 @@ function MyPage() {
       editGeneration: editGeneration.current,
       nickname: currentNickname.current,
     };
+    const trimmed = operation.nickname.trim();
+    // 바뀐 게 없으면 요청 없이 편집만 끝내고, 빈 값은 요청 전에 막는다 (#447)
+    if (trimmed === (confirmedNickname.current ?? prevNickname).trim()) {
+      cancelNicknameEdit();
+      return;
+    }
+    if (!trimmed) {
+      showNicknameError(operation, "닉네임을 입력해주세요.");
+      return;
+    }
     pendingUpdate.current = operation;
     clearErrorTimer();
     setErrorState(false);
@@ -124,11 +148,13 @@ function MyPage() {
       && viewGeneration.current === operation.viewGeneration && editGeneration.current === operation.editGeneration
       && updateGeneration.current === operation.generation && currentNickname.current === operation.nickname;
     try {
-      const response = await patchNicknameAPI(operation.nickname);
+      const response = await patchNicknameAPI(trimmed);
       if (!isCurrent()) return;
       console.log("닉네임 수정 결과: ", response);
       savedNicknameGeneration.current += 1;
-      confirmedNickname.current = operation.nickname;
+      confirmedNickname.current = trimmed;
+      currentNickname.current = trimmed;
+      setNickname(trimmed);
       editingNickname.current = false;
       setEditState(false);
     } catch (error) {
@@ -136,21 +162,8 @@ function MyPage() {
       console.error("닉네임 수정 중 오류 발생:", error);
 
       const response = error != null && typeof error === 'object' && 'response' in error ? error.response : undefined;
-      if (response != null && typeof response === 'object' && 'status' in response && response.status === 409) {
-        setErrorMessage("이미 존재하는 닉네임입니다.");
-      } else {
-        setErrorMessage("닉네임 수정 중 오류가 발생했습니다.");
-      }
-
-      setErrorState(true);
-
-      errorTimer.current = setTimeout(() => {
-        if (mountedProfile.current && viewGeneration.current === operation.viewGeneration
-          && editGeneration.current === operation.editGeneration && updateGeneration.current === operation.generation) {
-          setErrorState(false);
-          errorTimer.current = null;
-        }
-      }, 2000);
+      const isDuplicate = response != null && typeof response === 'object' && 'status' in response && response.status === 409;
+      showNicknameError(operation, isDuplicate ? "이미 존재하는 닉네임입니다." : "닉네임 수정 중 오류가 발생했습니다.");
     } finally {
       if (pendingUpdate.current === operation) pendingUpdate.current = null;
     }

@@ -134,6 +134,7 @@ const Description = styled.div`
   font-family: 'Pretendard-Medium';
   font-size: 0.875rem;
   line-height: 150%;
+  overflow-wrap: anywhere;
 
   @media (max-width: 768px) {
     font-size: 0.75rem;

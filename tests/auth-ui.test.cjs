@@ -105,11 +105,11 @@ test('4-30 legacy schemas preserve string fields, password constraints and exact
   await assert.rejects(loginSchema.validate({ email: '', password: '' }, { abortEarly: false }), error => error.errors.includes('이메일을 입력해주세요') && error.errors.includes('비밀번호를 입력해주세요'));
 });
 
-test('4-30 nickname check preserves ten-character input, raw payload, success/duplicate labels and backup reset', async () => {
+test('4-30 nickname check preserves ten-character input, trimmed payload (#447), success/duplicate labels and backup reset', async () => {
   const m = mount(ui('NicknameSection.tsx')); m.render(); assert.equal(m.nodes(node => node.props.onClick && m.textOf(node) === '닉네임 중복 검사')[0].props.disabled, true);
   m.input('12345678901'); assert.equal(m.nodes(node => node.props.onChange)[0].props.value, '1234567890');
-  m.input(' nickname '); const pending = m.click('닉네임 중복 검사'); assert.equal(m.requests[0].url, 'sign-up/nickname'); assert.deepEqual(plain(m.requests[0].body), { nickname: ' nickname ' });
-  m.requests[0].resolve({ isAvailable: true }); await pending; await m.settle(); assert.equal(m.atoms.nicknameBackupState, ' nickname '); assert.match(m.text(), /사용 가능한 닉네임/);
+  m.input(' nickname '); const pending = m.click('닉네임 중복 검사'); assert.equal(m.requests[0].url, 'sign-up/nickname'); assert.deepEqual(plain(m.requests[0].body), { nickname: 'nickname' });
+  m.requests[0].resolve({ isAvailable: true }); await pending; await m.settle(); assert.equal(m.atoms.nicknameBackupState, 'nickname'); assert.equal(nextNickname(m).props.disabled, false); assert.match(m.text(), /사용 가능한 닉네임/);
   assert.equal(m.nodes(node => node.props.isSuccess !== undefined)[0].props.isSuccess, 'nickname');
   m.input('changed'); assert.equal(m.atoms.nicknameBackupState, ''); assert.equal(m.nodes(node => node.props.isVisible !== undefined)[0].props.isVisible, false);
   const duplicate = m.click('닉네임 중복 검사'); m.requests[1].resolve({ isAvailable: false }); await duplicate; await m.settle(); assert.match(m.text(), /이미 존재하는 닉네임/); assert.equal(m.atoms.nicknameBackupState, '');
@@ -176,6 +176,14 @@ test('#440 logged-in visit to /signup goes home; guests and a new member logging
   const guest = mount('src/pages/SignupPage.tsx'); guest.render(); assert.deepEqual(guest.navigation, []); assert.equal(guest.children('NicknameSection').length, 1);
   const fresh = mount('src/pages/SignupPage.tsx', { values: { signupSectionState: 'agree' } }); fresh.render(); login(fresh); // 약관 단계에서 가입하며 로그인됨
   fresh.setAtom('signupSectionState', 'complete'); assert.deepEqual(fresh.navigation, []); assert.equal(fresh.children('CompleteSection').length, 1);
+});
+
+test('#447 leaving the signup completion screen resets the step, so revisiting /signup goes home', () => {
+  const m = mount('src/pages/SignupPage.tsx', { values: { signupSectionState: 'agree' } }); m.render();
+  const s = m.sessionState(); s.completeAuthSessionCheck(s.getAuthSessionGeneration(), true); m.render();
+  m.setAtom('signupSectionState', 'complete'); assert.equal(m.children('CompleteSection').length, 1); assert.deepEqual(m.navigation, []);
+  m.unmount(); assert.equal(m.atoms.signupSectionState, 'nickname');
+  m.remount(); m.render(); assert.equal(m.children('CompleteSection').length, 0); assert.deepEqual(plain(m.navigation), [['/', { replace: true }]]);
 });
 
 test('4-31 callback prioritizes userCode, cleans the URL and keeps successful OAuth token → shared lookup → / order', async () => {
@@ -375,8 +383,8 @@ test('auth races: nickname API failure and duplicate response retain raw input a
   assert.equal(nicknameInput(m).props.value, ' raw '); assert.match(m.text(), /닉네임 중복 검사 중 오류/); assert.equal(nextNickname(m).props.disabled, true);
   const duplicate = checkNickname(m)(); m.requests[1].resolve({ isAvailable: false }); await duplicate; await m.settle();
   assert.match(m.text(), /이미 존재하는 닉네임/); assert.equal(m.atoms.nicknameBackupState, '');
-  const retry = checkNickname(m)(); assert.deepEqual(plain(m.requests[2].body), { nickname: ' raw ' });
-  m.requests[2].resolve({ isAvailable: true }); await retry; await m.settle(); assert.equal(m.atoms.nicknameBackupState, ' raw ');
+  const retry = checkNickname(m)(); assert.deepEqual(plain(m.requests[2].body), { nickname: 'raw' });
+  m.requests[2].resolve({ isAvailable: true }); await retry; await m.settle(); assert.equal(m.atoms.nicknameBackupState, 'raw'); assert.equal(nicknameInput(m).props.value, ' raw ');
 });
 
 test('auth races: nickname remount and StrictMode replay ignore old completions and keep the new check locked', async () => {

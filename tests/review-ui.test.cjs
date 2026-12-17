@@ -515,9 +515,18 @@ test('4-21 POST failure preserves draft and parses existing field messages; PUT 
   }
 });
 
-test('4-21 null/missing remarks block POST and PUT without coercion, preserve draft and allow explicit empty retry', async () => {
+test('#449 null remarks from saved reviews are sent as empty strings on POST and PUT', async () => {
   for (const isEditMode of [false, true]) {
-    for (const participant of [{ proficiency: 'JUNIOR', remark: null }, { proficiency: 'JUNIOR' }, { proficiency: 'JUNIOR', remark: undefined }]) {
+    const m = await reviewModal({ isEditMode, reviewId: 81 });
+    m.setDraft(7, { participantList: [{ proficiency: 'JUNIOR', remark: null }] });
+    const pending = submitReview(m); assert.equal(m.requests.length, 1); assert.equal(m.requests[0].data.participantList[0].remark, '');
+    m.requests[0].resolve(isEditMode ? 'updated' : { reviewId: 81 }); await pending; await m.settle(); assert.equal(m.atoms.reviewSectionState, 'last');
+  }
+});
+
+test('4-21 missing remarks block POST and PUT without coercion, preserve draft and allow explicit empty retry', async () => {
+  for (const isEditMode of [false, true]) {
+    for (const participant of [{ proficiency: 'JUNIOR' }, { proficiency: 'JUNIOR', remark: undefined }]) {
       const m = await reviewModal({ isEditMode, reviewId: 81 });
       m.setDraft(7, { participantList: [participant] }); const draft = m.atoms[familyKey(7)];
       await submitReview(m); await m.settle();

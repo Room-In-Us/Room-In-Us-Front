@@ -1,4 +1,7 @@
+import { useLayoutEffect } from 'react';
 import { Outlet, useLocation, useMatch } from 'react-router-dom';
+import { useSetRecoilState } from 'recoil';
+import { reviewModalState } from '../features/themeDetail/model/reviewAtom';
 import Header from '../shared/components/Header';
 import Footer from '../shared/components/Footer';
 import styled from 'styled-components';
@@ -12,6 +15,12 @@ function MainLayOut() {
   const termsPages = ['/terms', '/privacy'];
   const isTermsPage = termsPages.includes(location.pathname);
   const isLandingPage = useMatch('/landing') !== null;
+  const setReviewModalOpen = useSetRecoilState(reviewModalState);
+
+  // 후기 모달을 연 채 뒤로가기 등으로 페이지를 벗어나면 다음 페이지에 빈 모달이 뜨지 않게 닫는다 (#449)
+  useLayoutEffect(() => {
+    setReviewModalOpen(false);
+  }, [location.pathname, setReviewModalOpen]);
 
   return (
     <MainWrapper>

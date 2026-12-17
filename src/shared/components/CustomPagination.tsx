@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import styled from "styled-components";
 import useDevice from "../../shared/hooks/useDevice";
+import { getPageRange } from "../utils/dataUtils";
 import NavLeft from '../assets/icons/common/arrow/leftArrow.svg?react';
 import NavRight from '../assets/icons/common/arrow/rightArrow.svg?react';
 import NavDoubleRight from '../assets/icons/common/arrow/doubleRightArrow.svg?react';
@@ -26,21 +27,7 @@ export default function CustomPagination({ currentPage, totalPages, onPageChange
 
   const showDoubleIcons = isMobile ? totalPages > 5 : totalPages > 10;
 
-  let startPage: number, endPage: number;
-
-  if (isMobile && totalPages <= 5) {
-    startPage = 1;
-    endPage = totalPages;
-  } else if (isMobile) {
-    startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
-    endPage = Math.min(startPage + 4, totalPages);
-  } else if (totalPages > 10) {
-    startPage = Math.floor((currentPage - 1) / 10) * 10 + 1;
-    endPage = Math.min(startPage + 9, totalPages);
-  } else {
-    startPage = 1;
-    endPage = totalPages;
-  }
+  const { startPage, endPage } = getPageRange(currentPage, totalPages, pageJumpSize);
   
   const pageNumbers = Array.from({ length: endPage - startPage + 1 }, (_, i) => startPage + i);  
 

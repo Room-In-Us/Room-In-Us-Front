@@ -406,7 +406,9 @@ test('4-16 normal SurveyPage selects all seven sections and backdrop closes only
   ['proficiency', 'genre', 'headcount', 'preference', 'position', 'info', 'complete'].forEach((section, index) => {
     const m = mount('src/pages/SurveyPage.tsx', { values: { surveySectionState: section, modalState: true } }); m.render();
     assert.equal(m.children(children[index]).length, 1); assert.equal(m.children('QuitModal').length, 1);
-    m.find(n => typeof n.props.onClick === 'function')[0].props.onClick(); m.render(); assert.equal(m.atoms.modalState, false);
+    const backdrop = m.find(n => typeof n.props.onClick === 'function')[0], self = {};
+    backdrop.props.onClick({ target: {}, currentTarget: self }); m.render(); assert.equal(m.atoms.modalState, true); // #447 모달 안쪽 클릭은 유지
+    backdrop.props.onClick({ target: self, currentTarget: self }); m.render(); assert.equal(m.atoms.modalState, false);
     assert.equal(m.atoms.surveySectionState, section); assert.equal(m.requests.length, 0);
   });
 });

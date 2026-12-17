@@ -115,6 +115,11 @@ const SectionWrapper = styled.section`
   position: relative;
   pointer-events: auto;
 
+  /* 태블릿: 제목+캐러셀 한 줄(약 872px)이 안 들어가면 아래로 내림 */
+  @media (min-width: 769px) and (max-width: 1119px) {
+    flex-wrap: wrap;
+  }
+
   @media (max-width: 768px) {
     flex-direction: column;
   }

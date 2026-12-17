@@ -90,6 +90,10 @@ const SectionWrapper = styled.section`
   gap: 5em;
   pointer-events: auto;
 
+  @media (min-width: 769px) and (max-width: 1119px) {
+    padding: 5.625em 3.125em 7.5em 3.125em;
+  }
+
   @media (max-width: 768px) {
     padding: 3.125em 1.5em 7.5em 1.5em;
     border-radius: 1.875em 1.875em 0 0;
@@ -154,6 +158,11 @@ const InfoText = styled.div`
 const StyledImg1 = styled.img`
   width: 46em;
   height: 46em;
+
+  @media (min-width: 769px) and (max-width: 1119px) {
+    width: 30em;
+    height: 30em;
+  }
 
   @media (max-width: 768px) {
     width: 20.9375em;

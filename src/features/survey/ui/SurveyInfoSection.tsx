@@ -1,7 +1,7 @@
 import { trackPreferences } from '../../../shared/utils/analytics';
 import { useState } from 'react';
 import styled from 'styled-components';
-import { useRecoilState } from 'recoil';
+import { useRecoilState, useResetRecoilState } from 'recoil';
 import { surveySectionState, surveyState } from '../model/surveyAtom';
 import { useNavigate } from 'react-router-dom';
 import RightArrow from '../../../shared/assets/icons/common/arrow/rightArrow.svg?react';
@@ -15,6 +15,7 @@ function SurveyInfoSection() {
   // state 관리
   const [, setSurveySection] = useRecoilState(surveySectionState);
   const [survey, setSurvey] = useRecoilState(surveyState);
+  const resetSurvey = useResetRecoilState(surveyState);
   const [text, setText] = useState(survey.preference || '');
 
   // navigate
@@ -84,7 +85,12 @@ function SurveyInfoSection() {
         <StyledButton onClick={handleSubmitSurvey}>
           <ButtonText>제출하기</ButtonText>
         </StyledButton>
-        <MainButton onClick={() => navigate('/')}>루미너스 메인으로 이동하기</MainButton>
+        <MainButton onClick={() => {
+          // 다시 들어오면 1단계부터 (그만두기·완료 화면과 같은 초기화)
+          setSurveySection('proficiency');
+          resetSurvey();
+          navigate('/');
+        }}>루미너스 메인으로 이동하기</MainButton>
       </ButtonWrapper>
     </SectionWrapper>
   );
