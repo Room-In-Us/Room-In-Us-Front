@@ -44,8 +44,10 @@ export default NotFoundPage;
 const PageWrapper = styled.div`
   font-size: 70%;
   margin-top: 5.625rem;
-  width: 100vw;
-  height: calc(100vh - 5.625rem - 2.375rem); // 100vh-헤더-풋터
+  padding: 1.875rem 0;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: calc(100vh - 5.625rem - 2.375rem - 1px - 3rem); // 100vh-헤더-풋터(테두리 1px 포함)-본문 아래 여백
   display: flex;
   justify-content: center;
   align-items: center;
