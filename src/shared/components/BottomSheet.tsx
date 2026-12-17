@@ -171,7 +171,7 @@ export default function BottomSheet(props: BottomSheetProps) {
             <TabContainer>
               <FilterWrapper>
                 {tabs.map(({ id, label }) => (
-                  <TabButton key={id} isActive={activeTab === id} onClick={() => setActiveTab(id)}>
+                  <TabButton key={id} $isActive={activeTab === id} onClick={() => setActiveTab(id)}>
                     {label}
                   </TabButton>
                 ))}
@@ -301,15 +301,15 @@ const FilterWrapper = styled.div`
   gap: 1.25rem;
 `;
 
-const TabButton = styled.div<{ isActive: boolean }>`
+const TabButton = styled.div<{ $isActive: boolean }>`
   display: flex;
   justify-content: center;
   align-items: center;
   padding: 0.75rem 0rem;
   font-size: 0.875rem;
-  color: ${({ isActive }) => (isActive ? "#718FF2" : "#A1A4B5")};
+  color: ${({ $isActive }) => ($isActive ? "#718FF2" : "#A1A4B5")};
   font-family: "Pretendard-Bold";
-  border-bottom: ${({ isActive }) => (isActive ? "3px solid #718FF2" : "3px solid #E7E8ED")};
+  border-bottom: ${({ $isActive }) => ($isActive ? "3px solid #718FF2" : "3px solid #E7E8ED")};
   cursor: pointer;
   width: 3.125rem;
   height: 0.875rem;

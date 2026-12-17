@@ -121,7 +121,7 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
       }}
     >
       {/* 이미지 영역 */}
-      <ImageSection imgUrl={imageUrl}>
+      <ImageSection $imgUrl={imageUrl}>
         <LocationTag>{locationName}</LocationTag>
         {awardsYear && <AwardsTag><StyledAwards/>{awardsYear}</AwardsTag>}
         {/* 보이지 않는 img 태그 추가 (onError 감지용) */}
@@ -283,13 +283,13 @@ const ContentWrapper = styled.div`
   }
 `;
 
-const ImageSection = styled.div<{ imgUrl: ThemeResponse['img'] }>`
+const ImageSection = styled.div<{ $imgUrl: ThemeResponse['img'] }>`
   display: flex;
   border-radius: 0.5625rem;
   width: 100%;
   height: 15.65625rem;
   align-self: stretch;
-  background-image: url(${props => props.imgUrl});
+  background-image: url(${props => props.$imgUrl});
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;

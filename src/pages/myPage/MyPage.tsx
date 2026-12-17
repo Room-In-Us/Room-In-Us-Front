@@ -209,7 +209,7 @@ function MyPage() {
                 onClick={beginNicknameEdit}
               />
             }
-            <ErrorText errorState={errorState}>
+            <ErrorText $errorState={errorState}>
               {errorMessage}
             </ErrorText>
           </EmailWrapper>
@@ -375,15 +375,15 @@ const StyledUpdateIcon = styled(UpdateIcon)`
   cursor: pointer;
 `;
 
-const ErrorText = styled.div<{ errorState: boolean }>`
+const ErrorText = styled.div<{ $errorState: boolean }>`
   color: #ED2222;
   font-family: Pretendard;
   font-size: 0.75rem;
   font-style: normal;
   font-weight: 500;
   line-height: normal;
-  visibility: ${(props) => (props.errorState ? 'visible' : 'hidden')};
-  opacity: ${(props) => (props.errorState ? 1 : 0)};
+  visibility: ${(props) => (props.$errorState ? 'visible' : 'hidden')};
+  opacity: ${(props) => (props.$errorState ? 1 : 0)};
   transition: all 0.2s ease-in-out;
 `;
 

@@ -91,13 +91,13 @@ function LevelSection() {
           <LevelButton 
             key={level} 
             onClick={() => handleLevelClick(level)}
-            isActive={activeLevel === level}
+            $isActive={activeLevel === level}
           >
-            <ButtonText isActive={activeLevel === level}>
-              <Icon isActive={activeLevel === level} />
+            <ButtonText $isActive={activeLevel === level}>
+              <Icon $isActive={activeLevel === level} />
               {text}
             </ButtonText>
-            <ButtonLine isActive={activeLevel === level}></ButtonLine>
+            <ButtonLine $isActive={activeLevel === level}></ButtonLine>
           </LevelButton>
         ))}
       </LevelWrapper>
@@ -126,7 +126,7 @@ function LevelSection() {
           { !isDesktop && (
             <StyledSwiper
               key={activeLevel} // 탭 바꾸면 첫 슬라이드부터
-              isMobile={isMobile}
+              $isMobile={isMobile}
               pagination={true} 
               modules={[Pagination]}
               spaceBetween={isMobile ? 30 : 70} 
@@ -251,10 +251,10 @@ const LevelWrapper = styled.div`
   }
 `;
 
-const ButtonText = styled.div<{ isActive: boolean }>`
+const ButtonText = styled.div<{ $isActive: boolean }>`
   display: flex;
   align-items: center;
-  color: ${props => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "var(--RIU_Monochrome-100, #818496)")};
+  color: ${props => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "var(--RIU_Monochrome-100, #818496)")};
   font-family: 'Pretendard-Bold';
   font-size: 0.875rem;
   transition: color 0.1s ease-in-out;
@@ -267,11 +267,11 @@ const ButtonText = styled.div<{ isActive: boolean }>`
   }
 `;
 
-const ButtonLine = styled.div<{ isActive: boolean }>`
+const ButtonLine = styled.div<{ $isActive: boolean }>`
   border-radius: 1.875rem;
   width: 15.0625rem;
   height: 0.25rem;
-  background-color: ${props => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "#D6D6DF")};
+  background-color: ${props => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "#D6D6DF")};
   transition: background-color 0.1s ease-in-out;
 
   @media (max-width: 1024px) {
@@ -284,11 +284,11 @@ const ButtonLine = styled.div<{ isActive: boolean }>`
   }
 `;
 
-const StyledLevel1Icon = styled(Level1Icon)<{ isActive: boolean }>`
+const StyledLevel1Icon = styled(Level1Icon)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -299,11 +299,11 @@ const StyledLevel1Icon = styled(Level1Icon)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledLevel2Icon = styled(Level2Icon)<{ isActive: boolean }>`
+const StyledLevel2Icon = styled(Level2Icon)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -314,11 +314,11 @@ const StyledLevel2Icon = styled(Level2Icon)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledLevel3Icon = styled(Level3Icon)<{ isActive: boolean }>`
+const StyledLevel3Icon = styled(Level3Icon)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -329,11 +329,11 @@ const StyledLevel3Icon = styled(Level3Icon)<{ isActive: boolean }>`
     height: 1.2rem;
   }
 `;
-const StyledLevel4Icon = styled(Level4Icon)<{ isActive: boolean }>`
+const StyledLevel4Icon = styled(Level4Icon)<{ $isActive: boolean }>`
   margin-right: 0.46875rem;
   width: 1.6875rem;
   transition: all 0.1s ease-in-out;
-  fill: ${(props) => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
+  fill: ${(props) => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "currentColor")};
 
   @media (max-width: 1024px) {
     margin-right: 0.3515625rem;
@@ -345,7 +345,7 @@ const StyledLevel4Icon = styled(Level4Icon)<{ isActive: boolean }>`
   }
 `;
 
-const LevelButton = styled.div<{ isActive: boolean }>`
+const LevelButton = styled.div<{ $isActive: boolean }>`
   width: 16.5625rem;
   height: 2.25rem;
   display: flex;
@@ -354,7 +354,7 @@ const LevelButton = styled.div<{ isActive: boolean }>`
   align-items: center;
   cursor: pointer;
   
-  ${props => props.isActive && `
+  ${props => props.$isActive && `
     ${ButtonText} {
       color: var(--RIU_Primary-100, #718FF2);
     }
@@ -395,18 +395,18 @@ const ListWrapper = styled.div`
   }
 `;
 
-const StyledSwiper = styled(Swiper)<{ isMobile: boolean }>`
+const StyledSwiper = styled(Swiper)<{ $isMobile: boolean }>`
   width: 100%;
   height: auto;
-  padding-bottom: ${({ isMobile }) => (isMobile ? "2.3rem" : "4rem")};
+  padding-bottom: ${({ $isMobile }) => ($isMobile ? "2.3rem" : "4rem")};
 
   .swiper-pagination {
     gap: 0.375rem;
   }
 
   .swiper-pagination-bullet {
-    width: ${({ isMobile }) => (isMobile ? "0.375rem" : "0.5rem")};
-    height: ${({ isMobile }) => (isMobile ? "0.375rem" : "0.5rem")};
+    width: ${({ $isMobile }) => ($isMobile ? "0.375rem" : "0.5rem")};
+    height: ${({ $isMobile }) => ($isMobile ? "0.375rem" : "0.5rem")};
     background-color: var(--RIU_Monochrome-70, #B3B6C3);
     opacity: 1;
   }

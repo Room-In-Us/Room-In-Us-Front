@@ -13,7 +13,7 @@ import type { Location } from 'react-router-dom';
 import type { ThemeGenre } from '../../../shared/types/theme';
 
 type GenreNavigationState = { genre?: ThemeGenre };
-type ActiveStyleProps = { isActive: boolean };
+type ActiveStyleProps = { $isActive: boolean };
 
 export default function GenreTabSection() {
 
@@ -65,19 +65,19 @@ export default function GenreTabSection() {
           <GenreButton 
             key={genre} 
             onClick={() => { trackGenreSelection(genre); setActiveGenre(genre); }}
-            isActive={activeGenre === genre}
+            $isActive={activeGenre === genre}
           >
-            <StyledGenreIcon isActive={activeGenre === genre}>
+            <StyledGenreIcon $isActive={activeGenre === genre}>
               <Icon />
             </StyledGenreIcon>
-            <ButtonText isActive={activeGenre === genre}>{text}</ButtonText>
-            <ButtonLine isActive={activeGenre === genre} />
+            <ButtonText $isActive={activeGenre === genre}>{text}</ButtonText>
+            <ButtonLine $isActive={activeGenre === genre} />
           </GenreButton>
         ))}
 
         { isMobile && (
         <StyledSwiper
-          isMobile={isMobile}
+          $isMobile={isMobile}
           pagination={true} 
           modules={[Pagination]}
           spaceBetween={isMobile ? 30 : 70} 
@@ -91,13 +91,13 @@ export default function GenreTabSection() {
             <GenreButton
             key={genre}
             onClick={() => { trackGenreSelection(genre); setActiveGenre(genre); }}
-            isActive={activeGenre === genre}
+            $isActive={activeGenre === genre}
             >
-              <StyledGenreIcon isActive={activeGenre === genre}>
+              <StyledGenreIcon $isActive={activeGenre === genre}>
                 <Icon />
               </StyledGenreIcon>
-              <ButtonText isActive={activeGenre === genre}>{text}</ButtonText>
-              <ButtonLine isActive={activeGenre === genre} />
+              <ButtonText $isActive={activeGenre === genre}>{text}</ButtonText>
+              <ButtonLine $isActive={activeGenre === genre} />
             </GenreButton>
             ))}
           </StyledSwiperSlide>
@@ -229,7 +229,7 @@ const ButtonText = styled.div<ActiveStyleProps>`
   display: flex;
   align-items: center;
   justify-content: center;
-  color: ${props => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "var(--RIU_Monochrome-100, #818496)")};
+  color: ${props => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "var(--RIU_Monochrome-100, #818496)")};
   font-family: 'Pretendard-Bold';
   transition: color 0.1s ease-in-out;
 
@@ -246,7 +246,7 @@ const ButtonLine = styled.div<ActiveStyleProps>`
   border-radius: 1.875rem;
   width: 6.625rem;
   height: 0.25rem;
-  background-color: ${props => (props.isActive ? "var(--RIU_Primary-100, #718FF2)" : "#D6D6DF")};
+  background-color: ${props => (props.$isActive ? "var(--RIU_Primary-100, #718FF2)" : "#D6D6DF")};
   transition: background-color 0.1s ease-in-out;
 
   @media (max-width: 1024px) {
@@ -265,7 +265,7 @@ const StyledGenreIcon = styled.div<ActiveStyleProps>`
   align-items: center;
   transition: all 0.1s ease-in-out;
   gap: 0.5rem;
-  color: ${(props) => (props.isActive ? "#718FF2" : "#818496")};
+  color: ${(props) => (props.$isActive ? "#718FF2" : "#818496")};
 
   svg {
     width: 100%;
@@ -301,7 +301,7 @@ const GenreButton = styled.div<ActiveStyleProps>`
   box-sizing: border-box;
   cursor: pointer;
 
-  ${props => props.isActive && `
+  ${props => props.$isActive && `
     ${ButtonText} {
       color: var(--RIU_Primary-100, #718FF2);
     }
@@ -333,7 +333,7 @@ const GenreButton = styled.div<ActiveStyleProps>`
   }
 `;
 
-const StyledSwiper = styled(Swiper)<{ isMobile: boolean }>`
+const StyledSwiper = styled(Swiper)<{ $isMobile: boolean }>`
   width: 100%;
   height: auto;
 

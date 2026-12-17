@@ -169,14 +169,14 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
       {displayedTotalPages > 1 && (
         <PagingWrapper>
           <StyledLeftArrowIcon
-            hasNextPage={currentPage > 1}
+            $hasNextPage={currentPage > 1}
             onClick={handlePrevPage}
           />
           <PageNumberWrapper>
             {Array.from({ length: endPage - startPage + 1 }, (_, idx) => startPage + idx).map((page) => (
               <PageNumber
                 key={page}
-                pageState={currentPage === page}
+                $pageState={currentPage === page}
                 onClick={() => handlePageClick(page)}
               >
                 {page}
@@ -184,7 +184,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
             ))}
           </PageNumberWrapper>
           <StyledRightArrowIcon
-            hasNextPage={currentPage < totalPages}
+            $hasNextPage={currentPage < totalPages}
             onClick={handleNextPage}
           />
         </PagingWrapper>
@@ -354,22 +354,22 @@ const PageNumberWrapper = styled.div`
   gap: 1.875rem;
 `;
 
-const StyledLeftArrowIcon = styled(LeftArrowIcon)<{ hasNextPage: boolean }>`
+const StyledLeftArrowIcon = styled(LeftArrowIcon)<{ $hasNextPage: boolean }>`
   width: 1.25rem;
   height: 1.25rem;
-  fill: ${(props) => (props.hasNextPage ? '#5B6ACC' : '#A1A4B5')};
-  cursor: ${(props) => (props.hasNextPage ? 'pointer' : 'default')};
+  fill: ${(props) => (props.$hasNextPage ? '#5B6ACC' : '#A1A4B5')};
+  cursor: ${(props) => (props.$hasNextPage ? 'pointer' : 'default')};
 `;
 
-const StyledRightArrowIcon = styled(RightArrowIcon)<{ hasNextPage: boolean }>`
+const StyledRightArrowIcon = styled(RightArrowIcon)<{ $hasNextPage: boolean }>`
   width: 1.25rem;
   height: 1.25rem;
-  fill: ${(props) => (props.hasNextPage ? '#5B6ACC' : '#A1A4B5')};
-  cursor: ${(props) => (props.hasNextPage ? 'pointer' : 'default')};
+  fill: ${(props) => (props.$hasNextPage ? '#5B6ACC' : '#A1A4B5')};
+  cursor: ${(props) => (props.$hasNextPage ? 'pointer' : 'default')};
 `;
 
-const PageNumber = styled.div<{ pageState: boolean }>`
-  color: ${(props) => (props.pageState ? '#5B6ACC' : '#A1A4B5')};
+const PageNumber = styled.div<{ $pageState: boolean }>`
+  color: ${(props) => (props.$pageState ? '#5B6ACC' : '#A1A4B5')};
   font-family: 'Pretendard-SemiBold';
   font-size: 0.875rem;
   cursor: pointer;

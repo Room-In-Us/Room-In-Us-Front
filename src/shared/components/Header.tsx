@@ -20,8 +20,8 @@ import { clearAuthSession } from '../auth/authSession';
 import { getAuthSessionGeneration, invalidateAuthSession, isAuthSessionCurrent } from '../auth/sessionState';
 
 type HeaderProps = Record<string, never>;
-type DeviceProps = { isDesktop: boolean; isTablet: boolean };
-type ActiveProps = { isActive: boolean };
+type DeviceProps = { $isDesktop: boolean; $isTablet: boolean };
+type ActiveProps = { $isActive: boolean };
 
 function Header(props: HeaderProps): ReactElement;
 function Header() {
@@ -167,41 +167,41 @@ function Header() {
     <>
       {/* PC, 태블릿 버전 */}
       {(isDesktop || isTablet) && (
-        <HeaderWrapper hasScrolled={hasScrolled} isLocation={location.pathname === '/location'}>
+        <HeaderWrapper $hasScrolled={hasScrolled} $isLocation={location.pathname === '/location'}>
           <SectionWrapper>
             <LogoLink to="/" aria-label="홈으로 이동">
               <LogoIcon aria-hidden="true" focusable="false" />
             </LogoLink>
-            <ButtonWrapper isDesktop={isDesktop} isTablet={isTablet}>
+            <ButtonWrapper $isDesktop={isDesktop} $isTablet={isTablet}>
               <StyledButton
                 onClick={() => handleNavigation('/', '홈 피드')}
-                isActive={isHomePage}
-                isDesktop={isDesktop}
-                isTablet={isTablet}
+                $isActive={isHomePage}
+                $isDesktop={isDesktop}
+                $isTablet={isTablet}
               >
                 홈 피드
               </StyledButton>
               <StyledButton
                 onClick={() => handleNavigation('/location', '지역 검색')}
-                isActive={location.pathname === '/location'}
-                isDesktop={isDesktop}
-                isTablet={isTablet}
+                $isActive={location.pathname === '/location'}
+                $isDesktop={isDesktop}
+                $isTablet={isTablet}
               >
                 지역 검색
               </StyledButton>
               <StyledButton
                 onClick={() => handleNavigation('/level', '숙련도 검색')}
-                isActive={location.pathname === '/level'}
-                isDesktop={isDesktop}
-                isTablet={isTablet}
+                $isActive={location.pathname === '/level'}
+                $isDesktop={isDesktop}
+                $isTablet={isTablet}
               >
                 숙련도 검색
               </StyledButton>
               <StyledButton
                 onClick={() => handleNavigation('/genre', '장르 검색')}
-                isActive={location.pathname === '/genre'}
-                isDesktop={isDesktop}
-                isTablet={isTablet}
+                $isActive={location.pathname === '/genre'}
+                $isDesktop={isDesktop}
+                $isTablet={isTablet}
               >
                 장르 검색
               </StyledButton>
@@ -239,7 +239,7 @@ function Header() {
       {/* 모바일 버전 */}
       {isMobile && (
         <>
-          <MobileHeaderWrapper hasScrolled={hasScrolled}>
+          <MobileHeaderWrapper $hasScrolled={hasScrolled}>
             <LogoLink
               to="/"
               aria-label="홈으로 이동"
@@ -254,7 +254,7 @@ function Header() {
           </MobileHeaderWrapper>
 
           {/* 메뉴바 */}
-          <MenuWrapper isVisible={isVisibleMenu} ref={menuRef}>
+          <MenuWrapper $isVisible={isVisibleMenu} ref={menuRef}>
             <MenuTopWrapper>
               <MobileSearchInputWrapper>
                 <SearchInput
@@ -265,19 +265,19 @@ function Header() {
                 />
               </MobileSearchInputWrapper>
               <MobileButtonWrapper>
-                <MobileButton onClick={() => handleNavigation('/', '홈 피드')} isActive={isHomePage}>
+                <MobileButton onClick={() => handleNavigation('/', '홈 피드')} $isActive={isHomePage}>
                   홈 피드
                 </MobileButton>
                 <MobileButton
                   onClick={() => handleNavigation('/location', '지역 검색')}
-                  isActive={location.pathname === '/location'}
+                  $isActive={location.pathname === '/location'}
                 >
                   지역 검색
                 </MobileButton>
-                <MobileButton onClick={() => handleNavigation('/level', '숙련도 검색')} isActive={location.pathname === '/level'}>
+                <MobileButton onClick={() => handleNavigation('/level', '숙련도 검색')} $isActive={location.pathname === '/level'}>
                   숙련도 검색
                 </MobileButton>
-                <MobileButton onClick={() => handleNavigation('/genre', '장르 검색')} isActive={location.pathname === '/genre'}>
+                <MobileButton onClick={() => handleNavigation('/genre', '장르 검색')} $isActive={location.pathname === '/genre'}>
                   장르 검색
                 </MobileButton>
               </MobileButtonWrapper>
@@ -323,7 +323,7 @@ function Header() {
 export default Header;
 
 // CSS
-const HeaderWrapper = styled.div<{ hasScrolled: boolean; isLocation: boolean }>`
+const HeaderWrapper = styled.div<{ $hasScrolled: boolean; $isLocation: boolean }>`
   padding: 0 3.75rem;
   box-sizing: border-box;
   width: 100%;
@@ -334,9 +334,9 @@ const HeaderWrapper = styled.div<{ hasScrolled: boolean; isLocation: boolean }>`
   align-items: center;
   gap: 1.25rem;
   z-index: 1900;
-  background: ${({ isLocation, hasScrolled }) =>
-    isLocation ? '#E7E8ED' : hasScrolled ? 'rgba(255, 255, 255, 0.3)' : 'transparent'};
-  backdrop-filter: ${({ isLocation, hasScrolled }) => (isLocation ? 'none' : hasScrolled ? 'blur(15px)' : 'none')};
+  background: ${({ $isLocation, $hasScrolled }) =>
+    $isLocation ? '#E7E8ED' : $hasScrolled ? 'rgba(255, 255, 255, 0.3)' : 'transparent'};
+  backdrop-filter: ${({ $isLocation, $hasScrolled }) => ($isLocation ? 'none' : $hasScrolled ? 'blur(15px)' : 'none')};
   transition: all 0.3s ease-in-out;
 `;
 
@@ -369,7 +369,7 @@ const ButtonWrapper = styled.div<DeviceProps>`
   border-radius: 1.40625rem;
   padding: 0 0.5625rem;
   box-sizing: border-box;
-  width: ${(props) => (props.isDesktop ? '34.6875rem' : '26.25rem')};
+  width: ${(props) => (props.$isDesktop ? '34.6875rem' : '26.25rem')};
   height: 2.8125rem;
   display: flex;
   justify-content: space-between;
@@ -379,13 +379,13 @@ const ButtonWrapper = styled.div<DeviceProps>`
 
 const StyledButton = styled.div<DeviceProps & ActiveProps>`
   border-radius: 1.40625rem;
-  width: ${(props) => (props.isDesktop ? '7.5rem' : '5.625rem')};
+  width: ${(props) => (props.$isDesktop ? '7.5rem' : '5.625rem')};
   height: 1.875rem;
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: ${({ isActive }) => (isActive ? '#E8EAFF' : 'transparent')};
-  color: ${({ isActive }) => (isActive ? '#6680DF' : '#515467')};
+  background-color: ${({ $isActive }) => ($isActive ? '#E8EAFF' : 'transparent')};
+  color: ${({ $isActive }) => ($isActive ? '#6680DF' : '#515467')};
   font-family: 'Pretendard-Medium';
   font-size: 0.875rem;
   cursor: pointer;
@@ -434,7 +434,7 @@ const StyledProfileIcon = styled(ProfileIcon)`
 `;
 
 // 모바일 반응형
-const MobileHeaderWrapper = styled.div<{ hasScrolled: boolean }>`
+const MobileHeaderWrapper = styled.div<{ $hasScrolled: boolean }>`
   padding: 0 1.25rem;
   box-sizing: border-box;
   width: 100%;
@@ -444,8 +444,8 @@ const MobileHeaderWrapper = styled.div<{ hasScrolled: boolean }>`
   justify-content: space-between;
   align-items: center;
   z-index: 3000;
-  background: ${({ hasScrolled }) => (hasScrolled ? 'rgba(255, 255, 255, 0.3)' : 'transparent')};
-  backdrop-filter: ${({ hasScrolled }) => (hasScrolled ? 'blur(15px)' : 'none')};
+  background: ${({ $hasScrolled }) => ($hasScrolled ? 'rgba(255, 255, 255, 0.3)' : 'transparent')};
+  backdrop-filter: ${({ $hasScrolled }) => ($hasScrolled ? 'blur(15px)' : 'none')};
   transition: all 0.3s ease-in-out;
 `;
 
@@ -455,7 +455,7 @@ const StyledMenuIcon = styled(MenuIcon)`
   cursor: pointer;
 `;
 
-const MenuWrapper = styled.div<{ isVisible: boolean }>`
+const MenuWrapper = styled.div<{ $isVisible: boolean }>`
   padding: 1.25rem;
   box-sizing: border-box;
   width: 15rem;
@@ -469,7 +469,7 @@ const MenuWrapper = styled.div<{ isVisible: boolean }>`
   justify-content: space-between;
   background: var(--RIU_Primary-Gradient-03, linear-gradient(180deg, #e7e8ed 53.14%, #334eab 100%));
   backdrop-filter: blur(15px);
-  transform: ${({ isVisible }) => (isVisible ? 'translateX(0)' : 'translateX(-100%)')};
+  transform: ${({ $isVisible }) => ($isVisible ? 'translateX(0)' : 'translateX(-100%)')};
   transition: transform 0.3s ease;
   z-index: 3000;
 `;
@@ -510,7 +510,7 @@ const MobileButton = styled.div<ActiveProps>`
   align-items: flex-start;
   gap: 0.75rem;
   align-self: stretch;
-  color: ${({ isActive }) => (isActive ? '#303281' : '#515DBA')};
+  color: ${({ $isActive }) => ($isActive ? '#303281' : '#515DBA')};
   font-family: 'Pretendard-Medium';
   font-size: 0.875rem;
   line-height: 150%;
