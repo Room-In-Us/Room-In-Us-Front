@@ -109,7 +109,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
     const code = ts.transpileModule(fs.readFileSync(source, 'utf8').replaceAll('import.meta.env.DEV', String(dev)), { fileName: source, compilerOptions: { target: ts.ScriptTarget.ES2020, module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText;
     vm.runInNewContext(code, {
       module, exports: module.exports, require: requireModule, Date,
-      window: { ...browserEvents, innerWidth: isMobile ? 375 : 1280, location: { href: 'https://localhost:5173/review/share', origin: 'https://localhost:5173' }, open: (...args) => navigation.push(args),
+      window: { ...browserEvents, history: { state: { idx: 0 } }, innerWidth: isMobile ? 375 : 1280, location: { href: 'https://localhost:5173/review/share', origin: 'https://localhost:5173' }, open: (...args) => navigation.push(args),
         setTimeout(fn, ms) { timers.push({ fn, ms }); return timers.length; }, clearTimeout(id) { if (timers[id - 1]) timers[id - 1].cleared = true; } },
       URL: BrowserURL, Blob, File: require('node:buffer').File, AbortController,
       fetch: async (url, options) => {
@@ -207,8 +207,9 @@ test('4-28 reviews page keeps desktop back navigation and mobile layout branch',
   for (const isMobile of [false, true]) {
     const m = mount('src/pages/myPage/ReviewsPage.tsx', { isMobile }); m.render();
     assert.match(m.text(), /내가 작성한 후기/); assert.equal(m.children('ReviewDropDown').length, 1); assert.equal(m.children('ReviewCardSection').length, 1);
-    if (isMobile) assert.doesNotMatch(m.text(), /마이페이지로 돌아가기/);
-    else { m.click('마이페이지로 돌아가기'); assert.deepEqual(m.navigation, [['/mypage']]); }
+    assert.doesNotMatch(m.text(), /돌아가기/);
+    const backs = m.nodes(n => n.props['aria-label'] === '뒤로 가기'); assert.equal(backs.length, isMobile ? 0 : 1);
+    if (!isMobile) { backs[0].props.onClick(); assert.equal(JSON.stringify(m.navigation), JSON.stringify([['/', { replace: true }]])); }
   }
 });
 

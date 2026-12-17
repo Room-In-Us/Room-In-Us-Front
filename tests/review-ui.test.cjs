@@ -499,7 +499,7 @@ test('4-21 normal PUT accepts string success and shares the existing review ID',
   m.requests[0].resolve('수정되었습니다.'); await pending; await m.settle();
   assert.equal(m.atoms.reviewSectionState, 'last'); clickReview(m, '공유하기');
   assert.equal(m.navigation[0][1].state.reviewData.reviewId, 81);
-  assert.equal(m.navigation[0][1].state.backButtonText, '후기 수정으로 돌아가기');
+  assert.equal(m.navigation[0][1].state.backButtonText, undefined);
 });
 
 test('4-21 POST failure preserves draft and parses existing field messages; PUT failure preserves draft', async () => {

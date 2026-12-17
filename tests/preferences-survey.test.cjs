@@ -538,7 +538,7 @@ test('4-17 read failure clears prior draft and prevents editing or saving', asyn
 test('4-17 page keeps desktop/mobile layout and child imports after a validated load', async () => {
   for (const isMobile of [false, true]) {
     const m = mount('src/pages/myPage/PreferencesPage.tsx', { isMobile }); m.render();
-    assert.equal(m.text().includes('마이페이지로 돌아가기'), !isMobile);
+    assert.doesNotMatch(m.text(), /돌아가기/); assert.equal(m.find(n => n.props['aria-label'] === '뒤로 가기').length, isMobile ? 0 : 1);
     assert.equal(m.children('GenreSection').length, 0);
     m.requests[0].resolve(preference); await m.settle();
     for (const name of ['ProficiencySection', 'GenreSection', 'HeadcountSection', 'PreferenceSection', 'PositionSection', 'InfoSection']) {

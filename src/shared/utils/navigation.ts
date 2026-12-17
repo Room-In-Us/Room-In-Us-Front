@@ -6,11 +6,11 @@ export function hasAppBackHistory() {
   return typeof index === 'number' && index > 0;
 }
 
-export function navigateBackWithinApp(navigate: NavigateFunction) {
+export function navigateBackWithinApp(navigate: NavigateFunction, fallback = '/') {
   if (hasAppBackHistory()) {
     navigate(-1);
     return;
   }
 
-  navigate('/', { replace: true });
+  navigate(fallback, { replace: true });
 }

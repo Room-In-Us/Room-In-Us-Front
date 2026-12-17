@@ -56,6 +56,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
     const module = { exports: {} };
     const requireModule = id => {
       if (id.endsWith('/utils/analytics')) return load(path.resolve(path.dirname(filename), id + '.ts'));
+      if (id.endsWith('/utils/navigation')) return load(path.resolve(path.dirname(filename), id + '.ts'));
       if (id === 'react') return { ...react, __esModule: true, default: react };
       if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
       if (id === 'styled-components') return { __esModule: true, default: styled, css };
@@ -84,7 +85,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
     vm.runInNewContext(code, {
       module, exports: module.exports, require: requireModule, Date,
       setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
-      window: { innerWidth: isMobile ? 375 : 1280 },
+      window: { innerWidth: isMobile ? 375 : 1280, history: { state: { idx: 0 } } },
       document: { addEventListener(name, fn) { if (!listeners.has(name)) listeners.set(name, new Set()); listeners.get(name).add(fn); }, removeEventListener(name, fn) { listeners.get(name)?.delete(fn); } },
       alert: message => alerts.push(message), console: { log() {}, error: (...args) => errors.push(args) },
     }, { filename: source });
@@ -386,7 +387,7 @@ test('4-24 reservations page preserves responsive navigation, schedule reset and
     assert.deepEqual(plain(m.atoms.scheduleModalState), { isOpen: false, mode: 'add', reservation: null });
     assert.deepEqual(plain(m.children('ReviewWriteModal')[0].props.themeData), { ...data, img: null });
     const backs = m.nodes(n => n.props.onClick); assert.equal(backs.length, isMobile ? 0 : 1);
-    if (!isMobile) { backs[0].props.onClick(); assert.equal(m.navigation[0][0], '/mypage'); }
+    if (!isMobile) { backs[0].props.onClick(); assert.equal(JSON.stringify(m.navigation[0]), JSON.stringify(['/', { replace: true }])); }
     m.setAtom('selectedThemeDataState', null); assert.equal(m.children('ReviewWriteModal').length, 0); assert.equal(m.requests.length, 0);
   }
 });

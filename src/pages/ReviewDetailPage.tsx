@@ -1,7 +1,8 @@
 import { openTrackedReservation, track } from '../shared/utils/analytics';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
 import styled from "styled-components";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { navigateBackWithinApp } from "../shared/utils/navigation";
 import { isAxiosError } from 'axios';
 import NotFoundPage from './NotFoundPage';
 import LeftArrowIcon from "../shared/assets/icons/common/arrow/leftArrow.svg?react";
@@ -117,10 +118,9 @@ function ReviewDetailPage() {
       {/* 돌아가기 버튼 */}
       {themeId != null && (
         <BackButtonWrapper>
-          <BackLink to={getThemeDetailPath(themeId)} replace>
+          <BackButton type="button" aria-label="뒤로 가기" onClick={() => navigateBackWithinApp(navigate, getThemeDetailPath(themeId))}>
             <StyledLeftArrowIcon aria-hidden="true" focusable="false" />
-            테마 상세로 돌아가기
-          </BackLink>
+          </BackButton>
         </BackButtonWrapper>
       )}
 
@@ -263,15 +263,18 @@ const StyledLeftArrowIcon = styled(LeftArrowIcon)`
   fill: var(--RIU_Monochrome-500, #515467);
 `;
 
-const BackLink = styled(Link)`
+const BackButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 0.625em;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   color: var(--RIU_Monochrome-500, #515467);
   font-family: 'Pretendard-Medium';
   font-size: 1rem;
   line-height: normal;
-  text-decoration: none;
 `;
 
 const ContentWrapper = styled.div`

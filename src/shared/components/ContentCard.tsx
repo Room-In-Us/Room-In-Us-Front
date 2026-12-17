@@ -27,10 +27,9 @@ type ContentCardProps = {
   listPosition: number;
   type?: string;
   onUnlike?: (themeId: ThemeResponse['themeId']) => void;
-  backButtonText?: string;
 };
 
-function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName, listPosition }: ContentCardProps) {
+function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }: ContentCardProps) {
   const {
     themeId,
     locationName,
@@ -117,7 +116,7 @@ function ContentCard({ data, headCount, type, onUnlike, backButtonText, listName
         });
 
         trackThemeSelection(data, listName, listPosition);
-        navigate(`/theme/${themeId}`, { state: { backButtonText } });
+        navigate(`/theme/${themeId}`);
       }}
     >
       {/* 이미지 영역 */}
