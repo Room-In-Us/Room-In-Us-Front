@@ -360,6 +360,18 @@ const StyledButton = styled.button`
   &:hover::before {
     opacity: 0.5;
   }
+
+  // 막힌 동안 눌리는 버튼처럼 보이지 않게 가입 화면 버튼과 같은 회색으로 (#443)
+  &:disabled {
+    background: var(--RIU_Monochrome-40, #DFDFE6);
+    cursor: default;
+  }
+  &:disabled::before {
+    opacity: 0;
+  }
+  &:disabled > div {
+    color: var(--RIU_Monochrome-100, #818496);
+  }
 `;
 
 const ButtonText = styled.div`
