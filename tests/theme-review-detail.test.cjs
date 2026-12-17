@@ -852,7 +852,7 @@ for (const item of exploreCases) {
     const m = mount(item.file, { routeState: { keyword: 'query-a' } }); m.render();
     exploreRequests(m, item)[0].resolve({ contents: [exploreTheme(1)] }); await m.settle();
     item.change(m, true); exploreRequests(m, item)[1].reject(Error('current failure')); await m.settle();
-    assert.deepEqual(exploreIds(m), item.name === 'search' ? [] : [1]); assert.equal(listErrors(m).length, 1);
+    assert.deepEqual(exploreIds(m), item.name === 'favorites' ? [1] : []); assert.equal(listErrors(m).length, 1); // #463: 검색·장르·숙련도는 실패하면 이전 조건 목록을 남기지 않는다.
     item.change(m, false); exploreRequests(m, item)[2].resolve({ contents: [exploreTheme(3)] }); await m.settle(); assert.deepEqual(exploreIds(m), [3]);
     item.change(m, true); exploreRequests(m, item)[3].resolve({ contents: [] }); await m.settle(); assert.deepEqual(exploreIds(m), []);
     m.render(); m.render(); assert.equal(exploreRequests(m, item).length, 4); assert.equal(m.requests.every(request => request.method === 'GET'), true);
@@ -866,7 +866,8 @@ for (const item of exploreCases) {
       requests[1].resolve({ contents: [exploreTheme(2)] }); await m.settle(); const states = m.stateWrites.length;
       if (finish === 'resolve') requests[0].resolve({ contents: [exploreTheme(1)] }); else requests[0].reject(Error('old failure'));
       await m.settle(); assert.equal(m.stateWrites.length, states); assert.equal(listErrors(m).length, 0); assert.deepEqual(exploreIds(m), [2]);
-      m.unmount(); assert.equal(m.writes.length, 0);
+      // 검색어·페이지는 뒤로가기 유지를 위해 Recoil에 보관한다(#463). 그 밖의 Recoil 쓰기는 없어야 한다.
+      m.unmount(); assert.equal(m.writes.filter(({ key }) => !['searchKeywordState', 'searchPageState'].includes(key)).length, 0);
     }
   });
 
@@ -907,13 +908,34 @@ test('async lists: favorites pages on the server (16 desktop / 4 mobile), resets
   assert.equal(exploreRequests(mobile, item)[0].config.params.size, 4);
 });
 
-test('async lists: search explicit retries with the same keyword have independent generations and preserve raw query arguments', async () => {
+test('#463 search returning from detail restores the in-page keyword and page, and a new search starts at page 1', async () => {
+  const item = exploreCases[0];
+  const m = mount(item.file, { routeState: { keyword: '느림' }, values: { searchKeywordState: '방탈출', searchPageState: 2 } }); m.render();
+  assert.equal(m.requests[0].config.params.keyword, '방탈출');
+  assert.equal(m.children('SearchInput')[0].props.keyword, '방탈출');
+  m.requests[0].resolve({ contents: Array.from({ length: 35 }, (_, i) => exploreTheme(i + 1)) }); await m.settle();
+  assert.equal(m.children('CustomPagination')[0].props.currentPage, 2); assert.equal(exploreIds(m)[0], 17);
+  m.children('SearchInput')[0].props.setKeyword('다른 검색어'); m.render(); await m.settle();
+  assert.equal(m.atoms.searchKeywordState, '다른 검색어'); assert.equal(m.atoms.searchPageState, 1);
+});
+
+test('#463 in-page search ignores whitespace-only keywords but keeps the empty keyword as full search', () => {
+  const item = exploreCases[0], m = mount(item.file, { routeState: { keyword: '테마' } }); m.render();
+  m.children('SearchInput')[0].props.setKeyword('   '); m.render(); m.advance(300);
+  m.children('SearchInput')[0].props.onSearch('   ');
+  assert.equal(m.requests.length, 1);
+  m.children('SearchInput')[0].props.setKeyword(''); m.render(); m.advance(300);
+  assert.equal(m.requests.length, 2); assert.equal(m.requests[1].config.params.keyword, undefined);
+  m.unmount();
+});
+
+test('async lists: search explicit retries with the same keyword have independent generations and send the trimmed query', async () => {
   const item = exploreCases[0], m = mount(item.file, { routeState: { keyword: ' raw query ' } }); m.render();
   const oldSearch = m.children('SearchInput')[0].props.onSearch;
   const second = oldSearch(); assert.equal(m.requests.length, 2);
   m.requests[1].resolve({ contents: [exploreTheme(2)] }); await second; await m.settle();
   m.requests[0].reject(Error('old failure')); await m.settle(); assert.deepEqual(exploreIds(m), [2]); assert.equal(listErrors(m).length, 0);
-  assert.deepEqual(plain(m.requests[1].config.params), { keyword: ' raw query ', page: 1, size: 10000 });
+  assert.deepEqual(plain(m.requests[1].config.params), { keyword: 'raw query', page: 1, size: 10000 }); // #463: 헤더 검색(#446)처럼 앞뒤 공백 제거
   const failed = oldSearch(); m.requests[2].reject(Error('current failure')); await failed; await m.settle(); assert.deepEqual(exploreIds(m), []);
   const retry = oldSearch(); m.requests[3].resolve({ contents: [exploreTheme(4)] }); await retry; await m.settle(); assert.deepEqual(exploreIds(m), [4]);
   item.change(m, true); await oldSearch(); assert.equal(m.requests.length, 5); // A retained handler cannot query an obsolete keyword.
