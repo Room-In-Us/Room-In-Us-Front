@@ -723,8 +723,8 @@ test('review ratio: valid zero, endpoints and intermediate numbers retain text a
     for (const value of [0, 1, 6, 6.5, 10]) {
       const m = mount(reviewUI('ReviewInfoSection'), { props: { themeId: 7, reviewId: 21 }, isMobile }); m.render();
       m.requests[0].resolve({ ...reviewDetail(), lockRatio: value }); await m.settle();
-      assert.equal(ratioText(m), `${value}:${10 - value}`);
-      assert.equal(m.children('RangeItem')[0].props.value, value * 10);
+      assert.equal(ratioText(m), `${10 - value}:${value}`);
+      assert.equal(m.children('RangeItem')[0].props.value, (10 - value) * 10);
       assert.equal(m.children('RangeItem')[0].props.disabled, false);
     }
   }
@@ -749,11 +749,11 @@ test('review ratio: missing/null/non-finite/out-of-range/malformed data display 
 test('review ratio: target reset/failure shows unknown and A → B → A/unmount cannot restore an obsolete ratio', async () => {
   for (const isMobile of [false, true]) {
     const m = mount(reviewUI('ReviewInfoSection'), { props: { themeId: 7, reviewId: 21 }, isMobile }); m.render();
-    m.requests[0].resolve({ ...reviewDetail(), lockRatio: 6 }); await m.settle(); assert.equal(ratioText(m), '6:4');
+    m.requests[0].resolve({ ...reviewDetail(), lockRatio: 6 }); await m.settle(); assert.equal(ratioText(m), '4:6');
     m.update({ themeId: 8, reviewId: 22 }); assert.equal(ratioText(m), '-'); assert.equal(m.children('RangeItem').length, 0);
     m.update({ themeId: 7, reviewId: 21 }); assert.equal(ratioText(m), '-');
-    m.requests[2].resolve({ ...reviewDetail(), lockRatio: 0 }); await m.settle(); assert.equal(ratioText(m), '0:10');
-    m.requests[1].resolve({ ...reviewDetail(22), lockRatio: 10 }); await m.settle(); assert.equal(ratioText(m), '0:10');
+    m.requests[2].resolve({ ...reviewDetail(), lockRatio: 0 }); await m.settle(); assert.equal(ratioText(m), '10:0');
+    m.requests[1].resolve({ ...reviewDetail(22), lockRatio: 10 }); await m.settle(); assert.equal(ratioText(m), '10:0');
     m.update({ reviewId: 23 }); m.requests[3].reject(Error('current')); await m.settle();
     assert.equal(ratioText(m), '-'); assert.equal(m.children('RangeItem').length, 0);
     m.update({ reviewId: 24 }); m.unmount(); const writes = m.stateWrites.length;
