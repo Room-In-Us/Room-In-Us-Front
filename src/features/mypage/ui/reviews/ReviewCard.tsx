@@ -396,6 +396,7 @@ const RoomLocation = styled.div`
   color: var(--RIU_Monochrome-300, #696C7E);
   font-family: Pretendard-Bold;
   font-size: 0.875em;
+  overflow-wrap: anywhere;
 
   @media (max-width: 768px) {
     font-size: 0.75em;
@@ -421,6 +422,7 @@ const RoomTitle = styled.div`
   color: var(--RIU_Primary-500, #4648A7);
   font-family: Pretendard-ExtraBold;
   font-size: 1em;
+  overflow-wrap: anywhere;
 `;
 
 const StarRateBox = styled.div`
@@ -511,6 +513,7 @@ const ReviewDetail = styled.div`
   font-family: Pretendard-Medium;
   font-size: 0.875em;
   white-space: pre-line;
+  overflow-wrap: anywhere;
 
   @media (max-width: 768px) {
     font-size: 0.75em;

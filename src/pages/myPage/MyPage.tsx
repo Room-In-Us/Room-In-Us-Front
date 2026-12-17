@@ -190,6 +190,12 @@ function MyPage() {
                   }
                   setNickname(value);
                 }}
+                onKeyDown={(e) => {
+                  // 한글 조합을 확정하는 Enter는 저장으로 보지 않는다
+                  if (e.nativeEvent.isComposing) return;
+                  if (e.key === 'Enter') handleNicknameUpdate();
+                  else if (e.key === 'Escape') cancelNicknameEdit();
+                }}
               />
               :
               <Nickname>
