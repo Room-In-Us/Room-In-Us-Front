@@ -34,7 +34,7 @@ function NicknameSection() {
     && verifiedInput.current?.generation === inputGeneration.current
     && verifiedInput.current.nickname === currentNickname.current
     && currentNickname.current.trim() !== '';
-  const canProceed = nicknameBackup === nickname && isVerifiedInput();
+  const canProceed = nicknameBackup === nickname.trim() && isVerifiedInput();
 
   // 닉네임 중복 검사 실행
   const handleNicknameCheck = async () => {
@@ -49,7 +49,7 @@ function NicknameSection() {
       && checkGeneration.current === operation.generation && inputGeneration.current === operation.inputGeneration
       && currentNickname.current === operation.nickname;
     try {
-      const response = await postNicknameAPI({ nickname: operation.nickname });
+      const response = await postNicknameAPI({ nickname: operation.nickname.trim() });
       if (!isCurrent()) return;
 
       if (response.isAvailable === false) {
@@ -61,7 +61,7 @@ function NicknameSection() {
         verifiedInput.current = { generation: operation.inputGeneration, nickname: operation.nickname };
         setErrorMessage("사용 가능한 닉네임입니다.");
         setIsVisible(true);
-        setNicknameBackup(operation.nickname);
+        setNicknameBackup(operation.nickname.trim());
       }
 
     } catch (error) {

@@ -45,7 +45,7 @@ function SurveyPage() {
 
       {/* 모달 표시 */}
       {isModalOpen && (
-        <ModalBackdrop onClick={() => setModal(false)}>
+        <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}>
           <QuitModal />
         </ModalBackdrop>
       )}

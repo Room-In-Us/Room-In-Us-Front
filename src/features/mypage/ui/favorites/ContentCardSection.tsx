@@ -35,13 +35,14 @@ export default function ContentCardSection() {
 	}, [headCount, currentPage, itemsPerPage]);
 
 	const handleUnlike = (themeId: ThemeResponse['themeId']) => {
-		setThemeList(prevList => 
-			prevList.map(item =>
-				item.themeId === themeId
-				? { ...item, isLiked: false }
-				: item
-			)
+		const nextList = themeList.map(item =>
+			item.themeId === themeId
+			? { ...item, isLiked: false }
+			: item
 		);
+		setThemeList(nextList);
+		// 지금 페이지 카드를 다 해제했으면 앞 페이지로 옮겨 다시 받는다
+		if (currentPage > 1 && nextList.every(item => item.isLiked === false)) setCurrentPage(currentPage - 1);
 	};
 
 	useEffect(() => {
