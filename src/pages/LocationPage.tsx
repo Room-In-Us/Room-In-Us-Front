@@ -1,4 +1,5 @@
 import { track, trackListFilter } from '../shared/utils/analytics';
+import { pressable } from '../shared/utils/pressable';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import styled from 'styled-components';
 import GoogleMapComponent from '../features/location/ui/GoogleMapComponent';
@@ -255,11 +256,11 @@ function LocationPage() {
         <OverlayWrapper>
           {/* 지역 선택 영역 */}
           <LocationButtonWrapper>
-            <LocationButton $isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
+            <LocationButton {...pressable} $isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
               <StyledMarkerIcon $isSeoulCheck={isSeoulCheck} />
               <LocationText>서울</LocationText>
             </LocationButton>
-            <LocationButton $isSeoulCheck={!isSeoulCheck} onClick={() => handleLocationCheck(2)}>
+            <LocationButton {...pressable} $isSeoulCheck={!isSeoulCheck} onClick={() => handleLocationCheck(2)}>
               <StyledMarkerIcon $isSeoulCheck={!isSeoulCheck} />
               <LocationText>경기/인천</LocationText>
             </LocationButton>
@@ -270,6 +271,7 @@ function LocationPage() {
             {stationList.map((station, index) => (
               <StationList
                 key={index}
+                {...pressable}
                 $isSelected={selectedStationIndices[activeRegionId] === index}
                 onClick={() => {
                   handleStationClick(station);
@@ -291,6 +293,8 @@ function LocationPage() {
           {/* 옆 버튼 */}
           <SideButtonWrapper>
             <SideButton
+              {...pressable}
+              aria-label={isStationListVisible ? '구역 목록 접기' : '구역 목록 펼치기'}
               onClick={() => {
                 setIsStationListVisible(!isStationListVisible);
               }}
@@ -313,6 +317,8 @@ function LocationPage() {
             isOpen={true}
             initialSnap={OPEN_INDEX}
             snapPoints={snapPoints}
+            // 기본 9999면 투명 백드롭이 헤더(3000)까지 덮어 햄버거·로고 첫 탭을 가로챔 → 헤더 아래로
+            style={{ zIndex: 2990 }}
             onClose={() => sheetRef.current?.snapTo(COLLAPSED_INDEX)}
             onSnap={(index) => {
               setSnapIndex(index);
@@ -337,11 +343,11 @@ function LocationPage() {
                   <MobileSheetBody>
                     {/* 지역 선택 영역 */}
                     <LocationButtonWrapper>
-                      <LocationButton $isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
+                      <LocationButton {...pressable} $isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
                         <StyledMarkerIcon $isSeoulCheck={isSeoulCheck} />
                         <LocationText>서울</LocationText>
                       </LocationButton>
-                      <LocationButton $isSeoulCheck={!isSeoulCheck} onClick={() => handleLocationCheck(2)}>
+                      <LocationButton {...pressable} $isSeoulCheck={!isSeoulCheck} onClick={() => handleLocationCheck(2)}>
                         <StyledMarkerIcon $isSeoulCheck={!isSeoulCheck} />
                         <LocationText>경기/인천</LocationText>
                       </LocationButton>
@@ -352,6 +358,7 @@ function LocationPage() {
                       {stationList.map((station, index) => (
                         <StationList
                           key={index}
+                          {...pressable}
                           $isSelected={selectedStationIndices[activeRegionId] === index}
                           onClick={() => {
                             handleStationClick(station);
@@ -577,6 +584,10 @@ const StationList = styled.div<{ $isSelected: boolean }>`
   line-height: normal;
   transition: background 0.1s ease;
   cursor: pointer;
+
+  &:focus-visible {
+    outline-offset: -2px; // 목록이 overflow로 바깥을 잘라 안쪽에 표시
+  }
 
   &:hover {
     background: ${(props) =>

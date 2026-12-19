@@ -1,4 +1,5 @@
 import { trackPreferences } from '../../../shared/utils/analytics';
+import { pressable } from '../../../shared/utils/pressable';
 import { useState } from 'react';
 import styled from 'styled-components';
 import { useRecoilState, useResetRecoilState } from 'recoil';
@@ -83,7 +84,7 @@ function SurveyInfoSection() {
         <StyledButton onClick={handleSubmitSurvey}>
           <ButtonText>제출하기</ButtonText>
         </StyledButton>
-        <MainButton onClick={() => {
+        <MainButton {...pressable} onClick={() => {
           // 다시 들어오면 1단계부터 (그만두기·완료 화면과 같은 초기화)
           setSurveySection('proficiency');
           resetSurvey();

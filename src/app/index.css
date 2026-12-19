@@ -17,6 +17,13 @@ body {
   }
 }
 
+/* 키보드 포커스 표시. all: unset 버튼과 role="button" 요소에도 보이게 */
+button:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid #718FF2;
+  outline-offset: 2px;
+}
+
 /* Pretendard 폰트 */
 @font-face {
   font-family: 'Pretendard-Thin';
