@@ -439,6 +439,9 @@ font-size: 0.8rem; // 임의로 지정
   border-radius: 0.625em;
   width: 40em;
   height: 43.75em;
+  // 가로 모드처럼 낮은 화면에서 닫기·아래 버튼이 화면 밖으로 나가지 않게 (#481). 넘치는 내용은 단계별 화면 안에서 스크롤됨
+  max-height: 100vh;
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
