@@ -185,8 +185,9 @@ test('4-28 action dropdown preserves closed state, anchor exclusion, callbacks a
   m.unmount(); assert.equal(m.listeners.get('mousedown').size, 0);
 });
 
-test('4-28 own reviews keeps empty UI, sorting query, delete callback, edit theme metadata and refresh callback', async () => {
-  const m = mount(reviewsUI('ReviewCardSection')); m.render(); assert.match(m.text(), /아직 작성한 후기가 없습니다/);
+test('4-28 own reviews keeps loading before the empty UI, sorting query, delete callback, edit theme metadata and refresh callback', async () => {
+  const m = mount(reviewsUI('ReviewCardSection')); m.render(); assert.doesNotMatch(m.text(), /아직 작성한 후기가 없습니다/); assert.equal(m.children('Loading').length, 1); // #499 응답 전에는 로딩
+  const empty = mount(reviewsUI('ReviewCardSection')); empty.render(); empty.requests[0].resolve({ contents: [] }); await empty.settle(); assert.match(empty.text(), /아직 작성한 후기가 없습니다/);
   assert.equal(m.requests[0].url, 'members/reviews'); assert.deepEqual(plain(m.requests[0].config.params), { page: 1, size: 1000, sortOption: 'PLAYED_AT_DESC' });
   m.requests[0].resolve({ contents: [ownReview(21), ownReview(22)] }); await m.settle();
   const cards = m.children('ReviewCard'); assert.deepEqual(cards.map(node => node.key), ['21', '22']);

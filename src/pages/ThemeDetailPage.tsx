@@ -42,6 +42,8 @@ function ThemeDetailPage() {
   const [reviewRefetchKey, setReviewRefetchKey] = useState(0);
   // 없는 테마(상세 조회 404, 숫자 아닌 번호는 400)면 404 페이지 (#417, #421)
   const [notFoundThemeId, setNotFoundThemeId] = useState<string>();
+  // 상세 응답(성공·실패)을 받기 전에는 「없습니다」 대신 로딩을 보여 준다 (#499)
+  const [settledThemeId, setSettledThemeId] = useState<string>();
 
   const navigate = useNavigate();
   const { themeId } = useParams();
@@ -81,12 +83,17 @@ function ThemeDetailPage() {
             if (isCurrent() && isAxiosError(err) && [400, 404].includes(err.response?.status ?? 0)) setNotFoundThemeId(requestedThemeId);
             throw err;
           }),
-          getThemePriceAPI(requestedThemeId),
+          // 가격 조회만 실패하면 가격 없이 상세를 보여 준다 (#499)
+          getThemePriceAPI(requestedThemeId).catch((err: unknown): ThemePriceResponse[] => {
+            if (isCurrent()) console.error('테마 가격 api 호출 중 오류 발생: ', err);
+            return [];
+          }),
         ]);
         if (!isCurrent()) return;
         setThemeDetail(detailRes);
         setThemePrice(priceRes);
         setResolvedThemeId(themeId);
+        setSettledThemeId(requestedThemeId);
         if (detailRes.themeId != null && !hasTrackedView.current) {
           hasTrackedView.current = true;
           track('view_theme_detail', {
@@ -98,6 +105,7 @@ function ThemeDetailPage() {
         }
       } catch (err) {
         if (!isCurrent()) return;
+        setSettledThemeId(requestedThemeId);
         console.error('테마 상세 api 호출 중 오류 발생: ', err);
       }
     }
@@ -127,6 +135,7 @@ function ThemeDetailPage() {
           themeData={themeDetail}
           themePrice={themePrice}
           reviewRefetchKey={reviewRefetchKey}
+          isLoading={themeId != null && settledThemeId !== themeId}
         />
 
       </ContentWrapper>
