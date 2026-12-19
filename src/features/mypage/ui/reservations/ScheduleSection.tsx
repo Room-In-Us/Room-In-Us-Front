@@ -115,7 +115,7 @@ export default function ScheduleSection() {
       
       {/* 일정 관리 모달 */}
       {modalState.isOpen && (
-        <ModalBackdrop>
+        <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setScheduleWriteModal(prev => ({ ...prev, isOpen: false })); }}>
           <ScheduleModal />
         </ModalBackdrop>
       )}

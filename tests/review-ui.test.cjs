@@ -71,6 +71,7 @@ function mount(relative, { props = {}, values = {}, sharedAtoms, isMobile = fals
         useResetRecoilState: key => { if (!resetters.has(key)) resetters.set(key, () => setAtom(key, structuredClone(defaults.get(key)))); return resetters.get(key); },
       };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useBodyScrollLock')) return { __esModule: true, default: () => {} };
       if (id.includes('app/API')) return { api };
       if (id.includes('/model/') || id.includes('/modal/reviewDataList') || id.includes('/api/')) return load(path.resolve(path.dirname(filename), id.replace(/\.(jsx|tsx)$/, '') + '.ts'));
       if (id.endsWith('/styles/ReviewStyles')) return Object.fromEntries(['Wrap1', 'Wrap2', 'Wrap3', 'Wrap5', 'Scroll', 'ImgSection', 'ThemeImg', 'ThemeTitle', 'ThemeSubText', 'Asterisk', 'GuideMsg', 'MsgWrapper', 'FinalWrapper'].map(name => [name, name]));

@@ -84,6 +84,7 @@ export const Scroll = styled.div<{ $isSecond?: boolean }>`
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain; // 안쪽 스크롤이 끝에서 뒤 화면으로 이어지지 않게 (#501)
   width: 100%;
   min-height: 0;
 

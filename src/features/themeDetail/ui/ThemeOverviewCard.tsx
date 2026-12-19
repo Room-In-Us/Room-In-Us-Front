@@ -548,12 +548,15 @@ const InteractionButton = styled.div`
     opacity: 0;
   }
 
-  &:hover .default {
-    opacity: 0;
-  }
+  // 터치 기기는 누른 뒤에도 hover가 남아 찜을 해제해도 채워진 하트로 보임 (#501)
+  @media (hover: hover) {
+    &:hover .default {
+      opacity: 0;
+    }
 
-  &:hover .hover {
-    opacity: 1;
+    &:hover .hover {
+      opacity: 1;
+    }
   }
 
   @media (max-width: 768px) {
