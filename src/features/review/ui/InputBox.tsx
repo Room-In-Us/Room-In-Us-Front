@@ -39,9 +39,10 @@ export default function InputBox({ rateValue, rateOnChange, label, placeholder, 
         zeroAtEdge
       />
       <InputWrapper>
-        <ThoughtInput placeholder={placeholder} value={value} onChange={onChange} maxLength={200} />
+        {/* 코멘트 없이 저장된 후기는 수정 진입 시 null로 온다 (#500) */}
+        <ThoughtInput placeholder={placeholder} value={value ?? ''} onChange={onChange} maxLength={200} />
         <CharCount>
-          <CountText>{value.length} / 200</CountText>
+          <CountText>{(value ?? '').length} / 200</CountText>
         </CharCount>
       </InputWrapper>
       

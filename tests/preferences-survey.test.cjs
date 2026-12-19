@@ -364,8 +364,13 @@ test('4-16 normal empty initial text and failed submit preserve draft, page and 
   assert.equal(m.find(n => n.type === 'styled.textarea')[0].props.value, '');
   m.clickText('제출하기'); const draft = m.atoms.surveyState;
   assert.deepEqual(plain(m.requests[0].body), { proficiency: null, preferredGenreList: [], preferredHeadcount: null, preferredElementList: [], preferredActivity: null, preferredDevice: null, horrorPos: null, preference: null });
+  m.clickText('제출하기'); assert.equal(m.requests.length, 1); // #500: 진행 중 연타는 PATCH를 다시 보내지 않는다
   m.requests[0].reject(Error('mock save failure')); await m.settle();
   assert.equal(m.atoms.surveyState, draft); assert.equal(m.atoms.surveySectionState, 'info'); assert.equal(m.navigation.length, 0);
+  // #500: 실패를 알리고 다시 제출할 수 있다
+  assert.equal(m.alerts.length, 1); assert.match(m.alerts[0], /제출에 실패했습니다/);
+  m.clickText('제출하기'); assert.equal(m.requests.length, 2); m.requests[1].resolve('저장 완료'); await m.settle();
+  assert.equal(m.atoms.surveySectionState, 'complete');
 });
 
 test('4-16 normal quit-save sends draft unchanged and resets/navigates only after success', async () => {
@@ -676,9 +681,9 @@ test('4-17 failed save keeps edits, re-enables submit and permits retry without 
   click(); click(); m.render(); assert.equal(m.requests.length, 2); assert.equal(saveButton(m).props.disabled, true);
   m.requests[1].reject(Error('mock save failure')); await m.settle();
   assert.equal(m.atoms.myPageSurveyState.preference, '  수정 내용  '); assert.equal(saveButton(m).props.disabled, false);
-  assert.equal(m.alerts.length, 0); assert.equal(m.navigation.length, 0);
+  assert.match(m.alerts[0], /저장에 실패했습니다/); assert.equal(m.alerts.length, 1); assert.equal(m.navigation.length, 0); // #500: 실패 안내
   m.clickText('성향조사 결과 저장하기'); m.requests[2].resolve('저장 완료'); await m.settle();
-  assert.equal(m.alerts.length, 1); assert.deepEqual(m.navigation, [['/mypage']]);
+  assert.equal(m.alerts.length, 2); assert.deepEqual(m.navigation, [['/mypage']]);
 });
 
 test('4-17 an incomplete draft from an unchecked JS writer is never PATCHed', async () => {

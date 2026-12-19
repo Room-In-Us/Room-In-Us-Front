@@ -295,6 +295,8 @@ test('4-19 input box forwards events/ratings and preserves clothing nullable sel
     m.nodes(n => n.key === String(value))[0].props.onClick(); assert.equal(cloth, value);
   }
   m.update({ active: false }); assert.equal(m.nodes(n => n.key !== null).length, 0);
+  // #500: 코멘트가 null인 후기를 수정해도 그려진다
+  m.update({ value: null }); assert.equal(m.nodes(n => n.type === 'styled.textarea')[0].props.value, ''); assert.match(m.text(), /0 \/ 200/);
 });
 
 test('4-19 first section preserves nullable rating, evaluation, 500 limit, image fallback and theme family', () => {
@@ -532,8 +534,31 @@ test('4-21 POST failure preserves draft and parses existing field messages; PUT 
     m.requests[0].reject({ isAxiosError: true, response: { data: { message: 'level: 난이도를 선택해주세요\nhorror: 0.5 단위로 입력해 주세요\nignored' } } });
     await pending; await m.settle();
     assert.equal(m.atoms.reviewSectionState, 'third'); assert.equal(m.atoms[familyKey(7)].reviewComment, '체험 기록'); assert.equal(callbacks, 0);
-    const popup = m.children('PopUpModal')[0]; assert.equal(popup.props.isOpen, !isEditMode);
-    if (!isEditMode) assert.deepEqual(plain(popup.props.messageList), ['난이도를 선택해주세요']);
+    const popup = m.children('PopUpModal')[0]; assert.equal(popup.props.isOpen, true); // #500: 수정 실패도 안내
+    assert.deepEqual(plain(popup.props.messageList), ['난이도를 선택해주세요']); assert.equal(popup.props.subMessage, null);
+  }
+});
+
+test('#500 save failures without field errors show the server text or a general retry text, and can be retried', async () => {
+  for (const isEditMode of [false, true]) {
+    const cases = [
+      [{ isAxiosError: true, response: { data: { message: '내부 서버 오류입니다.' } } }, '내부 서버 오류입니다.'],
+      [{ isAxiosError: true, request: {} }, isEditMode ? '잠시 후 다시 시도해 주세요.' : '서버로부터 응답이 없습니다.'],
+    ];
+    for (const [error, expected] of cases) {
+      const m = await reviewModal({ isEditMode, reviewId: 81 });
+      const pending = submitReview(m); m.requests[0].reject(error); await pending; await m.settle();
+      let popup = m.children('PopUpModal')[0];
+      assert.equal(popup.props.isOpen, true); assert.equal(popup.props.title, isEditMode ? '후기 수정 실패' : '후기 작성 실패');
+      assert.equal(popup.props.message, isEditMode ? '후기 수정에 실패했습니다.' : '후기 작성에 실패했습니다.');
+      assert.equal(popup.props.subMessage, expected); assert.equal(popup.props.messageList, null);
+      assert.equal(m.atoms.reviewSectionState, 'third'); assert.equal(m.atoms[familyKey(7)].reviewComment, '체험 기록');
+      popup.props.onConfirm(); m.render(); popup = m.children('PopUpModal')[0];
+      assert.equal(popup.props.isOpen, false); assert.equal(popup.props.message, '다음 필수 항목이 누락되었습니다.');
+      const retry = submitReview(m); assert.equal(m.requests.length, 2);
+      m.requests[1].resolve(isEditMode ? '수정되었습니다.' : { reviewId: 82 }); await retry; await m.settle();
+      assert.equal(m.atoms.reviewSectionState, 'last');
+    }
   }
 });
 
