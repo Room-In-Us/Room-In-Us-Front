@@ -68,6 +68,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
         useRecoilValue: key => atoms[key], useSetRecoilState: setter, useRecoilState: key => [atoms[key], setter(key)],
       };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useBodyScrollLock')) return { __esModule: true, default: () => {} };
       if (id.includes('app/API')) return { api };
       if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.includes('/api/') || id.endsWith('/utils/dataUtils') || id.endsWith('/hooks/useDebouncedCallback')) {
         let target = path.resolve(path.dirname(filename), id);
