@@ -29,9 +29,7 @@ export default function ReviewFirst({themeData}: ReviewFirstProps) {
 
   // 글자 수 제한
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    if (e.target.value.length <= 500) {
-      setReview(prev => ({ ...prev, reviewComment: e.target.value }))
-    }
+    setReview(prev => ({ ...prev, reviewComment: e.target.value.slice(0, 500) }))
   };
 
   return (

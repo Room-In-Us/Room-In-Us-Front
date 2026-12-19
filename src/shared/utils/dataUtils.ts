@@ -66,6 +66,13 @@ export const mapRecommendedHeadcount = (min: number | null | undefined, max: num
   return `${min}~${max}명`;
 };
 
+// 후기 추천 인원 수 변환: 선택기의 6은 「6+」라서 「N명 이상」으로 표기 (#490)
+// 테마 추천 인원(어드민 입력)은 6이 그대로 6명이므로 mapRecommendedHeadcount를 쓴다.
+export const mapReviewRecommendedHeadcount = (min: number | null | undefined, max: number | null | undefined): string => {
+  if (min != null && max === 6) return `${min}명 이상`;
+  return mapRecommendedHeadcount(min, max);
+};
+
 // 총평 변환 함수 (영어 => 한글)
 export const reviewEnumConversion = (reviewEnum: ThemeReviewEvaluation | null | undefined): string => {
   if (reviewEnum === null || reviewEnum === undefined) return "-";

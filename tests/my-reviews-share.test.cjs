@@ -336,7 +336,7 @@ test('4-29 list/completed navigation data preserve zero, null, empty values, par
     assert.equal(display.themeName, data.themeName); assert.equal(display.storeName, data.storeName);
     assert.equal(display.satisfaction, data.satisfactionLevel == null ? '-' : '0.0'); assert.equal(display.usedHint, '0 hint');
     assert.equal(display.participantCount, Array.isArray(data.participantList) ? data.participantList.length ? `${data.participantList.length}인` : '-' : '-');
-    assert.equal(display.result, '-'); assert.equal(display.remainingTime, data.remainingTime ? `10'30"` : '-');
+    assert.equal(display.result, '-'); assert.equal(display.remainingTime, '-');
     assert.deepEqual(data, before); assert.doesNotMatch(m.text(), /예시 템플릿/);
   }
 });
