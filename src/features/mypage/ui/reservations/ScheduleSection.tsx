@@ -215,6 +215,7 @@ const ModalBackdrop = styled.div`
   z-index: 3500;
   width: 100vw;
   height: 100vh;
+  height: 100dvh; // 주소창이 보일 때도 모달이 보이는 영역 가운데에 오도록
   background-color: rgba(0, 0, 0, 0.6);
   display: flex;
   justify-content: center;

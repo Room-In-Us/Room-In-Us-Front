@@ -315,7 +315,26 @@ test('mobile header puts logo left and menu right on every page', () => {
     const [bar] = m.nodes(node => Array.isArray(node.props.children) && node.props.children.some(child => child?.props?.['aria-label'] === '홈으로 이동'));
     assert.equal(bar.props.children[0].props['aria-label'], '홈으로 이동');
     assert.equal(typeof bar.props.children.at(-1).props.onClick, 'function');
-    assert.equal(bar.props.children.at(-1).props['aria-label'], undefined);
+    assert.equal(bar.props.children.at(-1).props['aria-label'], '메뉴');
+  }
+});
+
+test('mobile menu: hamburger toggles, backdrop closes, nav items are buttons', () => {
+  const m = mount('src/shared/components/Header.tsx', { pathname: '/', isMobile: true });
+  m.render();
+  const hamburger = () => m.nodes(node => node.props['aria-label'] === '메뉴')[0];
+  const backdrops = () => m.nodes(node => String(node.type) === 'styled.div' && node.props.onClick && node.props.children === undefined);
+  assert.equal(String(hamburger().type), 'styled.button');
+  assert.equal(hamburger().props['aria-expanded'], false); assert.equal(backdrops().length, 0);
+  hamburger().props.onClick(); m.render();
+  assert.equal(hamburger().props['aria-expanded'], true); assert.equal(backdrops().length, 1);
+  hamburger().props.onClick(); m.render();
+  assert.equal(hamburger().props['aria-expanded'], false);
+  hamburger().props.onClick(); m.render(); backdrops()[0].props.onClick(); m.render();
+  assert.equal(hamburger().props['aria-expanded'], false); assert.deepEqual(m.navigation, []);
+  for (const label of ['홈 피드', '지역 검색', '숙련도 검색', '장르 검색', '로그인']) {
+    const [item] = m.nodes(node => node.props.onClick && m.textOf(node) === label);
+    assert.equal(String(item.type), 'styled.button', label); assert.equal(item.props.type, 'button', label);
   }
 });
 
@@ -817,7 +836,7 @@ test('shared search input updates text immediately and submits on Enter or click
   input.onKeyDown({ ...enter, nativeEvent: { isComposing: true } });
   input.onKeyDown({ ...enter, keyCode: 229 }); assert.deepEqual(submissions, []);
   input.onKeyDown(enter);
-  m.nodes(n => n.props.onClick && String(n.type).includes('searchIcon.svg'))[0].props.onClick({ stopPropagation() {} });
+  m.nodes(n => n.props.onClick && n.props['aria-label'] === '검색')[0].props.onClick({ stopPropagation() {} });
   assert.deepEqual(submissions, ['방탈출', '방탈출']);
 });
 

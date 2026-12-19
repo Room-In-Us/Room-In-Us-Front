@@ -347,6 +347,18 @@ test('auth races: nickname response for an old input cannot validate the current
   assert.equal(nextNickname(m).props.disabled, true); assert.equal(m.nodes(node => node.props.isVisible !== undefined)[0].props.isVisible, false);
 });
 
+test('#479 mypage nickname input saves on Enter like the check icon, ignores IME composition and cancels on Escape', async () => {
+  const m = mount('src/pages/myPage/MyPage.tsx'); m.render(); m.requests[0].resolve(memberInfo()); await m.settle();
+  const key = (key, isComposing = false) => m.nodes(node => node.props.onKeyDown)[0].props.onKeyDown({ key, nativeEvent: { isComposing } });
+  const icon = name => m.nodes(node => node.props.onClick && String(node.type).includes(name))[0].props.onClick;
+  icon('updateIcon.svg')(); m.render(); m.input('new-name');
+  key('Enter', true); key('a'); assert.equal(m.requests.length, 1);
+  key('Enter'); key('Enter'); assert.equal(m.requests.length, 2); assert.equal(m.requests[1].method, 'PATCH'); assert.equal(m.requests[1].url, '/members/nickname'); assert.deepEqual(plain(m.requests[1].body), { nickname: 'new-name' });
+  m.requests[1].resolve('updated'); await m.settle(); assert.match(m.text(), /new-name/); assert.equal(m.nodes(node => node.props.onChange).length, 0);
+  icon('updateIcon.svg')(); m.render(); m.input('   '); key('Enter'); await m.settle(); assert.equal(m.requests.length, 2); assert.match(m.text(), /닉네임을 입력해주세요/);
+  key('Escape'); m.render(); assert.equal(m.nodes(node => node.props.onChange).length, 0); assert.match(m.text(), /new-name/); assert.equal(m.requests.length, 2);
+});
+
 test('auth races: callback unmount blocks late navigation and URL cleanup', async () => {
   const m = mount(ui('AuthCallback.ts'), { search: '?accessToken=local-fixture' }); m.render(); m.unmount();
   m.authChecks[0].resolve(memberInfo()); await m.settle();
