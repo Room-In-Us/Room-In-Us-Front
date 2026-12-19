@@ -88,8 +88,8 @@ export default LoginPage;
 
 const PageWrapper = styled.div`
   font-size: 0.75rem;
-  width: 100vw;
-  height: calc(100vh - 2.375rem); // 100vh-풋터
+  width: 100%; // 100vw는 세로 스크롤바 폭만큼 넘쳐 가로 스크롤이 생김 (#491)
+  min-height: calc(100vh - 2.375rem); // 100vh-풋터. 가로 모드처럼 화면보다 카드가 길면 늘어나 위가 잘리지 않게 (#491)
   display: flex;
   justify-content: center;
   align-items: center;
@@ -122,7 +122,7 @@ const PageWrapper = styled.div`
   }
 
   @media (max-width: 768px) {
-    height: 100vh;
+    min-height: 100vh;
   }
 `;
 

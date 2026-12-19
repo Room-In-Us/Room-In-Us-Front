@@ -118,7 +118,7 @@ const SectionWrapper = styled.section`
 const HearoWrapper = styled.div`
   padding: 5.625em 0;
   border-radius: 3.125em 3.125em 0 0;
-  width: 100vw;
+  width: 100%; // 100vw는 세로 스크롤바 폭만큼 넘쳐 가로 스크롤이 생김 (#491)
   display: flex;
   flex-direction: column;
   justify-content: center;

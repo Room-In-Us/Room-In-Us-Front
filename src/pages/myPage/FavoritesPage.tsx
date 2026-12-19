@@ -41,7 +41,7 @@ export default FavoritesPage;
 // CSS
 const PageWrapper = styled.div`
   margin-top: 5.625rem; // 헤더높이
-  width: 100vw;
+  width: 100%; // 100vw는 세로 스크롤바 폭만큼 넘쳐 가로 스크롤이 생김 (#491)
   display: flex;
   justify-content: center;
   align-items: center;
