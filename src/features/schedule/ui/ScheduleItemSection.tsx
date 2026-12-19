@@ -17,6 +17,7 @@ import type { ReservationRequestDateTimeInput } from '../../mypage/api/types';
 import { parseReservedAt } from '../../../shared/utils/dataUtils';
 import type { ScheduleThemeSelection, ScheduleSubmitState } from '../model/types';
 import useDebouncedCallback from '../../../shared/hooks/useDebouncedCallback';
+import Loading from '../../../shared/components/Loading';
 
 type ScheduleItemSectionProps = {
   themeId?: ThemeIdPathParam;
@@ -28,6 +29,8 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
   // 상태
   const [searchValue, setSearchValue] = useState("");
   const [themes, setThemes] = useState<ThemeResponse[]>([]);
+  // themes가 어떤 검색어의 결과인지. 현재 검색어와 다르면 아직 요청 중이다.
+  const [searchedKeyword, setSearchedKeyword] = useState("");
   const [selectedThemeId, setSelectedThemeId] = useState<number | null>(null);
   const [selectedTheme, setSelectedTheme] = useState<ScheduleThemeSelection | null>(null);
   const {mode, reservation} = useRecoilValue(scheduleModalState);
@@ -52,10 +55,12 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
       const data = await getThemesAPI({ keyword: searchValue, page: 1, size: 10000 });
       if (!isCurrent()) return;
       setThemes(data.contents || []);
+      setSearchedKeyword(searchValue);
     } catch (error) {
       if (!isCurrent()) return;
       console.error('검색 실패:', error);
       setThemes([]);
+      setSearchedKeyword(searchValue);
     }
   }, [searchValue]);
 
@@ -111,6 +116,7 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
       debounceSearch();
     } else {
       setThemes([]);
+      setSearchedKeyword('');
     }
     return cancelSearch;
   }, [searchValue, debounceSearch, cancelSearch]);
@@ -208,6 +214,9 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
             <SearchIcon2 />
             <InfoText>검색 결과가 표시됩니다.</InfoText>
           </ResultBox2>
+        ) : themes.length === 0 && searchedKeyword !== searchValue ? (
+          // 검색 중
+          <Loading />
         ) : themes.length === 0 ? (
           // 검색 결과 없음
           <ResultBox2>
