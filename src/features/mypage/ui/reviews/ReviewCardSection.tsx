@@ -7,6 +7,7 @@ import { getMyReviewAPI } from '../../api/myReviewAPI';
 import { reviewModalState } from '../../../themeDetail/model/reviewAtom';
 import ReviewWriteModal from '../../../review/ui/ReviewWriteModal';
 import NoDataImg from '../../../../shared/assets/images/common/noData/noDataImageLarge.png';
+import Loading from '../../../../shared/components/Loading';
 import type { MyReviewListItem } from '../../api/types';
 import type { EditableMyReview } from '../../model/reviewView';
 
@@ -14,6 +15,8 @@ export default function ReviewCardSection() {
 
   const sortOption = useRecoilValue(reviewSortAtom);
   const [reviews, setReviews] = useState<MyReviewListItem[]>([]);
+  // 첫 응답을 받기 전에는 「작성한 후기가 없습니다」 대신 로딩을 보여 준다.
+  const [isLoaded, setIsLoaded] = useState(false);
   const [selectedReview, setSelectedReview] = useState<EditableMyReview | null>(null);
   const [selectedEditGeneration, setSelectedEditGeneration] = useState(0);
   const [isModalOpen, setIsModalOpen] = useRecoilState(reviewModalState);
@@ -44,8 +47,10 @@ export default function ReviewCardSection() {
       const data = await getMyReviewAPI(1, 1000, context.sortOption);
       if (!isCurrent()) return;
       setReviews(data);
+      setIsLoaded(true);
     } catch (error) {
       if (!isCurrent()) return;
+      setIsLoaded(true);
       throw error;
     }
   }, [context]);
@@ -90,7 +95,9 @@ export default function ReviewCardSection() {
   return (
     <>
       <Wrapper>
-        {reviews.length === 0 ? (
+        {reviews.length === 0 && !isLoaded ? (
+          <Loading />
+        ) : reviews.length === 0 ? (
         <NoDataWrapper>
           <img src={NoDataImg} alt="작성한 후기 없음" />
           <NonDataTextWrapper>

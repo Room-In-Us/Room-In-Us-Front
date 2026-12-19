@@ -11,6 +11,7 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 import { useRecoilState } from 'recoil';
 import { searchKeywordState, searchPageState } from '../model/searchAtom';
 import NoDataImg from '../../../shared/assets/images/common/noData/noDataImageLarge.png';
+import Loading from '../../../shared/components/Loading';
 import type { Location } from 'react-router-dom';
 import type { ThemeResponse } from '../../../shared/types/theme';
 
@@ -43,6 +44,9 @@ export default function SearchSection() {
   }, [keyword]);
   
   const [themes, setThemes] = useState<ThemeResponse[]>([]);
+  // 응답을 받기 전에는 「검색 결과가 없습니다」·(0) 대신 로딩을 보여 준다(이전 결과가 있으면 그대로 둔다).
+  const [loadedKeyword, setLoadedKeyword] = useState<string | null>(null);
+  const isLoading = loadedKeyword !== keyword && themes.length === 0;
 
   const [currentPage, setCurrentPage] = useRecoilState(searchPageState);
   const itemsPerPage = isMobile ? 4 : 16;
@@ -64,6 +68,7 @@ export default function SearchSection() {
     const query = keyword.trim();
     if (keyword && !query) {
       if (submittedKeyword.current === keyword) submittedKeyword.current = null;
+      setLoadedKeyword(keyword);
       return;
     }
     const generation = ++requestGeneration.current;
@@ -83,11 +88,13 @@ export default function SearchSection() {
         trackSearch(query, results.length);
       }
       setThemes(results);
+      setLoadedKeyword(keyword);
     } catch (error) {
       if (!isCurrent()) return;
       if (submittedKeyword.current === context.keyword) submittedKeyword.current = null;
       console.error('검색 실패:', error);
       setThemes([]);
+      setLoadedKeyword(keyword);
     }
   }, [keyword]); 
 
@@ -150,11 +157,13 @@ export default function SearchSection() {
 
       <TextWrapper>
         <MainText>검색 결과</MainText>
-        <SubText>{'('}{themes.length}{')'}</SubText>
+        {!isLoading && <SubText>{'('}{themes.length}{')'}</SubText>}
       </TextWrapper>
 
       <ListWrapper>
-      {paginatedThemes.length === 0 ? (
+      {isLoading ? (
+        <Loading />
+      ) : paginatedThemes.length === 0 ? (
         <NoDataWrapper>
           <img src={NoDataImg} alt="검색 결과 없음" />
           <NonDataTextWrapper>

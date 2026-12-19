@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { useRecoilValue, useSetRecoilState } from "recoil";
 import { calendarMonthState, reservationListState } from "../../model/reservationAtom";
@@ -10,6 +10,7 @@ import { scheduleModalState } from "../../../schedule/modal/scheduleAtom";
 import ScheduleModal from "../../../schedule/ui/ScheduleModal";
 import { parseReservedAt } from '../../../../shared/utils/dataUtils';
 import type { ThemeReservationResponse } from '../../api/types';
+import Loading from '../../../../shared/components/Loading';
 
 export default function ScheduleSection() {
 
@@ -23,6 +24,9 @@ export default function ScheduleSection() {
   const setScheduleWriteModal = useSetRecoilState(scheduleModalState);
   const modalState = useRecoilValue(scheduleModalState);
   const loadGeneration = useRef(0);
+  // 이번 달 응답을 받기 전에는 「예약된 테마가 없습니다」 대신 로딩을 보여 준다(실패하면 기존처럼 문구).
+  const [failedMonth, setFailedMonth] = useState<string>();
+  const isLoading = reservationsMap[yearMonth] === undefined && failedMonth !== yearMonth;
 
   useLayoutEffect(() => {
     // passive effect cleanup 전에도 이전 월 조회의 공유 캐시 쓰기를 막는다.
@@ -40,13 +44,16 @@ export default function ScheduleSection() {
 
       const targets = [prev, currentMonth, next];
 
-      for (const date of targets) {
-        if (!isCurrent()) return;
+      // 세 달을 동시에 받는다. 달마다 자기 키에만 쓰므로 결과는 차례로 받을 때와 같다.
+      await Promise.all(targets.map(async (date) => {
         const y = format(date, "yyyy");
         const m = format(date, "MM");
         const ym = format(date, "yyyy-MM");
 
-        const data = await getMyReservationsAPI(y, m);
+        const data = await getMyReservationsAPI(y, m).catch((error: unknown) => {
+          if (isCurrent() && date === currentMonth) setFailedMonth(ym);
+          throw error;
+        });
         if (!isCurrent()) return;
         const allDates = data?.themeReservationList || {};
         const allReservations = Object.values(allDates).flat();
@@ -55,7 +62,7 @@ export default function ScheduleSection() {
           ...prev,
           [ym]: allReservations,
         }) : prev);
-      }
+      }));
     };
 
     load().catch((error: unknown) => {
@@ -82,7 +89,9 @@ export default function ScheduleSection() {
       </HeaderWrapper>
 
       {/* 예약한 테마 영역 */}
-      {reservations.length === 0 ? (
+      {isLoading ? (
+        <Loading />
+      ) : reservations.length === 0 ? (
         <DateText>예약된 테마가 없습니다</DateText>
       ) : (
         Object.entries(grouped).map(([date, items]) => (

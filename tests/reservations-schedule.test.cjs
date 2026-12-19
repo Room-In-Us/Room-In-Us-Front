@@ -364,14 +364,16 @@ test('4-24 deletion refreshes before success alert/close; failure preserves moda
   }
 });
 
-test('4-24 month list retains sequential previous/current/next fetches, grouping, order, cache and modal entry', async () => {
+test('4-24 month list fetches previous/current/next together, shows loading before the empty text, keeps grouping, order, cache and modal entry', async () => {
   const m = mount(cards('ScheduleSection'), { values: { calendarMonthState: new Date(2026, 10, 1), reservationListState: { '2026-09': [reservation()] } } }); m.render();
-  assert.match(m.text(), /예약된 테마가 없습니다/);
+  assert.doesNotMatch(m.text(), /예약된 테마가 없습니다/); assert.equal(m.children('Loading').length, 1); // #499 응답 전에는 로딩
+  assert.equal(m.requests.length, 3); // #499 세 달을 동시에 요청
   const current = [reservation(), { ...reservation(), themeReservationId: 82 }, { ...reservation(), themeReservationId: 83, reservedAt: '2026.11.02 09:00' }];
   for (const [index, month, contents] of [[0, '10', []], [1, '11', current], [2, '12', []]]) {
-    assert.equal(m.requests.length, index + 1); assert.deepEqual(plain(m.requests[index].config.params), { year: '2026', month });
+    assert.deepEqual(plain(m.requests[index].config.params), { year: '2026', month });
     m.requests[index].resolve({ themeReservationList: { dates: contents } }); await m.settle();
   }
+  assert.equal(m.requests.length, 3); assert.equal(m.children('Loading').length, 0);
   assert.equal(m.atoms.reservationListState['2026-09'].length, 1); assert.deepEqual(m.children('ReservedCard').map(node => node.key), ['81', '82', '83']);
   assert.match(m.text(), /2026년 11월 1일/); assert.match(m.text(), /2026년 11월 2일/);
   m.click('일정 관리하기'); assert.equal(m.children('ScheduleModal').length, 1); assert.deepEqual(plain(m.atoms.scheduleModalState), { isOpen: true, mode: 'add', reservation: null });
@@ -485,16 +487,15 @@ test('async month A → B → A cannot overwrite the latest shared cache or cont
   const m = mount(cards('ScheduleSection'), { values: { calendarMonthState: new Date(2026, 10, 1), reservationListState: {} } }); m.render();
   m.setAtom('calendarMonthState', new Date(2026, 11, 1));
   m.setAtom('calendarMonthState', new Date(2026, 10, 1));
-  m.requests[2].resolve({ themeReservationList: { dates: [reservation()] } }); await m.settle();
+  assert.equal(m.requests.length, 9); // 세 번의 조회가 각각 세 달을 동시에 요청한다(#499). 6~8이 마지막 A.
+  m.requests[6].resolve({ themeReservationList: { dates: [reservation()] } }); await m.settle();
   const cache = m.atoms.reservationListState, count = cacheWrites(m).length;
   m.requests[0].resolve({ themeReservationList: { dates: [{ ...reservation(), themeReservationId: 999 }] } });
-  m.requests[1].resolve({ themeReservationList: { dates: [] } }); await m.settle();
+  m.requests[3].resolve({ themeReservationList: { dates: [] } }); await m.settle();
   assert.equal(m.atoms.reservationListState, cache); assert.equal(cacheWrites(m).length, count);
   assert.equal(m.atoms.reservationListState['2026-10'][0].themeReservationId, 81);
-  assert.equal(m.requests.length, 4); // Only the current A load advances to its November request.
-  m.requests[3].resolve({ themeReservationList: {} }); await m.settle();
-  m.requests[4].resolve({ themeReservationList: {} }); await m.settle();
-  assert.equal(m.requests.length, 5);
+  m.requests[7].resolve({ themeReservationList: {} }); m.requests[8].resolve({ themeReservationList: {} }); await m.settle();
+  assert.deepEqual(Object.keys(m.atoms.reservationListState).sort(), ['2026-10', '2026-11', '2026-12']); assert.equal(m.requests.length, 9);
 });
 
 test('async unmounted month load cannot modify another consumer of the shared Recoil cache', async () => {
@@ -512,11 +513,11 @@ test('async unmounted month load cannot modify another consumer of the shared Re
     const count = cacheWrites(m).length;
     m.requests[pendingIndex].resolve({ themeReservationList: { dates: [{ ...reservation(), themeReservationId: 999 }] } }); await m.settle();
     calendar.render(); assert.equal(sharedAtoms.reservationListState, fresh); assert.match(calendar.text(), /2건/);
-    assert.equal(cacheWrites(m).length, count); assert.equal(m.requests.length, pendingIndex + 1);
+    assert.equal(cacheWrites(m).length, count); assert.equal(m.requests.length, 3);
   }
 });
 
-test('async month failures retain cache, stop the sequence and suppress obsolete UI error handling', async () => {
+test('async month failures retain cache, show the empty text again and suppress obsolete UI error handling', async () => {
   for (const cleanup of ['none', 'month', 'unmount']) {
     const cache = { '2026-11': [reservation()] };
     const m = mount(cards('ScheduleSection'), { values: { calendarMonthState: new Date(2026, 10, 1), reservationListState: cache } }); m.render();
@@ -525,8 +526,12 @@ test('async month failures retain cache, stop the sequence and suppress obsolete
     m.requests[0].reject(Error('offline')); await m.settle();
     assert.equal(m.atoms.reservationListState, cache); assert.equal(cacheWrites(m).length, 0);
     assert.equal(m.errors.filter(args => args[0] === '예약 목록 조회 실패:').length, cleanup === 'none' ? 1 : 0);
-    assert.equal(m.requests.length, cleanup === 'month' ? 2 : 1);
+    assert.equal(m.requests.length, cleanup === 'month' ? 6 : 3);
   }
+  // #499 이번 달 조회가 실패하면 로딩을 끝내고 기존처럼 문구를 보여 준다.
+  const failed = mount(cards('ScheduleSection'), { values: { calendarMonthState: new Date(2026, 10, 1), reservationListState: {} } }); failed.render();
+  failed.requests[1].reject(Error('offline')); await failed.settle();
+  assert.equal(failed.children('Loading').length, 0); assert.match(failed.text(), /예약된 테마가 없습니다/);
 });
 
 test('async submit locks synchronously through mutation and refresh, then permits retry after failure', async () => {
