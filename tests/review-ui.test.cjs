@@ -287,6 +287,7 @@ test('4-19 input box forwards events/ratings and preserves clothing nullable sel
   const props = { label: '활동성', placeholder: '선택', value: '', rateValue: null, rateOnChange: value => { rating = value; }, onChange: event => { changed = event; }, active: true, selected: null, handleSelect: value => { cloth = value; } };
   const m = mount(ui('InputBox.tsx'), { props }); m.render();
   const event = { target: { value: 'a' } }; m.nodes(n => n.type === 'styled.textarea')[0].props.onChange(event); assert.equal(changed, event);
+  assert.equal(m.nodes(n => n.type === 'styled.textarea')[0].props.maxLength, 200); // #497
   const stars = m.children('StarRating')[0]; assert.equal(stars.props.value, null); assert.equal(stars.props.feedbackTexts.length, 10);
   stars.props.onChange(4.5); assert.equal(rating, 4.5);
   for (const value of ['PANTS', 'LONG_SKIRT', 'SHORT_SKIRT', null]) {
@@ -301,6 +302,7 @@ test('4-19 first section preserves nullable rating, evaluation, 500 limit, image
     assert.equal(m.children('StarRating')[0].props.value, null);
     assert.equal(m.nodes(n => n.type === 'ThemeImg')[0].props.src, isMobile ? '' : 'reservation.png');
     const input = () => m.nodes(n => n.type === 'styled.textarea')[0];
+    assert.equal(input().props.maxLength, 500); // 중간에 붙여넣어도 기존 글 대신 붙여넣는 글이 잘리게 (#497)
     input().props.onChange({ target: { value: 'a'.repeat(500) } }); m.render();
     input().props.onChange({ target: { value: 'b'.repeat(501) } }); m.render();
     assert.equal(m.atoms[familyKey(7)].reviewComment, 'b'.repeat(500)); // 넘는 붙여넣기는 잘라서 반영 (#490)
