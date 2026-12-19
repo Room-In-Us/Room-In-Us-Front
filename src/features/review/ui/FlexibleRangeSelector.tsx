@@ -91,6 +91,14 @@ const NumberButton = styled.div<RangeStyleProps>`
   @media (max-width: 768px) {
     width: 1.5625em;
     height: 1.5625em;
+
+    /* 보이는 크기는 그대로 두고 누르는 영역만 위아래로 넓힘 (옆 숫자와 붙어 있어 좌우는 그대로) */
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -12px 0 -3px;
+    }
   }
 `;
 

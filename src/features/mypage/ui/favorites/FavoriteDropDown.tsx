@@ -69,6 +69,15 @@ const DropDownWrapper = styled.div`
   align-items: center;
   gap: 0.375em;
   cursor: pointer;
+
+  /* 모바일: 보이는 크기는 그대로 두고 누르는 영역만 넓힘 */
+  @media (max-width: 768px) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -16px -8px;
+    }
+  }
 `;
 
 const SortText = styled.div`

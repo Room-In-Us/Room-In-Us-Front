@@ -676,6 +676,16 @@ const InfoButton = styled.button`
   background: none;
   font: inherit;
   cursor: pointer;
+
+  /* 모바일: 보이는 크기는 그대로 두고 누르는 영역만 넓힘 (왼쪽 위 체크박스·아래 입력칸에 닿지 않게) */
+  @media (max-width: 768px) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -15px -19px -9px -5px;
+    }
+  }
 `;
 
 const InfoPopup = styled.div<{ $isInfoOpen?: boolean }>`
@@ -773,6 +783,16 @@ const DropdownItem = styled.div<{ $isSelected: boolean }>`
   align-items: center;
   justify-content: center;
   gap: 0.25em;
+
+  /* 모바일: 보이는 크기는 그대로 두고 누르는 영역만 넓힘 (옆 항목·아래 입력칸에 닿지 않게) */
+  @media (max-width: 768px) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -15px -6px -7px -2px;
+    }
+  }
 `;
 
 export const RadioIcon = styled.img`

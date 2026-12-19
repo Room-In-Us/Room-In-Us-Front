@@ -454,6 +454,14 @@ const MenuButton = styled.button`
   display: flex;
   background: none;
   cursor: pointer;
+
+  /* 보이는 크기는 그대로 두고 누르는 영역만 넓힘 */
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
 `;
 
 const StyledMenuIcon = styled(MenuIcon)`
@@ -506,6 +514,15 @@ const MobileSearchInputWrapper = styled.div`
   }
   svg {
     width: 0.9375rem;
+  }
+  /* 검색 버튼: 보이는 크기는 그대로 두고 누르는 영역만 넓힘 (오른쪽 입력칸에 닿지 않게) */
+  button {
+    position: relative;
+  }
+  button::after {
+    content: '';
+    position: absolute;
+    inset: -9px -6px -9px -11px;
   }
 `;
 
