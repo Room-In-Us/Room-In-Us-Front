@@ -6,7 +6,7 @@ import MemberIcon from '../../../shared/assets/icons/themeDetail/reviewMemberIco
 import EscapeIcon from '../../../shared/assets/icons/themeDetail/reviewEscapeIcon.svg?react';
 import HintIcon from '../../../shared/assets/icons/themeDetail/reviewHintIcon.svg?react';
 import TimeIcon from '../../../shared/assets/icons/themeDetail/reviewTimeIcon.svg?react';
-import { reviewEnumConversion, convertTimeToMinutes, formatDateToDot, mapRecommendedHeadcount } from '../../../shared/utils/dataUtils';
+import { reviewEnumConversion, convertTimeToMinutes, formatDateToDot, mapReviewRecommendedHeadcount } from '../../../shared/utils/dataUtils';
 import { failOptions } from '../../review/modal/reviewDataList';
 import PlayMemberSection from './PlayMemberSection';
 import SignificantSection from './SignificantSection';
@@ -192,7 +192,7 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit, onNotFound }:
       {/* 추천 인원 수 */}
       <RowSectionWrapper>
         <SectionTitle>추천 인원 수</SectionTitle>
-        <VisitDate>{mapRecommendedHeadcount(reviewData.minRecommendedHeadcount, reviewData.maxRecommendedHeadcount).replace('명', '인')}</VisitDate>
+        <VisitDate>{mapReviewRecommendedHeadcount(reviewData.minRecommendedHeadcount, reviewData.maxRecommendedHeadcount).replace('명', '인')}</VisitDate>
       </RowSectionWrapper>
 
       {/* 특이사항 */}

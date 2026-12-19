@@ -108,7 +108,7 @@ const defaultReviewValue: ReviewDraftState = {
   remainingTime: '00:00:00',
   failReason: null,
   hasViewedEnding: null,
-  usedHint: null,
+  usedHint: 0, // 힌트 카운터가 0으로 보이므로 그대로 저장 (#490)
   minRecommendedHeadcount: null,
   maxRecommendedHeadcount: null,
   reviewTagList: [],

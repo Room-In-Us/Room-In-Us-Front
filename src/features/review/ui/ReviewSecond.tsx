@@ -222,9 +222,8 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
     setReview(prev => ({
       ...prev,
       uiState: { ...prev.uiState, checkedHint: next },
-      ...(next
-        ? { usedHint: null }
-        : {}),
+      // 해제하면 카운터에 보이는 0을 그대로 저장 (#490)
+      usedHint: next ? null : 0,
     }));
   };
 

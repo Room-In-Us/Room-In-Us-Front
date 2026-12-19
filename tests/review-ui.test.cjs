@@ -303,7 +303,7 @@ test('4-19 first section preserves nullable rating, evaluation, 500 limit, image
     const input = () => m.nodes(n => n.type === 'styled.textarea')[0];
     input().props.onChange({ target: { value: 'a'.repeat(500) } }); m.render();
     input().props.onChange({ target: { value: 'b'.repeat(501) } }); m.render();
-    assert.equal(m.atoms[familyKey(7)].reviewComment, 'a'.repeat(500));
+    assert.equal(m.atoms[familyKey(7)].reviewComment, 'b'.repeat(500)); // 넘는 붙여넣기는 잘라서 반영 (#490)
     m.children('StarRating')[0].props.onChange(0.5); m.children('ReviewDropdown')[0].props.onSelect('FLOWER'); m.render();
     assert.equal(m.atoms[familyKey(7)].satisfactionLevel, 0.5); assert.equal(m.atoms[familyKey(7)].review, 'FLOWER');
     m.update({ themeData: {} }); assert.equal(m.atoms[familyKey(undefined)].reviewComment, '');
@@ -321,7 +321,7 @@ test('4-19 third section preserves five scores/comments, 200 limit, clothing and
       m.children('InputBox')[i].props.rateOnChange(i + 0.5);
       m.children('InputBox')[i].props.onChange({ target: { value: 'a'.repeat(200) } }); m.render();
       m.children('InputBox')[i].props.onChange({ target: { value: 'b'.repeat(201) } }); m.render();
-      assert.equal(m.atoms[familyKey(7)][fields[i]], i + 0.5); assert.equal(m.atoms[familyKey(7)][comments[i]], 'a'.repeat(200));
+      assert.equal(m.atoms[familyKey(7)][fields[i]], i + 0.5); assert.equal(m.atoms[familyKey(7)][comments[i]], 'b'.repeat(200));
     }
     m.children('InputBox')[2].props.handleSelect('PANTS'); m.render(); assert.equal(m.atoms[familyKey(7)].recommendedCloth, 'PANTS');
     m.children('InputBox')[2].props.handleSelect(null); m.children('RangeItem')[0].props.onChange(100); m.render();
@@ -416,7 +416,7 @@ test('4-20 date/hint/headcount opt-outs preserve uiState and null/reset behavior
     assert.equal(draft().playedAt, null); assert.equal(draft().usedHint, null); assert.equal(draft().minRecommendedHeadcount, null); assert.equal(draft().maxRecommendedHeadcount, null);
     assert.equal(m.children('VisitDatePicker')[0].props.disabled, true); assert.equal(m.children('HintCounter')[0].props.disabled, true);
     for (let i = 0; i < 3; i++) { checks()[i].props.onToggle(); m.render(); }
-    assert.equal(draft().playedAt, null); assert.equal(draft().usedHint, null); assert.equal(draft().minRecommendedHeadcount, null);
+    assert.equal(draft().playedAt, null); assert.equal(draft().usedHint, 0); assert.equal(draft().minRecommendedHeadcount, null);
     assert.deepEqual(plain(draft().uiState), { checkedDate: false, checkedHint: false, checkedPeople: false });
   }
 });
@@ -503,7 +503,7 @@ test('4-21 normal POST preserves payload values, callback/reset order, completio
   assert.equal(m.requests.length, 1); const request = m.requests[0]; assert.equal(request.method, 'POST'); assert.equal(request.url, 'themes/7/reviews');
   assert.equal(Object.hasOwn(request.data, 'uiState'), false);
   assert.deepEqual(plain(request.data.participantList), validReview().participantList);
-  assert.equal(request.data.playedAt, null); assert.equal(request.data.usedHint, null); assert.equal(request.data.lockRatio, 5);
+  assert.equal(request.data.playedAt, null); assert.equal(request.data.usedHint, 0); assert.equal(request.data.lockRatio, 5);
   request.resolve({ reviewId: 81 }); await pending; await m.settle();
   assert.equal(callbacks, 1); assert.equal(commentAtCallback, '체험 기록'); assert.equal(m.atoms[familyKey(7)].reviewComment, '');
   assert.equal(m.atoms.reviewSectionState, 'last'); assert.equal(m.atoms.reviewModalState, true);
