@@ -93,8 +93,12 @@ const StyledTextarea = styled.textarea`
   }
 
   @media (max-width: 768px) {
-    padding: 1.5em;
-    height: 17em;
-    font-size: 0.7143em;
+    /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다. 칸 크기는 그대로 둔다 (#503) */
+    padding: 1.0714rem;
+    height: 12.1431rem;
+    font-size: 16px;
+    &::placeholder {
+      font-size: 0.625rem;
+    }
   }
 `;

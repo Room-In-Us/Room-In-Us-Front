@@ -98,7 +98,10 @@ const Box2Input = styled.input`
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
-    font-size: 0.625em;
+    font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
+    &::placeholder {
+      font-size: 0.5rem;
+    }
   }
 `;
 
