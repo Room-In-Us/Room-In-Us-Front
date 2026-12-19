@@ -411,7 +411,8 @@ function StoreCard() {
       {/* 콘텐츠 카드 영역 */}
       <ContentCardWrapper>
         {visibleThemeList.map((items, index) => (
-          <LocationContentCard key={items.themeId} data={items} headCount={headCount} type="location" listName="지역목록" listPosition={index + 1} />
+          // API 가격은 1인 가격 → 숙련도·장르 목록처럼 기준 인원 총액으로 넘김
+          <LocationContentCard key={items.themeId} data={{ ...items, price: items.price != null ? items.price * headCount : null }} headCount={headCount} type="location" listName="지역목록" listPosition={index + 1} />
         ))}
       </ContentCardWrapper>
     </ComponentWrapper>

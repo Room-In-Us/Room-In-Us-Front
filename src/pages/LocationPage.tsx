@@ -21,7 +21,7 @@ import {
 import { getLocationZonesAPI } from '../features/location/api/locationAPI';
 import useDevice from '../shared/hooks/useDevice';
 import { Sheet } from 'react-modal-sheet';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { Location } from 'react-router-dom';
 import type { SheetRef } from 'react-modal-sheet';
 import type { RegionId, ZoneResponse } from '../features/location/api/types';
@@ -36,6 +36,12 @@ function LocationPage() {
   const location: Location<LocationEntryState | null> = useLocation();
   const [entryRegionId, setEntryRegionId] = useState<RegionId | null | undefined>(location.state?.regionId);
   const [entryZoneName, setEntryZoneName] = useState<string | null | undefined>(location.state?.zoneName);
+  const navigate = useNavigate();
+
+  // 진입 state는 한 번만 쓰고 지움 → 테마 상세에서 뒤로 와도 처음 구역으로 되돌리지 않음(LevelTabSection 방식)
+  useEffect(() => {
+    if (location.state) navigate('.', { replace: true, state: null });
+  }, [location.state, navigate]);
 
   // 상태 관리
   const [selectedStationIndices, setSelectedStationIndices] = useState<Record<RegionId, number | null>>({
