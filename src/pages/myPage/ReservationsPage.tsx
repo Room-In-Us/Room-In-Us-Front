@@ -22,6 +22,8 @@ function ReservationsPage() {
 
   useEffect(() => {
     setScheduleModalState({ isOpen: false, mode: "add", reservation: null });
+    // 화면을 떠날 때도 닫음. 안 닫으면 뒤로가기한 앞 화면에서 수정 모달이 그대로 열림 (#501)
+    return () => setScheduleModalState(prev => prev.isOpen ? { ...prev, isOpen: false } : prev);
   }, [setScheduleModalState]);
 
   return (

@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import PropTypes from 'prop-types';
 import type { MouseEventHandler } from 'react';
+import { pressable } from '../../../shared/utils/pressable';
 
 type SurveyTagProps = {
   item: string;
@@ -11,7 +12,14 @@ type SurveyTagProps = {
 
 function SurveyTag({ item, selected, onClick, disabled }: SurveyTagProps) {
   return (
-    <TagWrapper onClick={!disabled ? onClick : undefined} selected={selected}>
+    <TagWrapper
+      {...pressable}
+      tabIndex={disabled ? -1 : 0}
+      aria-pressed={!!selected}
+      aria-disabled={disabled || undefined}
+      onClick={!disabled ? onClick : undefined}
+      selected={selected}
+    >
       {item}
     </TagWrapper>
   )

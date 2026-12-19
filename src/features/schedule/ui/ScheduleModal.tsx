@@ -5,7 +5,7 @@ import { scheduleModalState } from '../modal/scheduleAtom';
 import CloseIcon from "../../../shared/assets/icons/reviewWrite/closeicon.svg?react";
 import Pen from '../../../shared/assets/icons/myPage/pen.svg?react';
 import ScheduleItemSection from './ScheduleItemSection';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { format, isSameMonth } from 'date-fns';
 import { calendarMonthState, reservationListState } from '../../mypage/model/reservationAtom';
 import { addReservationsAPI, deleteReservationAPI, getMyReservationsAPI, patchReservationAPI } from '../../mypage/api/reservationAPI';
@@ -13,6 +13,7 @@ import PopUpModal from '../../../shared/components/PopUpModal';
 import type { ThemeIdPathParam } from '../../themeDetail/api/types';
 import type { ScheduleSubmitState } from '../model/types';
 import { parseReservedAt } from '../../../shared/utils/dataUtils';
+import useBodyScrollLock from '../../../shared/hooks/useBodyScrollLock';
 
 type ScheduleModalProps = { themeId?: ThemeIdPathParam };
 type ReservationOperation = { generation: number };
@@ -83,6 +84,16 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
     invalidateOperation();
     setScheduleModalState(prev => ({ ...prev, isOpen: false }));
   };
+
+  // 열린 동안 뒤 화면 스크롤 잠금, ESC로 닫기. 삭제 확인 창이 떠 있으면 그 창만 닫음 (#501)
+  useBodyScrollLock();
+  const handleEscape = useRef(() => {});
+  handleEscape.current = () => { if (isDeleteModalOpen) setIsDeleteModalOpen(false); else handleClose(); };
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') handleEscape.current(); };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   const handleStateChange = useCallback((newState: ScheduleSubmitState) => {
     if (!mounted.current || !modalState.isOpen

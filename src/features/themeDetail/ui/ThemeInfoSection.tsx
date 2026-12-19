@@ -19,10 +19,11 @@ import { useState } from "react";
 import type { Dispatch, SetStateAction } from 'react';
 import type { ThemePriceResponse } from '../api/types';
 import type { ThemeDetailView } from '../model/themeDetailView';
+import Loading from "../../../shared/components/Loading";
 
-type ThemeInfoSectionProps = { themeData: ThemeDetailView; themePrice: ThemePriceResponse[]; reviewRefetchKey?: number; onReviewCount?: (count?: number) => void };
+type ThemeInfoSectionProps = { themeData: ThemeDetailView; themePrice: ThemePriceResponse[]; reviewRefetchKey?: number; onReviewCount?: (count?: number) => void; isLoading?: boolean };
 
-function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCount }: ThemeInfoSectionProps) {
+function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCount, isLoading }: ThemeInfoSectionProps) {
   const [showAddressTooltip, setShowAddressTooltip] = useState(false);
   const [showUrlTooltip, setShowUrlTooltip] = useState(false);
   const [showContactTooltip, setShowContactTooltip] = useState(false);
@@ -31,6 +32,8 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
 
   // 빈 문자열·공백도 값 없음("-")으로 본다.
   const orDash = (value?: string | null) => (value?.trim() ? value : "-");
+  // 불러오는 중에는 "-"를 값 없음으로 확정해 보여 주지 않는다.
+  const shown = (value: string) => (isLoading ? "" : value);
 
   // 임시 테마 정보 값
   const themeInfo = {
@@ -100,27 +103,27 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
           <SummaryInfoCard
             icon={<PlayTimeIcon style={{ width: isMobile ? '0.9375rem' : '1.875rem', height: isMobile ? '0.9375rem' : '1.875rem' }}/>}
             type="플레이 타임"
-            value={themeInfo.playTime}
+            value={shown(themeInfo.playTime)}
           />
           <SummaryInfoCard
             icon={<MemberIcon style={{ width: isMobile ? '0.9375rem' : '1.875rem', height: isMobile ? '0.9375rem' : '1.875rem' }}/>}
             type="추천 인원"
-            value={themeInfo.member}
+            value={shown(themeInfo.member)}
           />
           <SummaryInfoCard
             icon={<GenreIcon style={{ width: isMobile ? '0.9375rem' : '1.875rem', height: isMobile ? '0.9375rem' : '1.875rem' }}/>}
             type="장르"
-            value={themeInfo.genre}
+            value={shown(themeInfo.genre)}
           />
           <SummaryInfoCard
             icon={<LevelIcon style={{ width: isMobile ? '0.9375rem' : '1.875rem', height: isMobile ? '0.9375rem' : '1.875rem' }}/>}
             type="난이도"
-            value={themeInfo.level}
+            value={shown(themeInfo.level)}
           />
           <SummaryInfoCard
             icon={<HorrorIcon style={{ width: isMobile ? '0.9375rem' : '1.875rem', height: isMobile ? '0.9375rem' : '1.875rem' }}/>}
             type="공포도"
-            value={themeInfo.horror}
+            value={shown(themeInfo.horror)}
           />
         </CardWrapper>
       </SectionWrapper>
@@ -137,10 +140,14 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
           </StoryText>
         ) : (
           <NoDataWrapper>
-            <StyledNoDataIcon src={NoDataIcon}/>
-            <NoDataText>
-              작성된 스토리가 없습니다.
-            </NoDataText>
+            {isLoading ? <Loading /> : (
+              <>
+                <StyledNoDataIcon src={NoDataIcon}/>
+                <NoDataText>
+                  작성된 스토리가 없습니다.
+                </NoDataText>
+              </>
+            )}
           </NoDataWrapper>
         )}
       </SectionWrapper>
@@ -150,6 +157,7 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
         themeId={themeData?.themeId}
         reviewRefetchKey={reviewRefetchKey}
         onReviewCount={onReviewCount}
+        isLoading={isLoading}
       />
 
       {/* 인당 가격 안내 */}
@@ -167,10 +175,14 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
           <PriceTable themePrice={themePrice}/>
         ) : (
           <NoDataWrapper>
-            <StyledNoDataIcon src={NoDataIcon}/>
-            <NoDataText>
-              제공되는 가격 정보가 없습니다.
-            </NoDataText>
+            {isLoading ? <Loading /> : (
+              <>
+                <StyledNoDataIcon src={NoDataIcon}/>
+                <NoDataText>
+                  제공되는 가격 정보가 없습니다.
+                </NoDataText>
+              </>
+            )}
           </NoDataWrapper>
         )}
       </SectionWrapper>
@@ -183,12 +195,12 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
         <Divider/>
         <StoreInfoWrapper>
           <StoreName>
-            {storeInfo.storeName}
+            {shown(storeInfo.storeName)}
           </StoreName>
           <DescriptionWrapper>
             <DescriptionList>
               <StyledLocationIcon/>
-              <DescriptionText>{storeInfo.storeAddress}</DescriptionText>
+              <DescriptionText>{shown(storeInfo.storeAddress)}</DescriptionText>
               {storeInfo.storeAddress !== '-' && (
               <CopyWrapper>
                 <StyledCopyIcon onClick={() => handleAddressCopy(storeInfo.storeAddress)}></StyledCopyIcon>
@@ -202,7 +214,7 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
                 href={storeInfo.storeWebsiteUrl !== '-' ? storeInfo.storeWebsiteUrl : undefined}
                 target="_blank"
                 rel="noopener noreferrer"
-              >{storeInfo.storeWebsiteUrl}</DescriptionText>
+              >{shown(storeInfo.storeWebsiteUrl)}</DescriptionText>
               {storeInfo.storeWebsiteUrl !== '-' && (
               <CopyWrapper>
                 <StyledCopyIcon onClick={() => handleUrlCopy(storeInfo.storeWebsiteUrl)}/>
@@ -212,7 +224,7 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
             </DescriptionList>
             <DescriptionList>
               <StyledTelIcon/>
-              <DescriptionText>{storeInfo.storeContact}</DescriptionText>
+              <DescriptionText>{shown(storeInfo.storeContact)}</DescriptionText>
               {storeInfo.storeContact !== '-' && (
               <CopyWrapper>
                 <StyledCopyIcon onClick={() => handleContactCopy(storeInfo.storeContact)}/>
@@ -230,6 +242,7 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
 // eslint 오류 방지
 ThemeInfoSection.propTypes = {
   onReviewCount: PropTypes.func,
+  isLoading: PropTypes.bool,
   themeData: PropTypes.shape({
     themeId: PropTypes.number,
     themeName: PropTypes.string,

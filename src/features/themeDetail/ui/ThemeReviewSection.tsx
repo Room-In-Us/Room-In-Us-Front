@@ -18,10 +18,11 @@ import PopUpModal from "../../../shared/components/PopUpModal";
 import { useNavigate } from "react-router-dom";
 import type { ThemeDetailResponse, ThemeReviewDto } from '../api/types';
 import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
+import Loading from '../../../shared/components/Loading';
 
-type ThemeReviewSectionProps = { themeId?: ThemeDetailResponse['themeId']; reviewRefetchKey?: number; onReviewCount?: (count?: number) => void };
+type ThemeReviewSectionProps = { themeId?: ThemeDetailResponse['themeId']; reviewRefetchKey?: number; onReviewCount?: (count?: number) => void; isLoading?: boolean };
 
-function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeReviewSectionProps) {
+function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoading }: ThemeReviewSectionProps) {
   const [pageSelection, setPageSelection] = useState({ themeId, page: 1 });
   // 이전 테마의 페이지로 새 조회가 시작되는 중간 렌더도 방지한다.
   const currentPage = pageSelection.themeId === themeId ? pageSelection.page : 1;
@@ -31,6 +32,9 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
   const [reviews, setReviews] = useState<ThemeReviewDto[]>([]);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [resolvedThemeId, setResolvedThemeId] = useState(themeId);
+  // 테마 상세(isLoading)나 후기 목록 응답을 받기 전에는 「작성된 후기가 없습니다」 대신 로딩을 보여 준다.
+  const [settledThemeId, setSettledThemeId] = useState<typeof themeId>();
+  const showLoading = isLoading || (themeId != null && settledThemeId !== themeId);
   const requestGeneration = useRef(0);
   const requestContext = useRef({ themeId, currentPage, reviewRefetchKey });
   const displayedReviews = resolvedThemeId === themeId ? reviews : [];
@@ -77,6 +81,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
       try {
         const res = await getThemeReviewsListAPI(themeId, currentPage, pageSize);
         if (!isCurrent()) return;
+        setSettledThemeId(themeId);
         onReviewCount?.(res?.reviewCnt);
         if (res) {
           setSatisfactionAvg(res.satisfactionAvg || 0);
@@ -87,6 +92,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
         }
       } catch (error) {
         if (!isCurrent()) return;
+        setSettledThemeId(themeId);
         onReviewCount?.();
         console.error('테마 후기 목록 조회 중 오류 발생:', error);
       }
@@ -123,10 +129,14 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount }: ThemeR
         <>
           {/* 정보 미상 섹션 */}
           <NoDataWrapper>
-            <StyledNoDataIcon src={NoDataIcon}/>
-            <NoDataText>
-              작성된 후기가 없습니다.
-            </NoDataText>
+            {showLoading ? <Loading /> : (
+              <>
+                <StyledNoDataIcon src={NoDataIcon}/>
+                <NoDataText>
+                  작성된 후기가 없습니다.
+                </NoDataText>
+              </>
+            )}
           </NoDataWrapper>
 
           {/* 리뷰 작성 버튼 */}

@@ -8,6 +8,7 @@ import NoDataImg from "../../../../shared/assets/images/common/noData/noDataImag
 import type { ThemeResponse } from "../../../../shared/types/theme";
 import CustomPagination from "../../../../shared/components/CustomPagination";
 import useDevice from "../../../../shared/hooks/useDevice";
+import Loading from "../../../../shared/components/Loading";
 
 export default function ContentCardSection() {
 
@@ -24,6 +25,10 @@ export default function ContentCardSection() {
 	const sectionTopRef = useRef<HTMLDivElement>(null);
 	const pageKey = `${headCount}-${itemsPerPage}`;
 	const lastPageKey = useRef(pageKey);
+
+	// 응답을 받기 전에는 「찜한 방탈출이 없습니다」 대신 로딩을 보여 준다.
+	const requestKey = `${pageKey}-${currentPage}`;
+	const [settledKey, setSettledKey] = useState<string>();
 
 	const requestGeneration = useRef(0);
 	const requestContext = useRef({ headCount, currentPage, itemsPerPage });
@@ -64,6 +69,7 @@ export default function ContentCardSection() {
 			try {
 				const response = await getFavoriteThemesAPI(headCount, currentPage, itemsPerPage);
 				if (!isCurrent()) return;
+				setSettledKey(requestKey);
 				setThemeList(response.contents);
 				// 찜 해제로 마지막 페이지가 사라졌으면 남은 마지막 페이지로 옮긴다
 				const lastPage = Math.max(response.totalPages || 1, 1);
@@ -76,12 +82,13 @@ export default function ContentCardSection() {
 				});
 			} catch (error) {
 				if (!isCurrent()) return;
+				setSettledKey(requestKey);
 				console.error('좋아요한 방탈출 목록 데이터를 불러오는 중 오류 발생:', error);
 			}
 		};
 		fetchData();
 		return () => { active = false; };
-	}, [headCount, currentPage, itemsPerPage, pageKey]);
+	}, [headCount, currentPage, itemsPerPage, pageKey, requestKey]);
 
 	const handlePageChange = (page: number) => {
 		if (page < 1 || page > totalPages) return;
@@ -94,7 +101,9 @@ export default function ContentCardSection() {
 
 	return (
 		<Wrapper ref={sectionTopRef}>
-			{visibleThemeList.length === 0 ? (
+			{visibleThemeList.length === 0 && settledKey !== requestKey ? (
+				<Loading />
+			) : visibleThemeList.length === 0 ? (
 			<NoDataWrapper>
 			<img src={NoDataImg} alt="찜한 방탈출 없음" />
 			<NonDataTextWrapper>

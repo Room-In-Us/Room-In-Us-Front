@@ -84,6 +84,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id.endsWith('/auth/sessionState')) return { getAuthSessionGeneration: () => authSession.generation, hasAuthSessionExpired: generation => authSession.expired.has(generation) };
       if (id.endsWith('/api/themeLikeAPI') && !deferLikes) return { postThemeLikeAPI: id => { mutations.push(['post', id]); return Promise.resolve(); }, deleteThemeLikeAPI: id => { mutations.push(['delete', id]); return Promise.resolve(); } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useBodyScrollLock')) return { __esModule: true, default: () => {} };
       if (id.includes('app/API')) return { api };
       if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.endsWith('/filter/filterAtoms') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/lib/themeDetailPath') || id.endsWith('/hooks/useDebouncedCallback')) {
         let target = path.resolve(path.dirname(filename), id);
@@ -189,6 +190,7 @@ test('4-25 missing member/review/route IDs block only dependent actions; missing
 
 test('4-25 review list keeps auth gating, page params, average/count, pagination and refetch counter', async () => {
   const m = mount(themeUI('ThemeReviewSection'), { props: { themeId: 7, reviewRefetchKey: 0 } }); m.render(); await m.settle();
+  assert.doesNotMatch(m.text(), /작성된 후기가 없습니다/); assert.equal(m.children('Loading').length, 1); // #499 응답 전에는 로딩
   assert.equal(m.requests[0].url, 'themes/7/reviews'); assert.deepEqual(plain(m.requests[0].config.params), { page: 1, size: 3 });
   m.click('후기 작성하기'); assert.equal(m.children('PopUpModal')[0].props.isOpen, true); assert.notEqual(m.atoms.reviewModalState, true);
   m.setLoggedIn(true); m.click('후기 작성하기'); assert.equal(m.atoms.reviewModalState, true);
@@ -263,6 +265,10 @@ test('4-26 info keeps empty and optional display policies, price branch, clipboa
   const m = mount(themeUI('ThemeInfoSection'), { props: { themeData: {}, themePrice: [], reviewRefetchKey: 2 } }); m.render();
   assert.deepEqual(m.children('SummaryInfoCard').map(node => node.props.value), ['-', '-', '-', '-', '-']);
   assert.match(m.text(), /작성된 스토리가 없습니다/); assert.match(m.text(), /제공되는 가격 정보가 없습니다/);
+  // #499 불러오는 중에는 「-」·「없습니다」를 확정해 보여 주지 않는다.
+  m.update({ isLoading: true }); assert.deepEqual(m.children('SummaryInfoCard').map(node => node.props.value), ['', '', '', '', '']);
+  assert.doesNotMatch(m.text(), /없습니다/); assert.equal(m.children('Loading').length, 2); assert.equal(m.children('ThemeReviewSection')[0].props.isLoading, true);
+  m.update({ isLoading: false });
   const data = { ...themeDetail(), playTime: 0, level: 0, horrorLevel: 0, genreList: ['DRAMA'], storeInfo: { ...themeDetail().storeInfo, storeAddress: '' } };
   const prices = [{ headcount: 2, price: 15000 }]; m.update({ themeData: data, themePrice: prices });
   assert.deepEqual(m.children('SummaryInfoCard').map(node => node.props.value), ['-', '-', '드라마', '⭐ 0', '👻 0']);
@@ -353,11 +359,14 @@ test('4-26 theme page hides previous detail/price immediately and protects A →
   }
 });
 
-test('4-26 current detail/price failure keeps initial UI and unmount discards both Promise.all outcomes', async () => {
+test('4-26 detail failure keeps initial UI, price-only failure still shows the detail and unmount discards both Promise.all outcomes', async () => {
   for (const failIndex of [0, 1]) {
     const m = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' } }); m.render();
-    m.requests[failIndex].reject(Error('current')); m.requests[1 - failIndex].resolve(failIndex === 0 ? [] : themeDetail()); await m.settle();
-    assert.deepEqual(plain(m.children('ThemeOverviewCard')[0].props.themeData), {}); assert.deepEqual(plain(m.children('ThemeInfoSection')[0].props.themePrice), []);
+    assert.equal(m.children('ThemeInfoSection')[0].props.isLoading, true); // #499 응답 전에는 로딩
+    const data = themeDetail(); m.requests[failIndex].reject(Error('current')); m.requests[1 - failIndex].resolve(failIndex === 0 ? [] : data); await m.settle();
+    // #499 가격 조회만 실패하면 가격 없이 상세를 보여 준다.
+    assert.deepEqual(plain(m.children('ThemeOverviewCard')[0].props.themeData), failIndex === 0 ? {} : plain(data)); assert.deepEqual(plain(m.children('ThemeInfoSection')[0].props.themePrice), []);
+    assert.equal(m.children('ThemeInfoSection')[0].props.isLoading, false);
   }
   for (const finish of ['resolve', 'reject']) {
     const m = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' } }); m.render(); m.unmount(); const count = m.stateWrites.length;

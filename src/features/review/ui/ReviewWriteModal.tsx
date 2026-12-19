@@ -11,6 +11,7 @@ import ReviewThird from "./ReviewThird";
 import CloseIcon from "../../../shared/assets/icons/reviewWrite/closeicon.svg";
 import LikeIcon from "../../../shared/assets/icons/reviewWrite/likeIcon.svg";
 import ReviewLast from "./ReviewLast";
+import useBodyScrollLock from '../../../shared/hooks/useBodyScrollLock';
 import { postReviewAPI } from "../api/postReviewAPI";
 import { putMyReviewAPI } from "../../mypage/api/myReviewAPI";
 import PopUpModal from "../../../shared/components/PopUpModal";
@@ -44,6 +45,7 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
 
   // 상태 관리
   const setReviewModalOpen = useSetRecoilState(reviewModalState);
+  useBodyScrollLock(); // 작성 중 뒤 화면 스크롤 잠금 (#501)
   const [reviewSection, setReviewSection] = useRecoilState(reviewSectionState);
   const isModalOpen = useRecoilValue(reviewModalState);
   const [reviewData,] = useRecoilState(reviewStateFamily(themeData.themeId));
