@@ -564,6 +564,13 @@ const InteractionButton = styled.div`
     height: 1.5625rem;
     right: 0;
     bottom: 0;
+
+    /* 보이는 크기는 그대로 두고 누르는 영역만 넓힘 (옆 버튼·위 버튼에 닿지 않게) */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -10px -6px;
+    }
   }
 `;
 

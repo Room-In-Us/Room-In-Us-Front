@@ -284,6 +284,16 @@ const BackButton = styled.button`
   font-size: 1rem;
   line-height: normal;
   cursor: pointer;
+
+  /* 모바일: 보이는 크기는 그대로 두고 누르는 영역만 넓힘 */
+  @media (max-width: 768px) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -12px;
+    }
+  }
 `;
 
 const ContentWrapper = styled.div`
