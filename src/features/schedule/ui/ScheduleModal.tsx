@@ -270,6 +270,9 @@ font-size: 0.8rem; // 임의로 지정
   border-radius: 0.625em;
   width: 40em;
   height: ${({ $isEdit }) => ($isEdit ? "auto" : "47.8125em")}; 
+  // 가로 모드처럼 낮은 화면에서 닫기·아래 버튼이 화면 밖으로 나가지 않게, 넘치면 안에서 스크롤 (#481)
+  max-height: 100vh;
+  max-height: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -333,6 +336,7 @@ const IndexWrapper = styled.div`
   align-items: center;
   gap: 1.875em;
   box-sizing: border-box;
+  overflow-y: auto;
 
   @media (max-width: 1024px) {
   }

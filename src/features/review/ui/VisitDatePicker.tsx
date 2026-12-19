@@ -162,6 +162,13 @@ export default function VisitDatePicker({ disabled, themeId, onChange, value, ma
         shouldCloseOnSelect={!isMonthView}
         // 기본 absolute는 후기 모달 Scroll(overflow-y: auto, overflow-x: hidden) 안에서 잘림 → 화면 기준 fixed로 배치
         popperProps={{ strategy: 'fixed' }}
+        // 일정 모달의 반쪽 칸에서 열면 칸 가운데에 맞춘 달력이 화면 왼쪽으로 나감 → 화면 안으로 밀어 넣음 (#481)
+        popperModifiers={[{
+          name: 'keepInViewport',
+          fn: ({ x, rects }) => ({
+            x: Math.max(8, Math.min(x, document.documentElement.clientWidth - rects.floating.width - 8)),
+          }),
+        }]}
         locale={ko}
         dateFormat="yyyy.MM.dd"
         renderCustomHeader={({ date, decreaseMonth, increaseMonth, decreaseYear, increaseYear }) => (
