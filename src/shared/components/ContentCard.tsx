@@ -121,7 +121,7 @@ function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }
     >
       {/* 이미지 영역 */}
       <ImageSection $imgUrl={imageUrl}>
-        <LocationTag>{locationName}</LocationTag>
+        {locationName?.trim() && <LocationTag>{locationName}</LocationTag>}
         {awardsYear && <AwardsTag><StyledAwards/>{awardsYear}</AwardsTag>}
         {/* 보이지 않는 img 태그 추가 (onError 감지용) */}
         <img src={imageUrl} alt="테마 이미지" onError={handleImageError} />

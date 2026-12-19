@@ -89,9 +89,10 @@ export default function ReservedCard({ data, isModal, hideTrash=false, setSelect
       >
         {/* 이미지 영역 */}
         <ImageSection isModal={isModal} imgUrl={imageUrl}>
+          {locationName?.trim() && (
           <LocationTag isModal={isModal}>
             <LocationText isModal={isModal}>{locationName}</LocationText>
-          </LocationTag>
+          </LocationTag>)}
           {awardsYear && 
           <AwardsTag isModal={isModal}>
             <StyledAwards isModal={isModal}/>
