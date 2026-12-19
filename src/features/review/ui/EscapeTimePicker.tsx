@@ -33,8 +33,10 @@ export default function EscapeTimePicker({ disabled, value = { min: 0, sec: 0 },
         <TimeInput
           $disabled={disabled}
           type="text"
+          inputMode="numeric"
+          placeholder="0"
           disabled={disabled}
-          value={value.min === null || value.min === undefined ? "" : value.min}
+          value={value.min || ""}
           onChange={handleMinuteChange}
         />
       </Containor>
@@ -45,8 +47,10 @@ export default function EscapeTimePicker({ disabled, value = { min: 0, sec: 0 },
         <TimeInput
           $disabled={disabled}
           type="text"
+          inputMode="numeric"
+          placeholder="0"
           disabled={disabled}
-          value={value.sec === null || value.sec === undefined ? "" : value.sec}
+          value={value.sec || ""}
           onChange={handleSecondChange}
         />
       </Containor>
@@ -96,6 +100,12 @@ const TimeInput = styled.input<DisabledProps>`
   width: 100%;
   height: 100%;
   text-align: center;
+
+  /* 0은 placeholder로 보여 준다. 칸에 0을 넣어 두면 사파리·파이어폭스에서 커서가 0 앞에 놓여 15가 105로 입력된다. */
+  &::placeholder {
+    color: inherit;
+    opacity: 1;
+  }
 
   @media (max-width: 1024px) {
   }

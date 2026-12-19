@@ -112,6 +112,8 @@ export async function exportReviewImage(node: HTMLDivElement, isCurrent: () => b
     image.removeAttribute('srcset');
     image.removeAttribute('crossorigin');
     image.loading = 'eager';
+    // 사파리는 SVG 안 사진을 뒤늦게 디코딩해서 첫 변환에 사진이 빠진다. 그리는 시점에 바로 디코딩하게 한다.
+    image.decoding = 'sync';
     image.src = dataUrls[index];
   });
 

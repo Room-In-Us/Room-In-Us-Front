@@ -54,7 +54,7 @@ const toSafeDate = (input: VisitDateValue | undefined): Date | null => {
 };
 
 const CustomDateInput = React.forwardRef<HTMLButtonElement, CustomDateInputProps>(({ disabled, value, onToggle }, ref) => {
-  const lastToggleAtRef = React.useRef(0);
+  const toggleEventRef = React.useRef<string | null>(null);
 
   const formatDate = (rawValue: string | undefined) => {
     const date = toSafeDate(rawValue);
@@ -66,9 +66,9 @@ const CustomDateInput = React.forwardRef<HTMLButtonElement, CustomDateInputProps
     e.preventDefault();
     if (disabled) return;
 
-    const now = Date.now();
-    if (now - lastToggleAtRef.current < 250) return;
-    lastToggleAtRef.current = now;
+    // 한 번 누르면 pointerdown → touchstart → mousedown이 이어서 온다. 처음 받은 종류의 이벤트로만 여닫는다.
+    toggleEventRef.current ??= e.type;
+    if (toggleEventRef.current !== e.type) return;
     onToggle?.();
   };
 

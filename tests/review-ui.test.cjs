@@ -154,6 +154,19 @@ test('4-18 escape time retains numeric parsing, empty-to-zero, digit filtering a
   }
 });
 
+// #483: 칸에 0을 넣어 두면 사파리·파이어폭스에서 커서가 0 앞에 놓여 15가 105 → 59로 입력됐다.
+test('escape time shows zero as a placeholder so typed digits are not appended to a leading zero', () => {
+  const m = mount(ui('EscapeTimePicker.tsx'), { props: { value: { min: 0, sec: 7 }, onChange() {} } }); m.render();
+  const [min, sec] = m.nodes(n => n.type === 'styled.input');
+  assert.equal(min.props.value, ''); assert.equal(min.props.placeholder, '0'); assert.equal(sec.props.value, 7);
+  assert.equal(min.props.inputMode, 'numeric'); assert.equal(sec.props.inputMode, 'numeric');
+  let next;
+  const typed = mount(ui('EscapeTimePicker.tsx'), { props: { value: { min: 0, sec: 0 }, onChange: value => { next = value; } } }); typed.render();
+  for (const [input, expected] of [['1', 1], ['15', 15], ['7', 7], ['59', 59], ['60', 59], ['', 0]]) {
+    typed.nodes(n => n.type === 'styled.input')[0].props.onChange({ target: { value: input } }); assert.deepEqual(plain(next), { min: expected, sec: 0 });
+  }
+});
+
 test('4-18 hint counter retains zero floor, optional initial zero and disabled no-op', () => {
   for (const disabled of [false, true]) {
     const values = [], m = mount(ui('HintCounter.tsx'), { props: { disabled, onChange: value => values.push(value) } }); m.render();
@@ -189,16 +202,22 @@ test('4-18 date picker preserves Date/string/dayjs-like parsing, fallback and un
   const invalid = mount(ui('VisitDatePicker.tsx'), { props: { value: 'not-a-date' } }); invalid.render(); assert.equal(invalid.nodes(n => n.type === 'styled(DatePicker)')[0].props.selected, null);
 });
 
-test('4-18 custom date button keeps ref, preventDefault, 250ms duplicate guard and disabled behavior', () => {
+test('4-18 custom date button keeps ref, preventDefault, one toggle per tap and disabled behavior', () => {
   let count = 0, prevented = 0;
   const ref = { current: null };
   const m = mount(ui('VisitDatePicker.tsx'), { forwardedInput: true, forwardedRef: ref, props: { value: '', onToggle: () => count++ } });
   const button = m.render(); assert.equal(button.props.ref, ref); assert.equal(m.text(), '날짜 선택');
-  const event = { preventDefault() { prevented++; } };
-  button.props.onPointerDown(event); button.props.onMouseDown(event); button.props.onTouchStart(event); assert.equal(count, 1); assert.equal(prevented, 3);
-  m.tick(249); m.render().props.onPointerDown(event); assert.equal(count, 1);
-  m.tick(1); m.render().props.onPointerDown(event); assert.equal(count, 2);
-  m.update({ disabled: true }); m.render().props.onPointerDown(event); assert.equal(count, 2);
+  const event = type => ({ type, preventDefault() { prevented++; } });
+  button.props.onPointerDown(event('pointerdown')); button.props.onMouseDown(event('mousedown')); button.props.onTouchStart(event('touchstart')); assert.equal(count, 1); assert.equal(prevented, 3);
+  // #483: 느린 기기에서 touchstart·mousedown이 250ms 넘게 늦게 와도 한 번 누른 것은 한 번만 여닫는다.
+  m.tick(1000); m.render().props.onTouchStart(event('touchstart')); m.render().props.onMouseDown(event('mousedown')); assert.equal(count, 1);
+  m.render().props.onPointerDown(event('pointerdown')); assert.equal(count, 2);
+  m.update({ disabled: true }); m.render().props.onPointerDown(event('pointerdown')); assert.equal(count, 2);
+  // 포인터 이벤트가 없는 브라우저에서는 touchstart만 받는다.
+  let touchCount = 0;
+  const touch = mount(ui('VisitDatePicker.tsx'), { forwardedInput: true, forwardedRef: { current: null }, props: { value: '', onToggle: () => touchCount++ } });
+  touch.render().props.onTouchStart(event('touchstart')); touch.tick(1000); touch.render().props.onMouseDown(event('mousedown')); assert.equal(touchCount, 1);
+  touch.render().props.onTouchStart(event('touchstart')); assert.equal(touchCount, 2);
 });
 
 test('4-18 named checkbox export retains callback event, optional icon and selected image', () => {
