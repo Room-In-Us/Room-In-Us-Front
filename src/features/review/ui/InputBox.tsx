@@ -39,7 +39,7 @@ export default function InputBox({ rateValue, rateOnChange, label, placeholder, 
         zeroAtEdge
       />
       <InputWrapper>
-        <ThoughtInput placeholder={placeholder} value={value} onChange={onChange} />
+        <ThoughtInput placeholder={placeholder} value={value} onChange={onChange} maxLength={200} />
         <CharCount>
           <CountText>{value.length} / 200</CountText>
         </CharCount>

@@ -81,8 +81,9 @@ export default function ReviewFirst({themeData}: ReviewFirstProps) {
                 <InputWrapper>
                   <ThoughtInput
                     placeholder="테마에 대한 이용 후기를 자유롭게 남겨주세요." 
-                    value={review.reviewComment} 
+                    value={review.reviewComment}
                     onChange={handleChange}
+                    maxLength={500}
                   />
                   <CharCount>
                     <CountText>{review.reviewComment.length} / 500</CountText>
@@ -137,8 +138,9 @@ export default function ReviewFirst({themeData}: ReviewFirstProps) {
               <InputWrapper>
                 <ThoughtInput
                   placeholder="테마에 대한 이용 후기를 자유롭게 남겨주세요." 
-                  value={review.reviewComment} 
+                  value={review.reviewComment}
                   onChange={handleChange}
+                  maxLength={500}
                 />
                 <CharCount>
                   <CountText>{review.reviewComment.length} / 500</CountText>
