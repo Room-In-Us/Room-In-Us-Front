@@ -1,4 +1,5 @@
 import { trackPreferences } from '../../../shared/utils/analytics';
+import { useRef } from 'react';
 import styled from 'styled-components';
 import CautionIcon from '../../../shared/assets/icons/survey/modalCautionIcon.svg?react';
 import CancelIcon from '../../../shared/assets/icons/survey/modalCancelIcon.svg?react';
@@ -18,7 +19,11 @@ function QuitModal() {
   const navigate = useNavigate();
 
   // 성향조사 제출 핸들러
+  // 저장 연타로 PATCH가 두 번 나가지 않게 동기적으로 잠근다 (#500)
+  const isSubmitting = useRef(false);
   const handleSubmitSurvey = async () => {
+    if (isSubmitting.current) return;
+    isSubmitting.current = true;
     try {
       const payload: PatchMemberPreferenceRequest = {
         proficiency: survey.proficiency,
@@ -39,6 +44,9 @@ function QuitModal() {
       navigate('/');
     } catch (error) {
       console.error('성향조사 제출 중 오류 발생:', error);
+      alert('성향조사 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      isSubmitting.current = false;
     }
   };
 

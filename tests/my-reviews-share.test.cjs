@@ -238,10 +238,16 @@ test('4-28 review card share keeps the list DTO plus actual detail thumbnail in 
   for (const isMobile of [false, true]) {
     const data = ownReview(), m = mount(reviewsUI('ReviewCard'), { isMobile, props: { data, onDeleted() {}, onEdit() {} } }); m.render();
     m.requests[0].resolve(themeDetail()); await m.settle();
-    if (isMobile) await m.children('ReviewActionDropDown')[0].props.onShare(); else await m.click('후기 공유하기');
-    assert.equal(m.navigation[0][0], '/review/share');
-    assert.deepEqual(plain(m.navigation[0][1].state.reviewData), { ...data, thumbnailUrl: 'theme.png', img: 'theme.png' });
-    assert.equal(m.requests.length, 1);
+    // #500: 추천 인원은 후기 상세에서 받아 넘기고, 상세 조회가 실패하면 목록 값으로 공유한다
+    for (const detailFails of [false, true]) {
+      const pending = isMobile ? m.children('ReviewActionDropDown')[0].props.onShare() : m.click('후기 공유하기');
+      await m.settle(); const detail = m.requests.at(-1); assert.equal(detail.url, 'themes/7/reviews/21');
+      if (detailFails) detail.reject(Error('detail GET failed')); else detail.resolve({ ...reviewDetail(), minRecommendedHeadcount: 2, maxRecommendedHeadcount: 4 });
+      await pending; await m.settle();
+      const [path, { state }] = m.navigation.at(-1); assert.equal(path, '/review/share');
+      assert.deepEqual(plain(state.reviewData), { ...data, ...(detailFails ? {} : { minRecommendedHeadcount: 2, maxRecommendedHeadcount: 4 }), thumbnailUrl: 'theme.png', img: 'theme.png' });
+    }
+    assert.equal(m.requests.length, 3); assert.equal(m.navigation.length, 2);
   }
 });
 

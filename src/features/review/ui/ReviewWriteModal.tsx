@@ -2,6 +2,7 @@ import { track } from '../../../shared/utils/analytics';
 import styled from "styled-components";
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from "react-router-dom";
+import { isAxiosError } from 'axios';
 import { useRecoilState, useRecoilValue, useResetRecoilState, useSetRecoilState } from 'recoil';
 import { reviewModalState, reviewSectionState, reviewStateFamily } from "../../themeDetail/model/reviewAtom";
 import ReviewFirst from "./ReviewFirst";
@@ -50,6 +51,8 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
   const [, setIsSubmitting] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
   const [errorMessages, setErrorMessages] = useState<string[]>([]);
+  // 검증 오류 항목 없이 저장이 실패했을 때 보여 줄 문구 (#500)
+  const [saveErrorMessage, setSaveErrorMessage] = useState<string | null>(null);
   const [completedReviewData, setCompletedReviewData] = useState<CompletedReviewData | null>(null);
   const saveGeneration = useRef(0);
   const inFlightSave = useRef<SaveRequest | null>(null);
@@ -211,7 +214,8 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
       .map(l => l.trim())
       .filter(Boolean)
       .forEach(line => {
-        const [, message] = line.split(":").map(s => s.trim());
+        // 검증 오류는 「필드: 메시지」 꼴이다. 「요청 오류: ...」 같은 일반 문구는 항목으로 보지 않는다. (#500)
+        const message = /^[A-Za-z_][\w.[\]]*:\s*(.+)$/.exec(line)?.[1]?.trim();
         if (!message) return;
 
         // 제외 문구 필터링
@@ -221,6 +225,19 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
       });
 
     return messages;
+  };
+
+  // 저장 실패 안내: 검증 오류 항목이 있으면 목록으로, 없으면 서버 문구(없으면 일반 문구)를 보여 준다. (#500)
+  const showSaveError = (rawMsg?: string | null) => {
+    const parsed = parseServerErrors(rawMsg ?? '');
+    setErrorMessages(parsed);
+    setSaveErrorMessage(parsed.length > 0 ? null : rawMsg?.trim() || '잠시 후 다시 시도해 주세요.');
+    setErrorModalOpen(true);
+  };
+
+  const closeErrorModal = () => {
+    setErrorModalOpen(false);
+    setSaveErrorMessage(null);
   };
 
   const buildShareReviewData = (
@@ -318,10 +335,7 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
   
       if (!response.success) {
         if (!isCurrentRequest()) return;
-        const rawMsg = response?.message ?? '알 수 없는 오류가 발생했습니다.';
-        const parsed = parseServerErrors(rawMsg);
-        setErrorMessages(parsed);
-        setErrorModalOpen(true);
+        showSaveError(response.message);
         return;
       }
   
@@ -351,6 +365,8 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
     } catch (err) {
       if (!isCurrentRequest()) return;
       console.error("후기 전송 실패:", err);
+      // 실패를 알리고, 입력값은 그대로 두어 다시 시도할 수 있게 한다. (#500)
+      showSaveError(isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : null);
     } finally {
       if (isCurrentRequest()) {
         inFlightSave.current = null;
@@ -419,13 +435,14 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
       {/* 에러 모달 */}
       <PopUpModal
         isOpen={errorModalOpen}
-        title="후기 작성 실패"
-        message="다음 필수 항목이 누락되었습니다."
-        messageList={errorMessages}
+        title={isEditMode ? "후기 수정 실패" : "후기 작성 실패"}
+        message={saveErrorMessage ? `후기 ${isEditMode ? '수정' : '작성'}에 실패했습니다.` : "다음 필수 항목이 누락되었습니다."}
+        subMessage={saveErrorMessage}
+        messageList={saveErrorMessage ? null : errorMessages}
         confirmText="확인"
         showCancel={false}
-        onConfirm={() => setErrorModalOpen(false)}
-        onCancel={() => setErrorModalOpen(false)}
+        onConfirm={closeErrorModal}
+        onCancel={closeErrorModal}
       />
     </ModalWrapper>
   )

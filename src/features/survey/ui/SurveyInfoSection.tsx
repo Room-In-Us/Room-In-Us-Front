@@ -1,5 +1,5 @@
 import { trackPreferences } from '../../../shared/utils/analytics';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import styled from 'styled-components';
 import { useRecoilState, useResetRecoilState } from 'recoil';
 import { surveySectionState, surveyState } from '../model/surveyAtom';
@@ -32,7 +32,11 @@ function SurveyInfoSection() {
   };
 
   // 성향조사 제출 핸들러
+  // 제출 연타로 PATCH가 두 번 나가지 않게 동기적으로 잠근다 (#500)
+  const isSubmitting = useRef(false);
   const handleSubmitSurvey = async () => {
+    if (isSubmitting.current) return;
+    isSubmitting.current = true;
     try {
       const payload: PatchMemberPreferenceRequest = {
         proficiency: survey.proficiency,
@@ -50,6 +54,9 @@ function SurveyInfoSection() {
       setSurveySection('complete');
     } catch (error) {
       console.error('성향조사 제출 중 오류 발생:', error);
+      alert('성향조사 제출에 실패했습니다. 잠시 후 다시 시도해 주세요.');
+    } finally {
+      isSubmitting.current = false;
     }
   };
 

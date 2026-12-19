@@ -186,6 +186,7 @@ function PreferencesPage() {
     } catch (error) {
       if (!isCurrentRequest(request, requestRef.current)) return;
       console.error("성향조사 제출 중 오류 발생:", error);
+      alert("성향조사 결과 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       if (isCurrentRequest(request, requestRef.current)) {
         request.saving = false;
