@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { pressable } from "../../../shared/utils/pressable";
 import { useRecoilState, useSetRecoilState } from 'recoil';
 import { surveySectionState, surveyState, modalState } from "../model/surveyAtom";
 import RightArrow from "../../../shared/assets/icons/common/arrow/rightArrow.svg?react";
@@ -133,7 +134,7 @@ function SurveyPreferenceSection() {
         <StyledButton onClick={() => setSurveySection("position")} isPass={!isSelected}>
           <ButtonText isPass={!isSelected}>{isSelected ? '다음으로' : '질문 넘기기'}</ButtonText>
         </StyledButton>
-        <MainButton onClick={() => setModal(true)}>
+        <MainButton {...pressable} onClick={() => setModal(true)}>
           루미너스 메인으로 이동하기
         </MainButton>
       </ButtonWrapper>
@@ -305,6 +306,7 @@ const ElementList = styled.div`
 const List = styled.div`
   display: flex;
   width: 27.5em;
+  max-width: 100%; // 모바일 카드 안쪽 폭보다 넓어 화면이 옆으로 넘침
   align-items: center;
   gap: 0.625em;
 

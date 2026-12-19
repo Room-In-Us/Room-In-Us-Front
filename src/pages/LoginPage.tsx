@@ -1,4 +1,5 @@
 import { navigateAfterAnalytics, track } from '../shared/utils/analytics';
+import { pressable } from '../shared/utils/pressable';
 import axios from 'axios';
 import styled from 'styled-components';
 import NoiseFilter from '../shared/assets/icons/login/loginNoiseFilter.svg';
@@ -67,17 +68,17 @@ function LoginPage() {
 
         <ButtonSection>
           {/* 카카오 로그인 */}
-          <SocialLoginButton type="kakao" onClick={handleKakaoLogin}>
+          <SocialLoginButton {...pressable} type="kakao" onClick={handleKakaoLogin}>
             <StyledKakaoLogo />
             <LoginText type="kakao">카카오 계정으로 로그인</LoginText>
           </SocialLoginButton>
 
           {/* 구글 로그인 */}
-          <SocialLoginButton type="google" onClick={handleGoogleLogin}>
+          <SocialLoginButton {...pressable} type="google" onClick={handleGoogleLogin}>
             <StyledGoogleLogo />
             <LoginText type="google">구글 계정으로 로그인</LoginText>
           </SocialLoginButton>
-          <GuestAccessButton onClick={() => navigate('/')}>로그인 없이 둘러보기</GuestAccessButton>
+          <GuestAccessButton {...pressable} onClick={() => navigate('/')}>로그인 없이 둘러보기</GuestAccessButton>
         </ButtonSection>
       </ContentWrapper>
     </PageWrapper>
