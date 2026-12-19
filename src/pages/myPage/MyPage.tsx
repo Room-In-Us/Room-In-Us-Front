@@ -258,7 +258,7 @@ export default MyPage;
 // CSS
 const PageWrapper = styled.div`
   margin-top: 5.625rem;
-  width: 100vw;
+  width: 100%; // 100vw는 세로 스크롤바 폭만큼 넘쳐 가로 스크롤이 생김 (#491)
   height: calc(100vh - 5.625rem - 2.375rem); // 100vh-헤더-풋터
   display: flex;
   justify-content: center;

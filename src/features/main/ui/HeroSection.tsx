@@ -83,7 +83,7 @@ export default HeroSection;
 
 // CSS
 const HeroWrapper = styled.section`
-  width: 100vw;
+  width: 100%; // 100vw는 세로 스크롤바 폭만큼 넘쳐 가로 스크롤이 생김 (#491)
   height: 31.25rem;
   display: flex;
   justify-content: center;
