@@ -366,3 +366,18 @@ test('#463 location theme card shows per-person price for 2+ people and 혼방�
   assert.equal(price(4, 100000), '₩ 100,000 (1인 ₩ 25,000)');
   assert.equal(price(1, 20000), '혼방가₩ 20,000');
 });
+
+test('#489 store passes per-person API price as headcount total like level/genre lists', async () => {
+  const m = mount('store', { initialAtoms: { storeThemeHeadCount: 4 } }); m.render();
+  m.info()[0].resolve(detail(1)); m.themes()[0].resolve({ contents: [{ ...theme(93), price: 25000, maxHeadcount: 6 }, theme(94)] }); await m.settle();
+  assert.deepEqual(m.cards().map(n => n.props.data.price), [100000, null]);
+});
+
+test('#489 route entry state is cleared once so back from theme detail keeps the selected store', async () => {
+  const m = mount('page', { routeState: { regionId: 2, zoneName: '수원' } }); m.render(); await m.settle();
+  // 목 라우터는 state가 그대로라 다시 호출될 수 있음. 호출은 모두 같은 자리 replace + state 제거여야 함
+  assert.ok(m.navigation.length > 0);
+  for (const call of m.navigation) assert.deepEqual(plain(call), ['.', { replace: true, state: null }]);
+  const plainEntry = mount('page'); plainEntry.render(); await plainEntry.settle();
+  assert.deepEqual(plainEntry.navigation, []);
+});

@@ -28,6 +28,18 @@ const CheckboxWrapper = styled.label<{ $special?: boolean }>`
   justify-content: center;
   gap: ${({ $special }) => ($special ? '0.3125em;' : '0.25em')};
   width: ${({ $special }) => ($special ? '4.3125em' : 'auto')};
+
+  /* 모바일: 보이는 크기는 그대로 두고 누르는 영역만 넓힘 (위쪽은 바로 위 입력칸에 닿지 않게) */
+  @media (max-width: 768px) {
+    ${({ $special }) => !$special && `
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -7px -7px -15px;
+      }
+    `}
+  }
 `;
 
 const CheckBoxIcon = styled.img`

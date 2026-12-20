@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { pressable } from "../../../shared/utils/pressable";
 import { useRecoilState, useSetRecoilState } from 'recoil';
 import { surveySectionState, surveyState, modalState } from "../model/surveyAtom";
 import RightArrow from "../../../shared/assets/icons/common/arrow/rightArrow.svg?react";
@@ -83,7 +84,7 @@ function SurveyGenreSection() {
             {selectedGenres.length > 0 ? '다음으로' : '질문 넘기기'}
           </ButtonText>
         </StyledButton>
-        <MainButton onClick={() => setModal(true)}>
+        <MainButton {...pressable} onClick={() => setModal(true)}>
           루미너스 메인으로 이동하기
         </MainButton>
       </ButtonWrapper>

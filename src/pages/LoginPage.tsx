@@ -1,4 +1,5 @@
 import { navigateAfterAnalytics, track } from '../shared/utils/analytics';
+import { pressable } from '../shared/utils/pressable';
 import axios from 'axios';
 import styled from 'styled-components';
 import NoiseFilter from '../shared/assets/icons/login/loginNoiseFilter.svg';
@@ -67,17 +68,17 @@ function LoginPage() {
 
         <ButtonSection>
           {/* 카카오 로그인 */}
-          <SocialLoginButton type="kakao" onClick={handleKakaoLogin}>
+          <SocialLoginButton {...pressable} type="kakao" onClick={handleKakaoLogin}>
             <StyledKakaoLogo />
             <LoginText type="kakao">카카오 계정으로 로그인</LoginText>
           </SocialLoginButton>
 
           {/* 구글 로그인 */}
-          <SocialLoginButton type="google" onClick={handleGoogleLogin}>
+          <SocialLoginButton {...pressable} type="google" onClick={handleGoogleLogin}>
             <StyledGoogleLogo />
             <LoginText type="google">구글 계정으로 로그인</LoginText>
           </SocialLoginButton>
-          <GuestAccessButton onClick={() => navigate('/')}>로그인 없이 둘러보기</GuestAccessButton>
+          <GuestAccessButton {...pressable} onClick={() => navigate('/')}>로그인 없이 둘러보기</GuestAccessButton>
         </ButtonSection>
       </ContentWrapper>
     </PageWrapper>
@@ -88,8 +89,8 @@ export default LoginPage;
 
 const PageWrapper = styled.div`
   font-size: 0.75rem;
-  width: 100vw;
-  height: calc(100vh - 2.375rem); // 100vh-풋터
+  width: 100%; // 100vw는 세로 스크롤바 폭만큼 넘쳐 가로 스크롤이 생김 (#491)
+  min-height: calc(100vh - 2.375rem); // 100vh-풋터. 가로 모드처럼 화면보다 카드가 길면 늘어나 위가 잘리지 않게 (#491)
   display: flex;
   justify-content: center;
   align-items: center;
@@ -122,7 +123,7 @@ const PageWrapper = styled.div`
   }
 
   @media (max-width: 768px) {
-    height: 100vh;
+    min-height: 100vh;
   }
 `;
 

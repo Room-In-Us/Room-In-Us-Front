@@ -24,6 +24,7 @@ import {
 import { getSeoulZonesInfoAPI, getSeoulZoneStoreListAPI, getZoneStoreListAPI } from '../api/locationAPI';
 import { stationLineConversion } from '../../../shared/utils/stationLineUtils';
 import useDevice from '../../../shared/hooks/useDevice';
+import { pressable } from '../../../shared/utils/pressable';
 import type { SeoulZoneInfoResponse, StationResponse, StoreId, StoreSortOption } from '../api/types';
 
 function StationCard() {
@@ -210,7 +211,7 @@ function StationCard() {
         {isMobile && (
           <GoBackButtonWrapper>
             <MobileLeftArrowIcon onClick={handleStationSelect} />
-            <GoBackText onClick={handleStationSelect}>지역 선택으로 돌아가기</GoBackText>
+            <GoBackText {...pressable} onClick={handleStationSelect}>지역 선택으로 돌아가기</GoBackText>
           </GoBackButtonWrapper>
         )}
 
@@ -251,20 +252,20 @@ function StationCard() {
           <ListTitleWrapper>
             <ListNumber>매장 목록 &#40;{CapitalStoreCount}&#41;</ListNumber>
             {/* 정렬 버튼 */}
-            <FilterWrapper onClick={() => setIsSortOpen((prev) => !prev)}>
+            <FilterWrapper {...pressable} aria-expanded={isSortOpen} onClick={() => setIsSortOpen((prev) => !prev)}>
               <FilterName>
                 {sortStatus === 'RECOMMEND' ? '추천 순' : sortStatus === 'MANY_THEME' ? '테마 많은 순' : '가나다 순'}
               </FilterName>
               <StyledDownArrowIcon $isSortOpen={isSortOpen} />
               {isSortOpen && (
                 <SortModalWrapper>
-                  <SortOption onClick={() => handleSortSelect('RECOMMEND')}>
+                  <SortOption {...pressable} onClick={() => handleSortSelect('RECOMMEND')}>
                     <SortText>추천 순</SortText>
                   </SortOption>
-                  <SortOption onClick={() => handleSortSelect('MANY_THEME')}>
+                  <SortOption {...pressable} onClick={() => handleSortSelect('MANY_THEME')}>
                     <SortText>테마 많은 순</SortText>
                   </SortOption>
-                  <SortOption onClick={() => handleSortSelect('NAME')}>
+                  <SortOption {...pressable} onClick={() => handleSortSelect('NAME')}>
                     <SortText>가나다 순</SortText>
                   </SortOption>
                 </SortModalWrapper>
@@ -277,6 +278,7 @@ function StationCard() {
           {hasRequiredIds && storeList.map((store, index) => (
             <ListItem
               key={index}
+              {...pressable}
               onClick={() => {
                 handleStoreSelect(store.storeId);
                 setCenterLatAndLng({ lat: store.latitude, lng: store.longitude });
@@ -311,20 +313,20 @@ function StationCard() {
 
       {/* 페이징 영역 */}
       <PagingWrapper>
-        <StyledLeftArrowIcon $hasNextPage={hasRequiredIds && currentPage > 1} onClick={handlePrevPage} />
+        <StyledLeftArrowIcon {...pressable} aria-label="이전 페이지" $hasNextPage={hasRequiredIds && currentPage > 1} onClick={handlePrevPage} />
         <PageNumberWrapper>
           {hasRequiredIds && [...(totalPages === '' ? [totalPages] : Array<undefined>(totalPages))].map((_, idx) => {
             const page = idx + 1;
             const isActive = currentPage === page;
 
             return (
-              <PageItem key={page} $isActive={isActive} onClick={() => handlePageClick(page)}>
+              <PageItem key={page} {...pressable} aria-current={isActive ? 'page' : undefined} $isActive={isActive} onClick={() => handlePageClick(page)}>
                 <PageButton $isActive={isActive}>{page}</PageButton>
               </PageItem>
             );
           })}
         </PageNumberWrapper>
-        <StyledRightArrowIcon $hasNextPage={hasNextPage} onClick={handleNextPage} />
+        <StyledRightArrowIcon {...pressable} aria-label="다음 페이지" $hasNextPage={hasNextPage} onClick={handleNextPage} />
       </PagingWrapper>
     </ComponentWrapper>
   );
@@ -346,6 +348,16 @@ const ComponentWrapper = styled.div`
   flex-shrink: 0;
   background: var(--RIU_Monochrome-20, #f0f0f4);
   pointer-events: auto;
+
+  // 창이 낮으면 카드 위쪽이 헤더 밑으로 잘림 → 화면 높이에 맞추고 카드 안에서 스크롤
+  @media (min-width: 769px) {
+    max-height: 100%;
+    overflow-y: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 
   @media (max-width: 768px) {
     border-radius: 0;

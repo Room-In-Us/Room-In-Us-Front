@@ -7,7 +7,7 @@ import ShareIcon from '../shared/assets/icons/themeDetail/shareIcon.svg?react';
 import CopyIcon from '../shared/assets/icons/location/copyIcon.svg?react';
 import CloseIcon from '../shared/assets/icons/common/cancelIcon.svg?react';
 import WatermarkLogo from '../shared/assets/icons/landing/landingTextLogo1.svg?react';
-import { formatDateToDot, mapRecommendedHeadcount, reviewEnumConversion } from '../shared/utils/dataUtils';
+import { formatDateToDot, mapReviewRecommendedHeadcount, reviewEnumConversion } from '../shared/utils/dataUtils';
 import { exportReviewImage, toProxyImageUrl } from '../features/review/lib/reviewShareImage';
 import NotFoundPage from './NotFoundPage';
 
@@ -172,7 +172,8 @@ function ReviewSharePage() {
     const memberCount = Array.isArray(reviewData.participantList)
       ? reviewData.participantList.length
       : reviewData.participantCnt;
-    const remainingTime = formatRemainingTime(reviewData.remainingTime);
+    // 후기 상세와 같이 탈출 성공일 때만 남은 시간 표기 (#490)
+    const remainingTime = reviewData.isEscaped === true ? formatRemainingTime(reviewData.remainingTime) : '-';
     const result = reviewData.isEscaped == null ? '-' : reviewData.isEscaped ? '탈출 성공' : '탈출 실패';
     const satisfaction =
       typeof reviewData.satisfactionLevel === 'number' && !Number.isNaN(reviewData.satisfactionLevel)
@@ -189,7 +190,7 @@ function ReviewSharePage() {
       usedHint: reviewData.usedHint === null || reviewData.usedHint === undefined ? '-' : `${reviewData.usedHint} hint`,
       satisfaction,
       participantCount: memberCount ? `${memberCount}인` : '-',
-      recommendedHeadcount: mapRecommendedHeadcount(
+      recommendedHeadcount: mapReviewRecommendedHeadcount(
         reviewData.minRecommendedHeadcount,
         reviewData.maxRecommendedHeadcount,
       ),

@@ -185,8 +185,9 @@ test('4-28 action dropdown preserves closed state, anchor exclusion, callbacks a
   m.unmount(); assert.equal(m.listeners.get('mousedown').size, 0);
 });
 
-test('4-28 own reviews keeps empty UI, sorting query, delete callback, edit theme metadata and refresh callback', async () => {
-  const m = mount(reviewsUI('ReviewCardSection')); m.render(); assert.match(m.text(), /아직 작성한 후기가 없습니다/);
+test('4-28 own reviews keeps loading before the empty UI, sorting query, delete callback, edit theme metadata and refresh callback', async () => {
+  const m = mount(reviewsUI('ReviewCardSection')); m.render(); assert.doesNotMatch(m.text(), /아직 작성한 후기가 없습니다/); assert.equal(m.children('Loading').length, 1); // #499 응답 전에는 로딩
+  const empty = mount(reviewsUI('ReviewCardSection')); empty.render(); empty.requests[0].resolve({ contents: [] }); await empty.settle(); assert.match(empty.text(), /아직 작성한 후기가 없습니다/);
   assert.equal(m.requests[0].url, 'members/reviews'); assert.deepEqual(plain(m.requests[0].config.params), { page: 1, size: 1000, sortOption: 'PLAYED_AT_DESC' });
   m.requests[0].resolve({ contents: [ownReview(21), ownReview(22)] }); await m.settle();
   const cards = m.children('ReviewCard'); assert.deepEqual(cards.map(node => node.key), ['21', '22']);
@@ -238,10 +239,16 @@ test('4-28 review card share keeps the list DTO plus actual detail thumbnail in 
   for (const isMobile of [false, true]) {
     const data = ownReview(), m = mount(reviewsUI('ReviewCard'), { isMobile, props: { data, onDeleted() {}, onEdit() {} } }); m.render();
     m.requests[0].resolve(themeDetail()); await m.settle();
-    if (isMobile) await m.children('ReviewActionDropDown')[0].props.onShare(); else await m.click('후기 공유하기');
-    assert.equal(m.navigation[0][0], '/review/share');
-    assert.deepEqual(plain(m.navigation[0][1].state.reviewData), { ...data, thumbnailUrl: 'theme.png', img: 'theme.png' });
-    assert.equal(m.requests.length, 1);
+    // #500: 추천 인원은 후기 상세에서 받아 넘기고, 상세 조회가 실패하면 목록 값으로 공유한다
+    for (const detailFails of [false, true]) {
+      const pending = isMobile ? m.children('ReviewActionDropDown')[0].props.onShare() : m.click('후기 공유하기');
+      await m.settle(); const detail = m.requests.at(-1); assert.equal(detail.url, 'themes/7/reviews/21');
+      if (detailFails) detail.reject(Error('detail GET failed')); else detail.resolve({ ...reviewDetail(), minRecommendedHeadcount: 2, maxRecommendedHeadcount: 4 });
+      await pending; await m.settle();
+      const [path, { state }] = m.navigation.at(-1); assert.equal(path, '/review/share');
+      assert.deepEqual(plain(state.reviewData), { ...data, ...(detailFails ? {} : { minRecommendedHeadcount: 2, maxRecommendedHeadcount: 4 }), thumbnailUrl: 'theme.png', img: 'theme.png' });
+    }
+    assert.equal(m.requests.length, 3); assert.equal(m.navigation.length, 2);
   }
 });
 
@@ -336,7 +343,7 @@ test('4-29 list/completed navigation data preserve zero, null, empty values, par
     assert.equal(display.themeName, data.themeName); assert.equal(display.storeName, data.storeName);
     assert.equal(display.satisfaction, data.satisfactionLevel == null ? '-' : '0.0'); assert.equal(display.usedHint, '0 hint');
     assert.equal(display.participantCount, Array.isArray(data.participantList) ? data.participantList.length ? `${data.participantList.length}인` : '-' : '-');
-    assert.equal(display.result, '-'); assert.equal(display.remainingTime, data.remainingTime ? `10'30"` : '-');
+    assert.equal(display.result, '-'); assert.equal(display.remainingTime, '-');
     assert.deepEqual(data, before); assert.doesNotMatch(m.text(), /예시 템플릿/);
   }
 });

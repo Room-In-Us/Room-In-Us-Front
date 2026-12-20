@@ -71,6 +71,7 @@ function mount(relative, { props = {}, values = {}, sharedAtoms, isMobile = fals
         useResetRecoilState: key => { if (!resetters.has(key)) resetters.set(key, () => setAtom(key, structuredClone(defaults.get(key)))); return resetters.get(key); },
       };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useBodyScrollLock')) return { __esModule: true, default: () => {} };
       if (id.includes('app/API')) return { api };
       if (id.includes('/model/') || id.includes('/modal/reviewDataList') || id.includes('/api/')) return load(path.resolve(path.dirname(filename), id.replace(/\.(jsx|tsx)$/, '') + '.ts'));
       if (id.endsWith('/styles/ReviewStyles')) return Object.fromEntries(['Wrap1', 'Wrap2', 'Wrap3', 'Wrap5', 'Scroll', 'ImgSection', 'ThemeImg', 'ThemeTitle', 'ThemeSubText', 'Asterisk', 'GuideMsg', 'MsgWrapper', 'FinalWrapper'].map(name => [name, name]));
@@ -287,12 +288,15 @@ test('4-19 input box forwards events/ratings and preserves clothing nullable sel
   const props = { label: '활동성', placeholder: '선택', value: '', rateValue: null, rateOnChange: value => { rating = value; }, onChange: event => { changed = event; }, active: true, selected: null, handleSelect: value => { cloth = value; } };
   const m = mount(ui('InputBox.tsx'), { props }); m.render();
   const event = { target: { value: 'a' } }; m.nodes(n => n.type === 'styled.textarea')[0].props.onChange(event); assert.equal(changed, event);
+  assert.equal(m.nodes(n => n.type === 'styled.textarea')[0].props.maxLength, 200); // #497
   const stars = m.children('StarRating')[0]; assert.equal(stars.props.value, null); assert.equal(stars.props.feedbackTexts.length, 10);
   stars.props.onChange(4.5); assert.equal(rating, 4.5);
   for (const value of ['PANTS', 'LONG_SKIRT', 'SHORT_SKIRT', null]) {
     m.nodes(n => n.key === String(value))[0].props.onClick(); assert.equal(cloth, value);
   }
   m.update({ active: false }); assert.equal(m.nodes(n => n.key !== null).length, 0);
+  // #500: 코멘트가 null인 후기를 수정해도 그려진다
+  m.update({ value: null }); assert.equal(m.nodes(n => n.type === 'styled.textarea')[0].props.value, ''); assert.match(m.text(), /0 \/ 200/);
 });
 
 test('4-19 first section preserves nullable rating, evaluation, 500 limit, image fallback and theme family', () => {
@@ -301,9 +305,10 @@ test('4-19 first section preserves nullable rating, evaluation, 500 limit, image
     assert.equal(m.children('StarRating')[0].props.value, null);
     assert.equal(m.nodes(n => n.type === 'ThemeImg')[0].props.src, isMobile ? '' : 'reservation.png');
     const input = () => m.nodes(n => n.type === 'styled.textarea')[0];
+    assert.equal(input().props.maxLength, 500); // 중간에 붙여넣어도 기존 글 대신 붙여넣는 글이 잘리게 (#497)
     input().props.onChange({ target: { value: 'a'.repeat(500) } }); m.render();
     input().props.onChange({ target: { value: 'b'.repeat(501) } }); m.render();
-    assert.equal(m.atoms[familyKey(7)].reviewComment, 'a'.repeat(500));
+    assert.equal(m.atoms[familyKey(7)].reviewComment, 'b'.repeat(500)); // 넘는 붙여넣기는 잘라서 반영 (#490)
     m.children('StarRating')[0].props.onChange(0.5); m.children('ReviewDropdown')[0].props.onSelect('FLOWER'); m.render();
     assert.equal(m.atoms[familyKey(7)].satisfactionLevel, 0.5); assert.equal(m.atoms[familyKey(7)].review, 'FLOWER');
     m.update({ themeData: {} }); assert.equal(m.atoms[familyKey(undefined)].reviewComment, '');
@@ -321,7 +326,7 @@ test('4-19 third section preserves five scores/comments, 200 limit, clothing and
       m.children('InputBox')[i].props.rateOnChange(i + 0.5);
       m.children('InputBox')[i].props.onChange({ target: { value: 'a'.repeat(200) } }); m.render();
       m.children('InputBox')[i].props.onChange({ target: { value: 'b'.repeat(201) } }); m.render();
-      assert.equal(m.atoms[familyKey(7)][fields[i]], i + 0.5); assert.equal(m.atoms[familyKey(7)][comments[i]], 'a'.repeat(200));
+      assert.equal(m.atoms[familyKey(7)][fields[i]], i + 0.5); assert.equal(m.atoms[familyKey(7)][comments[i]], 'b'.repeat(200));
     }
     m.children('InputBox')[2].props.handleSelect('PANTS'); m.render(); assert.equal(m.atoms[familyKey(7)].recommendedCloth, 'PANTS');
     m.children('InputBox')[2].props.handleSelect(null); m.children('RangeItem')[0].props.onChange(100); m.render();
@@ -416,7 +421,7 @@ test('4-20 date/hint/headcount opt-outs preserve uiState and null/reset behavior
     assert.equal(draft().playedAt, null); assert.equal(draft().usedHint, null); assert.equal(draft().minRecommendedHeadcount, null); assert.equal(draft().maxRecommendedHeadcount, null);
     assert.equal(m.children('VisitDatePicker')[0].props.disabled, true); assert.equal(m.children('HintCounter')[0].props.disabled, true);
     for (let i = 0; i < 3; i++) { checks()[i].props.onToggle(); m.render(); }
-    assert.equal(draft().playedAt, null); assert.equal(draft().usedHint, null); assert.equal(draft().minRecommendedHeadcount, null);
+    assert.equal(draft().playedAt, null); assert.equal(draft().usedHint, 0); assert.equal(draft().minRecommendedHeadcount, null);
     assert.deepEqual(plain(draft().uiState), { checkedDate: false, checkedHint: false, checkedPeople: false });
   }
 });
@@ -503,7 +508,7 @@ test('4-21 normal POST preserves payload values, callback/reset order, completio
   assert.equal(m.requests.length, 1); const request = m.requests[0]; assert.equal(request.method, 'POST'); assert.equal(request.url, 'themes/7/reviews');
   assert.equal(Object.hasOwn(request.data, 'uiState'), false);
   assert.deepEqual(plain(request.data.participantList), validReview().participantList);
-  assert.equal(request.data.playedAt, null); assert.equal(request.data.usedHint, null); assert.equal(request.data.lockRatio, 5);
+  assert.equal(request.data.playedAt, null); assert.equal(request.data.usedHint, 0); assert.equal(request.data.lockRatio, 5);
   request.resolve({ reviewId: 81 }); await pending; await m.settle();
   assert.equal(callbacks, 1); assert.equal(commentAtCallback, '체험 기록'); assert.equal(m.atoms[familyKey(7)].reviewComment, '');
   assert.equal(m.atoms.reviewSectionState, 'last'); assert.equal(m.atoms.reviewModalState, true);
@@ -529,8 +534,31 @@ test('4-21 POST failure preserves draft and parses existing field messages; PUT 
     m.requests[0].reject({ isAxiosError: true, response: { data: { message: 'level: 난이도를 선택해주세요\nhorror: 0.5 단위로 입력해 주세요\nignored' } } });
     await pending; await m.settle();
     assert.equal(m.atoms.reviewSectionState, 'third'); assert.equal(m.atoms[familyKey(7)].reviewComment, '체험 기록'); assert.equal(callbacks, 0);
-    const popup = m.children('PopUpModal')[0]; assert.equal(popup.props.isOpen, !isEditMode);
-    if (!isEditMode) assert.deepEqual(plain(popup.props.messageList), ['난이도를 선택해주세요']);
+    const popup = m.children('PopUpModal')[0]; assert.equal(popup.props.isOpen, true); // #500: 수정 실패도 안내
+    assert.deepEqual(plain(popup.props.messageList), ['난이도를 선택해주세요']); assert.equal(popup.props.subMessage, null);
+  }
+});
+
+test('#500 save failures without field errors show the server text or a general retry text, and can be retried', async () => {
+  for (const isEditMode of [false, true]) {
+    const cases = [
+      [{ isAxiosError: true, response: { data: { message: '내부 서버 오류입니다.' } } }, '내부 서버 오류입니다.'],
+      [{ isAxiosError: true, request: {} }, isEditMode ? '잠시 후 다시 시도해 주세요.' : '서버로부터 응답이 없습니다.'],
+    ];
+    for (const [error, expected] of cases) {
+      const m = await reviewModal({ isEditMode, reviewId: 81 });
+      const pending = submitReview(m); m.requests[0].reject(error); await pending; await m.settle();
+      let popup = m.children('PopUpModal')[0];
+      assert.equal(popup.props.isOpen, true); assert.equal(popup.props.title, isEditMode ? '후기 수정 실패' : '후기 작성 실패');
+      assert.equal(popup.props.message, isEditMode ? '후기 수정에 실패했습니다.' : '후기 작성에 실패했습니다.');
+      assert.equal(popup.props.subMessage, expected); assert.equal(popup.props.messageList, null);
+      assert.equal(m.atoms.reviewSectionState, 'third'); assert.equal(m.atoms[familyKey(7)].reviewComment, '체험 기록');
+      popup.props.onConfirm(); m.render(); popup = m.children('PopUpModal')[0];
+      assert.equal(popup.props.isOpen, false); assert.equal(popup.props.message, '다음 필수 항목이 누락되었습니다.');
+      const retry = submitReview(m); assert.equal(m.requests.length, 2);
+      m.requests[1].resolve(isEditMode ? '수정되었습니다.' : { reviewId: 82 }); await retry; await m.settle();
+      assert.equal(m.atoms.reviewSectionState, 'last');
+    }
   }
 });
 

@@ -82,7 +82,7 @@ const Containor = styled.div`
   @media (max-width: 768px) {
     width: 2.5em;
     height: 1.875em;
-    padding: 0.5em 0.75em;
+    padding: 0; /* 16px 숫자가 잘리지 않게 칸 전체를 입력칸으로 쓴다 (#503) */
   }
 `;
 
@@ -110,7 +110,7 @@ const TimeInput = styled.input<DisabledProps>`
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
-    font-size: 0.625em;
+    font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
   }
 `;
   

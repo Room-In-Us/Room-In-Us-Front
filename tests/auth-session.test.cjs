@@ -438,7 +438,7 @@ test('remote logout invalidates a pending recheck even when cached auth state is
   harness.localStorage.setItem('accessToken', 'old-session');
   harness.mountHooks(1);
   await flush();
-  assert.equal(harness.state().getAuthSessionSnapshot(), false);
+  assert.equal(harness.state().getAuthSessionSnapshot(), true, 'a 503 with a token is not a logout (#501)');
   harness.advance(60_000);
   harness.emit(harness.window, 'focus');
   await flush();
@@ -551,6 +551,26 @@ test('refresh failure updates shared state and removes only current-session cred
   assert.equal(harness.memberRequests().length, 1, 'refresh failure preserves the failed-check TTL');
   assert.equal(harness.state().getAuthSessionGeneration(), failedGeneration);
   harness.unmountHooks();
+});
+
+test('member check 5xx or network failure keeps a token holder signed in; 401 and guests stay signed out (#501)', async () => {
+  const networkError = () => { throw new axios.AxiosError('Network Error', axios.AxiosError.ERR_NETWORK); };
+  for (const [name, respond, token, expected] of [
+    ['500 with token', () => ({ status: 500, data: {} }), 'token', true],
+    ['network error with token', networkError, 'token', true],
+    ['500 without token', () => ({ status: 500, data: {} }), null, false],
+    ['network error without token', networkError, null, false],
+    ['400 with token', () => ({ status: 400, data: {} }), 'token', false],
+    ['401 with failed refresh', () => ({ status: 401, data: {} }), 'token', false],
+  ]) {
+    const harness = createHarness(respond);
+    if (token) harness.localStorage.setItem('accessToken', token);
+    harness.mountHooks(1);
+    await flush();
+    await flush();
+    assert.equal(harness.state().getAuthSessionSnapshot(), expected, name);
+    harness.unmountHooks();
+  }
 });
 
 test('ordinary member profile requests remain uncached and return the latest nickname', async () => {

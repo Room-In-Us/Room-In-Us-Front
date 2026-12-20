@@ -2,6 +2,7 @@ import styled from 'styled-components';
 import ErrorImage from '../shared/assets/images/common/noData/404Image.png';
 import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { pressable } from '../shared/utils/pressable';
 
 function NotFoundPage() {
   const navigate = useNavigate();
@@ -29,7 +30,7 @@ function NotFoundPage() {
               요청하신 페이지의 주소가 변경, 삭제되었을 수 있어요.
             </Description>
           </TextWrapper>
-          <Button onClick={() => navigate('/')}>
+          <Button {...pressable} onClick={() => navigate('/')}>
             <ButtonText>홈으로 돌아가기</ButtonText>
           </Button>
         </ButtonWrapper>

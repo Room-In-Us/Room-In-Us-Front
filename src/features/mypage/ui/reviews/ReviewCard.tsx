@@ -200,6 +200,9 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
     setIsOpen(false);
     const shareThumbnailUrl = await getShareThumbnailUrl();
     if (shareThumbnailUrl == null || currentTarget.current !== target || shareGeneration.current !== generation) return;
+    // 목록 응답에는 추천 인원이 없어 후기 상세에서 받아 넘긴다. 상세 조회가 실패하면 목록 값으로 공유한다. (#500)
+    const reviewDetail = await getReviewDetailAPI(themeId, reviewId).catch(() => null);
+    if (currentTarget.current !== target || shareGeneration.current !== generation) return;
 
     track('review_share_start', { theme_id: data.themeId, entry_type: 'mypage' });
     navigate('/review/share', {
@@ -207,6 +210,8 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
         themeId: data.themeId,
         reviewData: {
           ...data,
+          minRecommendedHeadcount: reviewDetail?.minRecommendedHeadcount,
+          maxRecommendedHeadcount: reviewDetail?.maxRecommendedHeadcount,
           storeName,
           themeName,
           thumbnailUrl: shareThumbnailUrl,

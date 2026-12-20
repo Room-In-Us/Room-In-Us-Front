@@ -42,9 +42,13 @@ function ThemeDetailPage() {
   const [reviewRefetchKey, setReviewRefetchKey] = useState(0);
   // 없는 테마(상세 조회 404, 숫자 아닌 번호는 400)면 404 페이지 (#417, #421)
   const [notFoundThemeId, setNotFoundThemeId] = useState<string>();
+  // 상세 응답(성공·실패)을 받기 전에는 「없습니다」 대신 로딩을 보여 준다 (#499)
+  const [settledThemeId, setSettledThemeId] = useState<string>();
 
   const navigate = useNavigate();
   const { themeId } = useParams();
+  // 화면을 떠나거나 다른 테마로 바뀌면 일정 모달을 닫음. 안 닫으면 뒤로가기한 앞 화면에서 그대로 열림 (#501)
+  useEffect(() => () => setScheduleWriteModal(prev => prev.isOpen ? { ...prev, isOpen: false } : prev), [themeId, setScheduleWriteModal]);
   const [resolvedThemeId, setResolvedThemeId] = useState(themeId);
   const requestGeneration = useRef(0);
   const hasTrackedView = useRef(false);
@@ -81,12 +85,17 @@ function ThemeDetailPage() {
             if (isCurrent() && isAxiosError(err) && [400, 404].includes(err.response?.status ?? 0)) setNotFoundThemeId(requestedThemeId);
             throw err;
           }),
-          getThemePriceAPI(requestedThemeId),
+          // 가격 조회만 실패하면 가격 없이 상세를 보여 준다 (#499)
+          getThemePriceAPI(requestedThemeId).catch((err: unknown): ThemePriceResponse[] => {
+            if (isCurrent()) console.error('테마 가격 api 호출 중 오류 발생: ', err);
+            return [];
+          }),
         ]);
         if (!isCurrent()) return;
         setThemeDetail(detailRes);
         setThemePrice(priceRes);
         setResolvedThemeId(themeId);
+        setSettledThemeId(requestedThemeId);
         if (detailRes.themeId != null && !hasTrackedView.current) {
           hasTrackedView.current = true;
           track('view_theme_detail', {
@@ -98,6 +107,7 @@ function ThemeDetailPage() {
         }
       } catch (err) {
         if (!isCurrent()) return;
+        setSettledThemeId(requestedThemeId);
         console.error('테마 상세 api 호출 중 오류 발생: ', err);
       }
     }
@@ -127,6 +137,7 @@ function ThemeDetailPage() {
           themeData={themeDetail}
           themePrice={themePrice}
           reviewRefetchKey={reviewRefetchKey}
+          isLoading={themeId != null && settledThemeId !== themeId}
         />
 
       </ContentWrapper>
@@ -151,7 +162,7 @@ function ThemeDetailPage() {
       {/* 모바일 플러팅 액션 버튼 */}
       {isMobile && (
         isFloatingButtonOpen ? (
-          <ModalBackdrop>
+          <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setIsFloatingButtonOpen(false); }}>
             <FloatingMenuWrapper>
               <InteractionButton onClick={() => openTrackedReservation(themeDetail)}>
                 <StyledReservationIcon />
@@ -218,7 +229,7 @@ function ThemeDetailPage() {
 
       {/* 일정 관리 모달 */}
       {modalState.isOpen && (
-        <ModalBackdrop>
+        <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setScheduleWriteModal(prev => ({ ...prev, isOpen: false })); }}>
           <ScheduleModal themeId={themeId} />
         </ModalBackdrop>
       )}
@@ -273,6 +284,16 @@ const BackButton = styled.button`
   font-size: 1rem;
   line-height: normal;
   cursor: pointer;
+
+  /* 모바일: 보이는 크기는 그대로 두고 누르는 영역만 넓힘 */
+  @media (max-width: 768px) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -12px;
+    }
+  }
 `;
 
 const ContentWrapper = styled.div`

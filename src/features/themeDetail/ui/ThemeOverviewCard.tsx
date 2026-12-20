@@ -548,12 +548,15 @@ const InteractionButton = styled.div`
     opacity: 0;
   }
 
-  &:hover .default {
-    opacity: 0;
-  }
+  // 터치 기기는 누른 뒤에도 hover가 남아 찜을 해제해도 채워진 하트로 보임 (#501)
+  @media (hover: hover) {
+    &:hover .default {
+      opacity: 0;
+    }
 
-  &:hover .hover {
-    opacity: 1;
+    &:hover .hover {
+      opacity: 1;
+    }
   }
 
   @media (max-width: 768px) {
@@ -561,6 +564,13 @@ const InteractionButton = styled.div`
     height: 1.5625rem;
     right: 0;
     bottom: 0;
+
+    /* 보이는 크기는 그대로 두고 누르는 영역만 넓힘 (옆 버튼·위 버튼에 닿지 않게) */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -10px -6px;
+    }
   }
 `;
 

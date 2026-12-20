@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import type { ReactElement } from 'react';
 import { Link, useNavigate, useLocation, useMatch } from 'react-router-dom';
 import useDevice from '../../shared/hooks/useDevice';
+import useBodyScrollLock from '../../shared/hooks/useBodyScrollLock';
 import MenuIcon from '../../shared/assets/icons/common/menuIcon.svg?react';
 import LogoIcon from '../../shared/assets/icons/common/logo.svg?react';
 import LoginIcon from '../../shared/assets/icons/common/loginIcon.svg?react';
@@ -32,6 +33,7 @@ function Header() {
   // state 관리
   const [isVisibleProfile, setIsVisibleProfile] = useState(false);
   const [isVisibleMenu, setIsVisibleMenu] = useState(false);
+  useBodyScrollLock(isVisibleMenu); // 햄버거 메뉴가 열린 동안 뒤 화면 스크롤 잠금 (#501)
   const [hasScrolled, setHasScrolled] = useState(false);
   const [isScrolledBeyond, setIsScrolledBeyond] = useState(false);
   const [headerKeyword, setHeaderKeyword] = useState('');
@@ -454,6 +456,14 @@ const MenuButton = styled.button`
   display: flex;
   background: none;
   cursor: pointer;
+
+  /* 보이는 크기는 그대로 두고 누르는 영역만 넓힘 */
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+  }
 `;
 
 const StyledMenuIcon = styled(MenuIcon)`
@@ -506,6 +516,15 @@ const MobileSearchInputWrapper = styled.div`
   }
   svg {
     width: 0.9375rem;
+  }
+  /* 검색 버튼: 보이는 크기는 그대로 두고 누르는 영역만 넓힘 (오른쪽 입력칸에 닿지 않게) */
+  button {
+    position: relative;
+  }
+  button::after {
+    content: '';
+    position: absolute;
+    inset: -9px -6px -9px -11px;
   }
 `;
 

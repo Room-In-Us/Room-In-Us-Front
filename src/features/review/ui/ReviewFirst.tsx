@@ -29,9 +29,7 @@ export default function ReviewFirst({themeData}: ReviewFirstProps) {
 
   // 글자 수 제한
   const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
-    if (e.target.value.length <= 500) {
-      setReview(prev => ({ ...prev, reviewComment: e.target.value }))
-    }
+    setReview(prev => ({ ...prev, reviewComment: e.target.value.slice(0, 500) }))
   };
 
   return (
@@ -83,11 +81,12 @@ export default function ReviewFirst({themeData}: ReviewFirstProps) {
                 <InputWrapper>
                   <ThoughtInput
                     placeholder="테마에 대한 이용 후기를 자유롭게 남겨주세요." 
-                    value={review.reviewComment} 
+                    value={review.reviewComment ?? ''}
                     onChange={handleChange}
+                    maxLength={500}
                   />
                   <CharCount>
-                    <CountText>{review.reviewComment.length} / 500</CountText>
+                    <CountText>{(review.reviewComment ?? '').length} / 500</CountText>
                   </CharCount>
                 </InputWrapper>
               </ThoughtSection>
@@ -139,11 +138,12 @@ export default function ReviewFirst({themeData}: ReviewFirstProps) {
               <InputWrapper>
                 <ThoughtInput
                   placeholder="테마에 대한 이용 후기를 자유롭게 남겨주세요." 
-                  value={review.reviewComment} 
+                  value={review.reviewComment ?? ''}
                   onChange={handleChange}
+                  maxLength={500}
                 />
                 <CharCount>
-                  <CountText>{review.reviewComment.length} / 500</CountText>
+                  <CountText>{(review.reviewComment ?? '').length} / 500</CountText>
                 </CharCount>
               </InputWrapper>
             </ThoughtSection>
@@ -268,7 +268,11 @@ const ThoughtInput = styled.textarea`
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
-    font-size: 0.625em;
+    font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
+    padding: 0.3125rem 0.4375rem 0;
+    &::placeholder {
+      font-size: 0.5rem;
+    }
   }
 `;
 

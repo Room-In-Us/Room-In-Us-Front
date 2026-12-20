@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { getMemberInfoAPI } from '../../features/auth/api/memberAPI';
 import type { MemberInfoResponse } from '../../features/auth/api/types';
 import { pushLoginSuccessUserId } from '../utils/analytics';
@@ -49,7 +50,11 @@ export const checkAuthSession = ({ force = false }: { force?: boolean } = {}): P
     })
     .catch((error: unknown) => {
       synchronizeAuthSessionToken();
-      if (!completeAuthSessionCheck(generation, false) && !hasAuthSessionExpired(generation)) return null;
+      // 5xx·연결 끊김은 로그인이 풀린 게 아니다. 토큰이 있으면 로그인 상태로 둔다. 401·재발급 실패는 토큰이 지워져 비로그인 (#501)
+      const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+      const serverOrNetworkFailure = axios.isAxiosError(error) && !axios.isCancel(error) && (status === undefined || status >= 500);
+      const authenticated = serverOrNetworkFailure && localStorage.getItem('accessToken') !== null;
+      if (!completeAuthSessionCheck(generation, authenticated) && !hasAuthSessionExpired(generation)) return null;
       throw error;
     })
     .finally(() => {

@@ -1,4 +1,5 @@
 import { trackListFilter } from '../../../shared/utils/analytics';
+import { pressable } from '../../../shared/utils/pressable';
 import { useState, useEffect } from "react";
 import styled from "styled-components";
 import LeftArrowIcon from "../../../shared/assets/icons/common/arrow/leftArrow.svg?react";
@@ -315,7 +316,7 @@ function StoreCard() {
       {/* 돌아가기 버튼 영역 */}
       <GoBackButtonWrapper>
         <StyledLeftArrowIcon onClick={handleStationSelect}/>
-        <GoBackText onClick={handleStationSelect}>매장 선택으로 돌아가기</GoBackText>
+        <GoBackText {...pressable} onClick={handleStationSelect}>매장 선택으로 돌아가기</GoBackText>
       </GoBackButtonWrapper>
 
       {/* 타이틀 영역 */}
@@ -411,7 +412,8 @@ function StoreCard() {
       {/* 콘텐츠 카드 영역 */}
       <ContentCardWrapper>
         {visibleThemeList.map((items, index) => (
-          <LocationContentCard key={items.themeId} data={items} headCount={headCount} type="location" listName="지역목록" listPosition={index + 1} />
+          // API 가격은 1인 가격 → 숙련도·장르 목록처럼 기준 인원 총액으로 넘김
+          <LocationContentCard key={items.themeId} data={{ ...items, price: items.price != null ? items.price * headCount : null }} headCount={headCount} type="location" listName="지역목록" listPosition={index + 1} />
         ))}
       </ContentCardWrapper>
     </ComponentWrapper>
@@ -428,6 +430,7 @@ const ComponentWrapper = styled.div`
   display: flex;
   width: 34.375em;
   height: 55.375em;
+  max-height: 100%; // 창이 낮으면 카드 위쪽이 헤더 밑으로 잘림 → 화면 높이에 맞추고 테마 목록만 줄어 스크롤
   flex-direction: column;
   align-items: flex-start;
   flex-shrink: 0;
@@ -579,7 +582,7 @@ const ContentCardWrapper = styled.div`
   align-items: flex-start;
   align-content: flex-start;
   row-gap: 0.625em;
-  flex-shrink: 0;
+  min-height: 0;
   align-self: stretch;
   flex-wrap: wrap;
 

@@ -186,6 +186,7 @@ function PreferencesPage() {
     } catch (error) {
       if (!isCurrentRequest(request, requestRef.current)) return;
       console.error("성향조사 제출 중 오류 발생:", error);
+      alert("성향조사 결과 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       if (isCurrentRequest(request, requestRef.current)) {
         request.saving = false;
@@ -254,7 +255,7 @@ export default PreferencesPage;
 // CSS
 const PageWrapper = styled.div`
   margin-top: 5.625rem; // 헤더높이
-  width: 100vw;
+  width: 100%; // 100vw는 세로 스크롤바 폭만큼 넘쳐 가로 스크롤이 생김 (#491)
   display: flex;
   justify-content: center;
   align-items: center;

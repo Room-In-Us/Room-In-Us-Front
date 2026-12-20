@@ -229,6 +229,10 @@ const MoreIcon = styled(More)`
   @media (max-width: 768px) {
     width: 1em;
     height: 1em;
+
+    /* 보이는 크기는 그대로 두고 누르는 영역만 넓힘 (svg라 ::after 대신 padding + 같은 크기 음수 margin) */
+    padding: 14px;
+    margin: -14px;
   }
 `;
 

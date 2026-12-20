@@ -121,7 +121,7 @@ function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }
     >
       {/* 이미지 영역 */}
       <ImageSection $imgUrl={imageUrl}>
-        <LocationTag>{locationName}</LocationTag>
+        {locationName?.trim() && <LocationTag>{locationName}</LocationTag>}
         {awardsYear && <AwardsTag><StyledAwards/>{awardsYear}</AwardsTag>}
         {/* 보이지 않는 img 태그 추가 (onError 감지용) */}
         <img src={imageUrl} alt="테마 이미지" onError={handleImageError} />
@@ -555,12 +555,15 @@ const HeartWrapper = styled.div`
     opacity: 0;
   }
 
-  &:hover .default {
-    opacity: 0;
-  }
+  // 터치 기기는 누른 뒤에도 hover가 남아 찜을 해제해도 채워진 하트로 보임 (#501)
+  @media (hover: hover) {
+    &:hover .default {
+      opacity: 0;
+    }
 
-  &:hover .hover {
-    opacity: 1;
+    &:hover .hover {
+      opacity: 1;
+    }
   }
 
   @media (max-width: 1024px) {

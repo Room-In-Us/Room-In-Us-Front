@@ -39,9 +39,10 @@ export default function InputBox({ rateValue, rateOnChange, label, placeholder, 
         zeroAtEdge
       />
       <InputWrapper>
-        <ThoughtInput placeholder={placeholder} value={value} onChange={onChange} />
+        {/* 코멘트 없이 저장된 후기는 수정 진입 시 null로 온다 (#500) */}
+        <ThoughtInput placeholder={placeholder} value={value ?? ''} onChange={onChange} maxLength={200} />
         <CharCount>
-          <CountText>{value.length} / 200</CountText>
+          <CountText>{(value ?? '').length} / 200</CountText>
         </CharCount>
       </InputWrapper>
       
@@ -113,7 +114,11 @@ const ThoughtInput = styled.textarea`
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
-    font-size: 0.625em;
+    font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
+    padding: 0.3125rem 0.4375rem 0;
+    &::placeholder {
+      font-size: 0.5rem;
+    }
   }
 `;
 

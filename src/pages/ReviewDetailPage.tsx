@@ -45,6 +45,8 @@ function ReviewDetailPage() {
 
   const navigate = useNavigate();
   const { themeId, reviewId } = useParams();
+  // 화면을 떠나거나 다른 테마로 바뀌면 일정 모달을 닫음. 안 닫으면 뒤로가기한 앞 화면에서 그대로 열림 (#501)
+  useEffect(() => () => setScheduleWriteModal(prev => prev.isOpen ? { ...prev, isOpen: false } : prev), [themeId, setScheduleWriteModal]);
   const handleReviewNotFound = useCallback(() => setNotFoundReviewKey(`${themeId}/${reviewId}`), [themeId, reviewId]);
   const [resolvedThemeId, setResolvedThemeId] = useState(themeId);
   const requestGeneration = useRef(0);
@@ -153,7 +155,7 @@ function ReviewDetailPage() {
       {/* 모바일 플러팅 액션 버튼 */}
       {isMobile && (
         isFloatingButtonOpen ? (
-          <ModalBackdrop>
+          <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setIsFloatingButtonOpen(false); }}>
             <FloatingMenuWrapper>
               <InteractionButton onClick={() => openTrackedReservation(themeDetail)}>
                 <StyledReservationIcon />
@@ -220,7 +222,7 @@ function ReviewDetailPage() {
 
       {/* 일정 관리 모달 */}
       {modalState.isOpen && (
-        <ModalBackdrop>
+        <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setScheduleWriteModal(prev => ({ ...prev, isOpen: false })); }}>
           <ScheduleModal themeId={themeId} />
         </ModalBackdrop>
       )}

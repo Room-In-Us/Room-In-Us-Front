@@ -236,7 +236,10 @@ const StyledInput = styled.input`
 
   @media (max-width: 768px) {
     width: 52%;
-    font-size: 0.8571em;
+    font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
+    &::placeholder {
+      font-size: 0.6428rem;
+    }
   }
 `;
 

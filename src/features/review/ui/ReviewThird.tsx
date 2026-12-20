@@ -77,9 +77,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                   placeholder="문제 구성, 지문 이해도 등에 대한 느낌을 자유롭게 적어주세요. (선택)"
                   value={review.levelComment}
                   onChange={(e) => {
-                    if (e.target.value.length <= 200) {
-                      setReview(prev => ({ ...prev, levelComment: e.target.value }));
-                    }
+                    setReview(prev => ({ ...prev, levelComment: e.target.value.slice(0, 200) }));
                   }}
                 />
 
@@ -92,9 +90,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                   placeholder="창조 공포, 조도, 갑툭튀 등 공포 요소에 대한 느낌을 자유롭게 적어주세요. (선택)"
                   value={review.horrorComment}
                   onChange={(e) => {
-                    if (e.target.value.length <= 200) {
-                      setReview(prev => ({ ...prev, horrorComment: e.target.value }));
-                    }
+                    setReview(prev => ({ ...prev, horrorComment: e.target.value.slice(0, 200) }));
                   }}
                 />
 
@@ -107,9 +103,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                   placeholder="수직/수평 이동, 복장 관련 등 활동성에 대한 느낌을 자유롭게 적어주세요. (선택)"
                   value={review.activityComment}
                   onChange={(e) => {
-                    if (e.target.value.length <= 200) {
-                      setReview(prev => ({ ...prev, activityComment: e.target.value }));
-                    }
+                    setReview(prev => ({ ...prev, activityComment: e.target.value.slice(0, 200) }));
                   }}
                   active
                   selected={review.recommendedCloth}
@@ -126,9 +120,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                   placeholder="몰입도, 전개 방식, 신박함 등 스토리에 대한 느낌을 자유롭게 적어주세요. (선택)"
                   value={review.storyComment}
                   onChange={(e) => {
-                    if (e.target.value.length <= 200) {
-                      setReview(prev => ({ ...prev, storyComment: e.target.value }));
-                    }
+                    setReview(prev => ({ ...prev, storyComment: e.target.value.slice(0, 200) }));
                   }}
                 />
 
@@ -141,9 +133,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                   placeholder="공간의 볼륨, 소품의 디테일, 테마 구현도 등 인테리어에 대한 느낌을 자유롭게 적어주세요. (선택)"
                   value={review.interiorComment}
                   onChange={(e) => {
-                   if (e.target.value.length <= 200) {
-                      setReview(prev => ({ ...prev, interiorComment: e.target.value }));
-                    }
+                   setReview(prev => ({ ...prev, interiorComment: e.target.value.slice(0, 200) }));
                   }}
                 />
 
@@ -202,9 +192,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
               placeholder="문제 구성, 지문 이해도 등에 대한 느낌을 자유롭게 적어주세요. (선택)"
               value={review.levelComment}
               onChange={(e) => {
-                if (e.target.value.length <= 200) {
-                  setReview(prev => ({ ...prev, levelComment: e.target.value }));
-                }
+                setReview(prev => ({ ...prev, levelComment: e.target.value.slice(0, 200) }));
               }}
             />
 
@@ -217,9 +205,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
               placeholder="창조 공포, 조도, 갑툭튀 등 공포 요소에 대한 느낌을 자유롭게 적어주세요. (선택)"
               value={review.horrorComment}
               onChange={(e) => {
-                if (e.target.value.length <= 200) {
-                  setReview(prev => ({ ...prev, horrorComment: e.target.value }));
-                }
+                setReview(prev => ({ ...prev, horrorComment: e.target.value.slice(0, 200) }));
               }}
             />
 
@@ -232,9 +218,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
               placeholder="수직/수평 이동, 복장 관련 등 활동성에 대한 느낌을 자유롭게 적어주세요. (선택)"
               value={review.activityComment}
               onChange={(e) => {
-                if (e.target.value.length <= 200) {
-                  setReview(prev => ({ ...prev, activityComment: e.target.value }));
-                }
+                setReview(prev => ({ ...prev, activityComment: e.target.value.slice(0, 200) }));
               }}
               active
               selected={review.recommendedCloth}
@@ -251,9 +235,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
               placeholder="몰입도, 전개 방식, 신박함 등 스토리에 대한 느낌을 자유롭게 적어주세요. (선택)"
               value={review.storyComment}
               onChange={(e) => {
-                if (e.target.value.length <= 200) {
-                  setReview(prev => ({ ...prev, storyComment: e.target.value }));
-                }
+                setReview(prev => ({ ...prev, storyComment: e.target.value.slice(0, 200) }));
               }}
             />
 
@@ -266,9 +248,7 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
               placeholder="공간의 볼륨, 소품의 디테일, 테마 구현도 등 인테리어에 대한 느낌을 자유롭게 적어주세요. (선택)"
               value={review.interiorComment}
               onChange={(e) => {
-                if (e.target.value.length <= 200) {
-                  setReview(prev => ({ ...prev, interiorComment: e.target.value }));
-                }
+                setReview(prev => ({ ...prev, interiorComment: e.target.value.slice(0, 200) }));
               }}
             />
 
