@@ -8,14 +8,14 @@ import LeftArrowIcon from "../../../shared/assets/icons/common/arrow/leftArrow.s
 import NoDataIcon from "../../../shared/assets/images/common/noData/noDataImageSmall.png";
 import PencilIcon from "../../../shared/assets/icons/themeDetail/pencilIcon.svg?react";
 import { getThemeReviewsListAPI } from "../api/themeDetailAPI";
-import { useSetRecoilState } from 'recoil';
-import { reviewModalState } from "../model/reviewAtom";
+import { useRecoilState, useSetRecoilState } from 'recoil';
+import { reviewModalState, themeReviewPageState } from "../model/reviewAtom";
 import PropTypes from 'prop-types';
 import useAuthSession from "../../../shared/hooks/useAuthSession";
 import useDevice from "../../../shared/hooks/useDevice";
 import { getPageRange } from "../../../shared/utils/dataUtils";
 import PopUpModal from "../../../shared/components/PopUpModal";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useNavigationType } from "react-router-dom";
 import type { ThemeDetailResponse, ThemeReviewDto } from '../api/types';
 import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 import Loading from '../../../shared/components/Loading';
@@ -24,8 +24,13 @@ type ThemeReviewSectionProps = { themeId?: ThemeDetailResponse['themeId']; revie
 
 function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoading }: ThemeReviewSectionProps) {
   const [pageSelection, setPageSelection] = useState({ themeId, page: 1 });
+  // 후기 상세에서 뒤로 오면(POP) 보던 페이지를 이어서 보여 준다. themeId는 상세 응답 뒤에 들어오므로 첫 테마에만 쓴다 (#516)
+  const [savedPage, setSavedPage] = useRecoilState(themeReviewPageState);
+  const navigationType = useNavigationType();
+  const restorePage = useRef(navigationType === 'POP' ? savedPage : null);
   // 이전 테마의 페이지로 새 조회가 시작되는 중간 렌더도 방지한다.
-  const currentPage = pageSelection.themeId === themeId ? pageSelection.page : 1;
+  const currentPage = pageSelection.themeId === themeId ? pageSelection.page
+    : (restorePage.current?.themeId === themeId && restorePage.current?.page) || 1;
   const [totalPages, setTotalPages] = useState(1);
   const [satisfactionAvg, setSatisfactionAvg] = useState(0);
   const [reviewCnt, setReviewCnt] = useState(0);
@@ -61,7 +66,9 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
   }, [themeId, currentPage, reviewRefetchKey]);
 
   useLayoutEffect(() => {
-    setPageSelection({ themeId, page: 1 });
+    const page = (restorePage.current?.themeId === themeId && restorePage.current?.page) || 1;
+    if (themeId != null) restorePage.current = null;
+    setPageSelection(prev => (prev.themeId === themeId ? prev : { themeId, page }));
     setSatisfactionAvg(0);
     setReviewCnt(0);
     setReviews([]);
@@ -101,16 +108,21 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
     return () => { active = false; };
   }, [themeId, currentPage, reviewRefetchKey, onReviewCount]);
 
+  const selectPage = (page: number) => {
+    setPageSelection({ themeId, page });
+    setSavedPage({ themeId, page });
+  };
+
   const handlePageClick = (page: number) => {
-    if (page !== currentPage) setPageSelection({ themeId, page });
+    if (page !== currentPage) selectPage(page);
   };
 
   const handlePrevPage = () => {
-    if (currentPage > 1) setPageSelection({ themeId, page: currentPage - 1 });
+    if (currentPage > 1) selectPage(currentPage - 1);
   };
 
   const handleNextPage = () => {
-    if (currentPage < totalPages) setPageSelection({ themeId, page: currentPage + 1 });
+    if (currentPage < totalPages) selectPage(currentPage + 1);
   };
 
   const handleReviewStart = () => {
