@@ -14,7 +14,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 // Actual UI, atom defaults, converters and API functions run with a deferred,
 // local HTTP transport. Child UI and library widgets are inspected via props.
 const backButton = m => m.nodes(node => node.props['aria-label'] === '뒤로 가기' && typeof node.props.onClick === 'function')[0];
-function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, pathname = '/theme/7', history = { state: { idx: 0 } } } = {}) {
+function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, pathname = '/theme/7', history = { state: { idx: 0 }, replaceState(state) { this.state = state; } }, navigationType = 'POP' } = {}) {
   const atoms = sharedAtoms || { ...values }, slots = [], effects = [], layoutEffects = [], writes = [], stateWrites = [], requests = [], navigation = [], alerts = [], errors = [];
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
@@ -73,7 +73,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
         useParams: () => params,
         useLocation: () => ({ pathname, state: routeState }),
         useMatch: pattern => matchPath(pattern, pathname),
-        useNavigationType: () => 'POP',
+        useNavigationType: () => navigationType,
       };
       if (id === 'recoil') return {
         atom(config) { defaults.set(config.key, config.default); if (!Object.hasOwn(atoms, config.key)) atoms[config.key] = structuredClone(config.default); return config.key; },
@@ -86,7 +86,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.endsWith('/hooks/useBodyScrollLock')) return { __esModule: true, default: () => {} };
       if (id.includes('app/API')) return { api };
-      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.endsWith('/filter/filterAtoms') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/lib/themeDetailPath') || id.endsWith('/hooks/useDebouncedCallback')) {
+      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.endsWith('/filter/filterAtoms') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/lib/themeDetailPath') || id.endsWith('/hooks/useDebouncedCallback') || id.endsWith('/hooks/useBackdropClose')) {
         let target = path.resolve(path.dirname(filename), id);
         if (!path.extname(target)) target += '.ts';
         return load(target);
@@ -272,7 +272,7 @@ test('4-26 info keeps empty and optional display policies, price branch, clipboa
   const data = { ...themeDetail(), playTime: 0, level: 0, horrorLevel: 0, genreList: ['DRAMA'], storeInfo: { ...themeDetail().storeInfo, storeAddress: '' } };
   const prices = [{ headcount: 2, price: 15000 }]; m.update({ themeData: data, themePrice: prices });
   assert.deepEqual(m.children('SummaryInfoCard').map(node => node.props.value), ['-', '-', '드라마', '⭐ 0', '👻 0']);
-  assert.equal(m.children('PriceTable')[0].props.themePrice, prices); assert.equal(m.children('ThemeReviewSection')[0].props.reviewRefetchKey, 2);
+  assert.deepEqual(m.children('PriceTable')[0].props.themePrice, prices); assert.equal(m.children('ThemeReviewSection')[0].props.reviewRefetchKey, 2);
   assert.match(m.text(), /작성된 스토리가 없습니다/); // #448 빈 문자열도 값 없음으로 본다.
   const copyButtons = m.nodes(node => node.props.onClick && String(node.type).includes('copyIcon.svg'));
   for (const button of copyButtons) button.props.onClick(); await m.settle();
@@ -891,8 +891,8 @@ for (const item of exploreCases) {
       requests[1].resolve({ contents: [exploreTheme(2)] }); await m.settle(); const states = m.stateWrites.length;
       if (finish === 'resolve') requests[0].resolve({ contents: [exploreTheme(1)] }); else requests[0].reject(Error('old failure'));
       await m.settle(); assert.equal(m.stateWrites.length, states); assert.equal(listErrors(m).length, 0); assert.deepEqual(exploreIds(m), [2]);
-      // 검색어·페이지는 뒤로가기 유지를 위해 Recoil에 보관한다(#463). 그 밖의 Recoil 쓰기는 없어야 한다.
-      m.unmount(); assert.equal(m.writes.filter(({ key }) => !['searchKeywordState', 'searchPageState'].includes(key)).length, 0);
+      // 검색어·페이지는 Recoil이 아니라 기록 항목별 history state에 둔다(#517). Recoil 쓰기는 없어야 한다.
+      m.unmount(); assert.equal(m.writes.length, 0);
     }
   });
 
@@ -933,15 +933,51 @@ test('async lists: favorites pages on the server (16 desktop / 4 mobile), resets
   assert.equal(exploreRequests(mobile, item)[0].config.params.size, 4);
 });
 
-test('#463 search returning from detail restores the in-page keyword and page, and a new search starts at page 1', async () => {
-  const item = exploreCases[0];
-  const m = mount(item.file, { routeState: { keyword: '느림' }, values: { searchKeywordState: '방탈출', searchPageState: 2 } }); m.render();
+test('#529 favorites: unliking refetches the current page once the DELETEs settle, restores on failure and keeps pending cards hidden', async () => {
+  const item = exploreCases.find(entry => entry.name === 'favorites'), m = mount(item.file); m.render();
+  const page = (from, count) => Array.from({ length: count }, (_, i) => exploreTheme(from + i));
+  const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
+  const unlike = id => { const d = deferred(); exploreCards(m).find(card => card.props.data.themeId === id).props.onUnlike(id, d.promise); m.render(); return d; };
+  const reqs = () => exploreRequests(m, item);
+  reqs()[0].resolve({ contents: page(1, 16), totalPages: 3 }); await m.settle();
+  // 해제한 카드는 바로 숨기고, 연달아 해제하면 모두 끝난 뒤 한 번만 다시 받는다
+  const a = unlike(1), b = unlike(2); assert.equal(exploreCards(m).length, 14);
+  a.resolve(); await m.settle(); assert.equal(reqs().length, 1);
+  // 실패한 카드는 되살린다. 성공한 해제가 있었으니 지금 페이지를 다시 받는다
+  b.reject(Error('fail')); await m.settle(); assert.equal(exploreIds(m)[0], 2); assert.equal(reqs().length, 2);
+  assert.equal(reqs()[1].config.params.page, 1);
+  // 다시 받는 중에 해제한 카드는 응답에 있어도 숨긴다
+  const c = unlike(3);
+  reqs()[1].resolve({ contents: [...page(2, 15), exploreTheme(17)], totalPages: 3 }); await m.settle();
+  assert.equal(exploreIds(m).includes(3), false); assert.equal(exploreIds(m).at(-1), 17);
+  // 재조회가 겹치면 마지막 요청 응답만 쓴다
+  c.resolve(); await m.settle(); const d = unlike(4); d.resolve(); await m.settle(); assert.equal(reqs().length, 4);
+  reqs()[3].resolve({ contents: page(5, 16), totalPages: 3 }); await m.settle();
+  reqs()[2].resolve({ contents: [exploreTheme(4), ...page(5, 15)], totalPages: 3 }); await m.settle();
+  assert.deepEqual(exploreIds(m), page(5, 16).map(t => t.themeId));
+  // 실패만 있으면 다시 받지 않는다
+  const e = unlike(5); e.reject(Error('fail')); await m.settle(); assert.equal(reqs().length, 4); assert.equal(exploreIds(m)[0], 5);
+  // 한 페이지를 다 해제해도 「없음」 대신 로딩
+  for (const id of exploreIds(m)) unlike(id); assert.equal(exploreCards(m).length, 0); assert.equal(m.children('Loading').length, 1);
+});
+
+test('#463 #517 search restores keyword and page from its own history entry and writes in-page changes back to it', async () => {
+  const item = exploreCases[0], history = { state: { idx: 3, key: 'k3', usr: { keyword: '방탈출', page: 2 } }, replaceState(state) { this.state = state; } };
+  const m = mount(item.file, { routeState: history.state.usr, history }); m.render();
   assert.equal(m.requests[0].config.params.keyword, '방탈출');
   assert.equal(m.children('SearchInput')[0].props.keyword, '방탈출');
   m.requests[0].resolve({ contents: Array.from({ length: 35 }, (_, i) => exploreTheme(i + 1)) }); await m.settle();
   assert.equal(m.children('CustomPagination')[0].props.currentPage, 2); assert.equal(exploreIds(m)[0], 17);
   m.children('SearchInput')[0].props.setKeyword('다른 검색어'); m.render(); await m.settle();
-  assert.equal(m.atoms.searchKeywordState, '다른 검색어'); assert.equal(m.atoms.searchPageState, 1);
+  assert.deepEqual(plain(history.state), { idx: 3, key: 'k3', usr: { keyword: '다른 검색어', page: 1 } });
+  m.advance(300); m.requests[1].resolve({ contents: Array.from({ length: 35 }, (_, i) => exploreTheme(i + 1)) }); await m.settle();
+  m.children('CustomPagination')[0].props.onPageChange(2); m.render(); await m.settle();
+  assert.deepEqual(plain(history.state.usr), { keyword: '다른 검색어', page: 2 });
+  // 다른 기록(새 검색)은 넘겨받은 검색어·1페이지로 시작하고, 앞선 기록 값에 영향을 받지 않는다.
+  const next = mount(item.file, { routeState: { keyword: '씨' } }); next.render();
+  assert.equal(next.requests[0].config.params.keyword, '씨');
+  next.requests[0].resolve({ contents: Array.from({ length: 35 }, (_, i) => exploreTheme(i + 1)) }); await next.settle();
+  assert.equal(next.children('CustomPagination')[0].props.currentPage, 1);
 });
 
 test('#463 in-page search ignores whitespace-only keywords but keeps the empty keyword as full search', () => {
@@ -1265,4 +1301,26 @@ test('#424 NotFoundPage sets a 404 tab title and noindex robots', () => {
   const m = mount('src/pages/NotFoundPage.tsx', { pathname: '/theme/abc' }); m.render();
   assert.equal(m.doc.title, '404 Error | Room-In-Us');
   assert.equal(m.doc.robots.content, 'noindex, nofollow');
+});
+
+test('#516 price rows with 0 or null price are hidden, and all-zero prices fall back to the no-price message', () => {
+  const m = mount(themeUI('ThemeInfoSection'), { props: { themeData: themeDetail(), themePrice: [{ headcount: 2, price: 15000 }, { headcount: 3, price: 0 }, { headcount: 4, price: null }] } }); m.render();
+  assert.deepEqual(plain(m.children('PriceTable')[0].props.themePrice), [{ headcount: 2, price: 15000 }]);
+  m.update({ themePrice: [{ headcount: 2, price: 0 }, { headcount: 3, price: null }] });
+  assert.equal(m.children('PriceTable').length, 0); assert.match(m.text(), /제공되는 가격 정보가 없습니다/);
+});
+
+test('#516 review list restores the saved page on back (POP) for the same theme only, new visits and other themes start at page 1', async () => {
+  const saved = { themeReviewPageState: { themeId: 7, page: 3 } };
+  // themeId는 상세 응답 뒤에 들어온다
+  const m = mount(themeUI('ThemeReviewSection'), { props: { themeId: undefined }, values: { ...saved } }); m.render();
+  m.update({ themeId: 7 }); assert.deepEqual(m.requests.map(request => request.config.params.page), [3]);
+  m.requests[0].resolve(list(21, 30)); await m.settle(); assert.deepEqual(m.nodes(node => node.props.$pageState === true).map(m.textOf), ['3']);
+  m.click('5'); assert.deepEqual(plain(m.atoms.themeReviewPageState), { themeId: 7, page: 5 });
+  m.update({ themeId: 8 }); assert.equal(m.requests.at(-1).config.params.page, 1);
+  m.update({ themeId: 7 }); assert.equal(m.requests.at(-1).config.params.page, 1);
+  for (const [navigationType, values] of [['PUSH', saved], ['POP', { themeReviewPageState: { themeId: 8, page: 3 } }]]) {
+    const other = mount(themeUI('ThemeReviewSection'), { props: { themeId: 7 }, values: { ...values }, navigationType }); other.render();
+    assert.equal(other.requests[0].config.params.page, 1);
+  }
 });

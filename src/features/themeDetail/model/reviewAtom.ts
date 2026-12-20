@@ -73,6 +73,12 @@ export const reviewModalState = atom<boolean>({
   default: false,
 });
 
+// 테마 상세 후기 목록 페이지. 후기 상세에서 뒤로 오면(POP) 같은 테마일 때 이어서 보여 준다(#463 검색 페이지 방식, #516).
+export const themeReviewPageState = atom<{ themeId?: number; page: number }>({
+  key: 'themeReviewPageState',
+  default: { page: 1 },
+});
+
 // 선택된 테마 정보 상태
 export const selectedThemeDataState = atom<SelectedThemeForReview | null>({
   key: 'selectedThemeDataState',

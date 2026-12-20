@@ -13,6 +13,6 @@ test('search and favorites show Loading before the empty text until the response
   assert.equal(search.match(/setLoadedKeyword\(keyword\);/g).length, 3); // 성공·실패·공백 검색어
 
   const favorites = read('src/features/mypage/ui/favorites/ContentCardSection.tsx');
-  assert.match(favorites, /visibleThemeList\.length === 0 && settledKey !== requestKey \? \(\s*<Loading \/>/);
+  assert.match(favorites, /visibleThemeList\.length === 0 && \(settledKey !== requestKey \|\| pendingUnlikes\.current\.size > 0\) \? \(\s*<Loading \/>/);
   assert.equal(favorites.match(/setSettledKey\(requestKey\);/g).length, 2); // 성공·실패
 });

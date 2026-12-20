@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import styled from 'styled-components';
 import RegionFilter from './filter/RegionFilter';
 import PeopleFilter from './filter/PeopleFilter';
@@ -162,7 +163,8 @@ export default function BottomSheet(props: BottomSheetProps) {
     onClose();
   };
 
-  return (
+  // 지역 화면 바텀시트(z 2990) 안에서 열려도 헤더를 덮도록 body에 그린다 (#515)
+  return createPortal(
     <Overlay onClick={onClose}>
       <Sheet onClick={(e) => e.stopPropagation()}>
         <Container>
@@ -218,7 +220,8 @@ export default function BottomSheet(props: BottomSheetProps) {
 
         <ApplyButton onClick={applyFilters}>필터 적용하기</ApplyButton>
       </Sheet>
-    </Overlay>
+    </Overlay>,
+    document.body
   );
 }
 

@@ -14,7 +14,7 @@ const mypageUI = name => `src/features/mypage/ui/preferences/${name}.tsx`;
 
 // Actual atom defaults, option data and API functions are loaded; HTTP is replaced
 // with a deferred local transport. UI children are inspected through their props.
-function mount(relative, { props = {}, values = {}, sharedAtoms, sharedSession, isMobile = false } = {}) {
+function mount(relative, { props = {}, values = {}, sharedAtoms, sharedSession, isMobile = false, returnPath = '/' } = {}) {
   const atoms = sharedAtoms || {};
   const session = sharedSession || { generation: 0, authenticated: true, listeners: new Set() };
   const defaults = new Map(), setters = new Map(), resetters = new Map(), cache = new Map();
@@ -95,6 +95,8 @@ function mount(relative, { props = {}, values = {}, sharedAtoms, sharedSession, 
         useSetRecoilState: setter, useResetRecoilState: resetter,
       };
       if (id === 'react-router-dom') return { useNavigate: () => (...args) => navigation.push(args) };
+      if (id === 'react-dom') return { createPortal: node => node };
+      if (id.endsWith('/utils/loginReturnPath')) return { takeLoginReturnPath: () => { const path = returnPath; returnPath = '/'; return path; } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.endsWith('/auth/sessionState')) return sessionState;
       if (id.includes('app/API')) return { api };
@@ -110,6 +112,7 @@ function mount(relative, { props = {}, values = {}, sharedAtoms, sharedSession, 
     vm.runInNewContext(code, {
       module, exports: module.exports, require: requireModule,
       alert: message => alerts.push(message),
+      document: { body: 'document.body' },
       console: { log() {}, error(...args) { if (filename === path.join(root, relative)) errors.push(args[0]); } },
     }, { filename: sourceFile });
     cache.set(filename, module.exports); return module.exports;
@@ -396,7 +399,7 @@ test('4-16 normal quit without save preserves existing reset behavior and close 
   m.find(n => String(n.type).includes('modalCancelIcon.svg'))[0].props.onClick(); m.render();
   assert.equal(m.atoms.modalState, false); assert.equal(m.atoms.surveyState, draft);
   m.clickText('저장하지 않을래요'); assert.equal(m.atoms.modalState, false); assert.deepEqual(plain(m.atoms.surveyState.preferredGenreList), []);
-  assert.equal(m.atoms.surveySectionState, 'genre'); // Existing cancel path does not reset the section.
+  assert.equal(m.atoms.surveySectionState, 'proficiency'); // #528 저장 안 해도 다음엔 1단계부터
   assert.deepEqual(m.navigation, [['/']]); assert.equal(m.requests.length, 0);
 });
 
@@ -404,6 +407,11 @@ test('4-16 normal completion resets the survey section and draft before returnin
   const m = mount(surveyUI('SurveyCompleteSection'), { values: { surveyState: { ...preference }, surveySectionState: 'complete' } }); m.render();
   m.clickText('루미너스 메인으로'); assert.equal(m.atoms.surveySectionState, 'proficiency'); assert.equal(m.atoms.surveyState.proficiency, null);
   assert.deepEqual(plain(m.atoms.surveyState.preferredElementList), []); assert.deepEqual(m.navigation, [['/']]);
+});
+
+test('#528 completion returns to the saved login return path', () => {
+  const m = mount(surveyUI('SurveyCompleteSection'), { values: { surveyState: { ...preference }, surveySectionState: 'complete' }, returnPath: '/themes/12' }); m.render();
+  m.clickText('루미너스 메인으로'); assert.equal(m.atoms.surveySectionState, 'proficiency'); assert.deepEqual(m.navigation, [['/themes/12']]);
 });
 
 test('4-16 normal SurveyPage selects all seven sections and backdrop closes only the modal', () => {

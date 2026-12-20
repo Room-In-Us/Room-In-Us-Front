@@ -1,8 +1,9 @@
 import http from 'node:http';
 import { createReadStream } from 'node:fs';
-import { access, stat } from 'node:fs/promises';
+import { access, readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { handleImageProxyRequest } from './imageProxyHandler.mjs';
 import { handleSharePreviewRequest } from './sharePreview.mjs';
 
@@ -28,6 +29,10 @@ const contentTypes = new Map([
   ['.woff', 'font/woff'],
   ['.woff2', 'font/woff2'],
 ]);
+
+// 글자 파일만 gzip으로 보낸다. 해시가 붙은 assets는 내용이 안 바뀌어서 압축 결과를 메모리에 둔다.
+const compressibleExtensions = new Set(['.css', '.html', '.js', '.json', '.map', '.svg', '.txt']);
+const gzipCache = new Map(); // ponytail: 빌드 결과 전체를 담아도 수 MB라 상한 없이 둠, 커지면 LRU로
 
 function setResponseHeaders(response, headers = {}) {
   Object.entries(headers).forEach(([key, value]) => {
@@ -69,8 +74,29 @@ async function serveFile(request, response, filePath) {
   const fileStat = await stat(filePath);
   const extension = extname(filePath).toLowerCase();
   const isAssetFile = filePath.includes(`${sep}assets${sep}`);
+  const isCompressible = compressibleExtensions.has(extension);
+  const acceptsGzip = /\bgzip\b/.test(request.headers['accept-encoding'] || '');
+
+  if (isCompressible && acceptsGzip) {
+    let body = isAssetFile ? gzipCache.get(filePath) : undefined;
+    if (!body) {
+      body = gzipSync(await readFile(filePath));
+      if (isAssetFile) gzipCache.set(filePath, body);
+    }
+    response.statusCode = 200;
+    setResponseHeaders(response, {
+      'Cache-Control': isAssetFile ? 'public, max-age=31536000, immutable' : 'no-cache',
+      'Content-Encoding': 'gzip',
+      'Content-Length': body.length,
+      'Content-Type': contentTypes.get(extension) || 'application/octet-stream',
+      Vary: 'Accept-Encoding',
+    });
+    response.end(request.method === 'HEAD' ? undefined : body);
+    return;
+  }
 
   response.statusCode = 200;
+  if (isCompressible) response.setHeader('Vary', 'Accept-Encoding');
   setResponseHeaders(response, {
     'Cache-Control': isAssetFile ? 'public, max-age=31536000, immutable' : 'no-cache',
     'Content-Length': fileStat.size,
@@ -112,6 +138,14 @@ async function handleRequest(request, response) {
     }
   } catch {
     // Fall through to SPA index.html.
+  }
+
+  // 없는 JS·CSS에 index.html을 주면 브라우저가 형식 오류로 헤맨다. 바로 404로 실패시켜 새로고침 복구가 돌게 한다 (#530)
+  if (requestUrl.pathname.startsWith('/assets/')) {
+    response.statusCode = 404;
+    response.setHeader('Cache-Control', 'no-store');
+    response.end();
+    return;
   }
 
   const servedPreview = await handleSharePreviewRequest(request, response, {

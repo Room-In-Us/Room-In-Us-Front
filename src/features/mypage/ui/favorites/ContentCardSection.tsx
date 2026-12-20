@@ -27,7 +27,11 @@ export default function ContentCardSection() {
 	const lastPageKey = useRef(pageKey);
 
 	// 응답을 받기 전에는 「찜한 방탈출이 없습니다」 대신 로딩을 보여 준다.
-	const requestKey = `${pageKey}-${currentPage}`;
+	// 찜 해제가 끝나면 reloadCount를 올려 지금 페이지를 다시 받는다 (#529)
+	const [reloadCount, setReloadCount] = useState(0);
+	const pendingUnlikes = useRef(new Set<ThemeResponse['themeId']>());
+	const unlikedSinceReload = useRef(false);
+	const requestKey = `${pageKey}-${currentPage}-${reloadCount}`;
 	const [settledKey, setSettledKey] = useState<string>();
 
 	const requestGeneration = useRef(0);
@@ -39,15 +43,29 @@ export default function ContentCardSection() {
 		return () => { requestGeneration.current += 1; };
 	}, [headCount, currentPage, itemsPerPage]);
 
-	const handleUnlike = (themeId: ThemeResponse['themeId']) => {
-		const nextList = themeList.map(item =>
+	const setLiked = (themeId: ThemeResponse['themeId'], isLiked: boolean) => {
+		setThemeList(prevList => prevList.map(item =>
 			item.themeId === themeId
-			? { ...item, isLiked: false }
+			? { ...item, isLiked }
 			: item
-		);
-		setThemeList(nextList);
-		// 지금 페이지 카드를 다 해제했으면 앞 페이지로 옮겨 다시 받는다
-		if (currentPage > 1 && nextList.every(item => item.isLiked === false)) setCurrentPage(currentPage - 1);
+		));
+	};
+
+	// 해제한 카드는 바로 숨기고, 해제 API가 끝나면 지금 페이지를 다시 받아 빈 칸을 채운다. 실패하면 카드를 되살린다.
+	// 연달아 해제하면 마지막 해제가 끝났을 때 한 번만 다시 받는다.
+	const handleUnlike = (themeId: ThemeResponse['themeId'], request: Promise<unknown>) => {
+		pendingUnlikes.current.add(themeId);
+		setLiked(themeId, false);
+		const settle = (succeeded: boolean) => {
+			pendingUnlikes.current.delete(themeId);
+			if (succeeded) unlikedSinceReload.current = true;
+			else setLiked(themeId, true);
+			if (pendingUnlikes.current.size === 0 && unlikedSinceReload.current) {
+				unlikedSinceReload.current = false;
+				setReloadCount(count => count + 1);
+			}
+		};
+		request.then(() => settle(true), () => settle(false));
 	};
 
 	useEffect(() => {
@@ -70,7 +88,10 @@ export default function ContentCardSection() {
 				const response = await getFavoriteThemesAPI(headCount, currentPage, itemsPerPage);
 				if (!isCurrent()) return;
 				setSettledKey(requestKey);
-				setThemeList(response.contents);
+				// 아직 해제 중인 카드는 다시 받은 목록에서도 숨긴다
+				setThemeList(response.contents.map(item =>
+					pendingUnlikes.current.has(item.themeId) ? { ...item, isLiked: false } : item
+				));
 				// 찜 해제로 마지막 페이지가 사라졌으면 남은 마지막 페이지로 옮긴다
 				const lastPage = Math.max(response.totalPages || 1, 1);
 				setTotalPages(lastPage);
@@ -95,13 +116,11 @@ export default function ContentCardSection() {
 		setCurrentPage(page);
 	};
 
-	// ponytail: 찜 해제한 카드는 지금 페이지에서 숨기기만 한다(해제 API가 끝나기 전에 onUnlike가 불려 바로 재조회하면 옛 목록이 온다).
-	// 페이지를 옮기면 서버 기준으로 다시 받으므로 해제 개수만큼 다음 페이지 항목이 앞당겨져 한 번 건너뛸 수 있다. 문제 되면 해제 API 완료 뒤 현재 페이지 재조회.
 	const visibleThemeList = themeList.filter((item) => item.isLiked !== false);
 
 	return (
 		<Wrapper ref={sectionTopRef}>
-			{visibleThemeList.length === 0 && settledKey !== requestKey ? (
+			{visibleThemeList.length === 0 && (settledKey !== requestKey || pendingUnlikes.current.size > 0) ? (
 				<Loading />
 			) : visibleThemeList.length === 0 ? (
 			<NoDataWrapper>

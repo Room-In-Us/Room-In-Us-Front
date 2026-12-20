@@ -88,6 +88,7 @@ function mount(relative, { mobile = false, props = {}, ref = null, recoilStore =
     const requireModule = id => {
       if (id.endsWith('/utils/analytics')) return load(path.resolve(path.dirname(filename), id + '.ts'));
       if (id === 'react') return react;
+      if (id === 'react-dom') return { createPortal: node => node };
       if (id === 'react/jsx-runtime') return { jsx, jsxs: jsx, Fragment: 'Fragment' };
       if (id === 'styled-components') return { __esModule: true, default: styled };
       if (id === 'prop-types') return require('prop-types');

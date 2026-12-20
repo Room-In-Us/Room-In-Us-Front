@@ -12,3 +12,8 @@ test('open mobile bottom sheet locks background scroll and covers the header (#3
   const overlay = source.match(/const Overlay = styled\.div`([\s\S]*?)`;/)[1];
   assert.ok(Number(overlay.match(/z-index: (\d+);/)[1]) > 3000);
 });
+
+test('filter sheet renders into body so it escapes the location sheet stacking context (#515)', () => {
+  assert.match(source, /return createPortal\(\s*<Overlay/);
+  assert.match(source, /document\.body\s*\);/);
+});

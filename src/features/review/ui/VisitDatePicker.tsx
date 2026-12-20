@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -136,9 +136,21 @@ export default function VisitDatePicker({ disabled, themeId, onChange, value, ma
     if (isOpen) {
       handleClose();
     } else {
-      setIsOpen(true); 
+      setIsOpen(true);
     }
   };
+
+  // 달력이 열려 있으면 ESC는 달력만 닫음. 일정 모달의 ESC 닫기(document)보다 먼저 받아 전파를 막음 (#512)
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      handleClose();
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen]);
 
   const selectedDate = value
     ? toSafeDate(value)   // 일정관리에서 넘겨준 날짜(dayjs/Date/string 대응)

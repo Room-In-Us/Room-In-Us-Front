@@ -3,7 +3,8 @@ import type { ThemeProficiency, ThemeResponse } from '../../../shared/types/them
 
 import { useState, useEffect } from "react";
 import styled from "styled-components";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useNavigationType } from "react-router-dom";
+import { useRecoilState } from "recoil";
 import ContentCard from "../../../shared/components/ContentCard";
 import RightArrow from "../../../shared/assets/icons/common/arrow/rightArrow.svg?react";
 import Level1Icon from "../../../shared/assets/icons/common/levelIcon/level1.svg?react";
@@ -15,6 +16,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination } from 'swiper/modules';
 import "swiper/css";
 import "swiper/css/pagination";
+import { mainActiveLevelState } from "../../level/model/levelAtom";
 import { getLevelListAPI } from "../../level/api/levelAPI";
 import Loading from "../../../shared/components/Loading";
 import NoDataImg from "../../../shared/assets/images/common/noData/noDataImageLarge.png";
@@ -23,7 +25,10 @@ type LevelOption = { icon: typeof StyledLevel1Icon; text: string; level: ThemePr
 
 function LevelSection() {
   // state 관리
-  const [activeLevel, setActiveLevel] = useState<ThemeProficiency>('BEGINNER');
+  // 테마 상세에서 뒤로 오면(POP) 고른 탭을 이어서, 새로 들어오면 첫 탭 (#523)
+  const navigationType = useNavigationType();
+  const [savedLevel, setSavedLevel] = useRecoilState(mainActiveLevelState);
+  const [activeLevel, setActiveLevel] = useState<ThemeProficiency>(navigationType === 'POP' ? savedLevel : 'BEGINNER');
   const [themeList, setThemeList] = useState<ThemeResponse[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -62,6 +67,10 @@ function LevelSection() {
       ignore = true;
     };
   }, [activeLevel]);
+
+  useEffect(() => {
+    setSavedLevel(activeLevel);
+  }, [activeLevel, setSavedLevel]);
 
   return (
     <SectionWrapper aria-labelledby="home-level-title">

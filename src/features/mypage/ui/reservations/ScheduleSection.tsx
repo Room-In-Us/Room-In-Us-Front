@@ -11,6 +11,7 @@ import ScheduleModal from "../../../schedule/ui/ScheduleModal";
 import { parseReservedAt } from '../../../../shared/utils/dataUtils';
 import type { ThemeReservationResponse } from '../../api/types';
 import Loading from '../../../../shared/components/Loading';
+import useBackdropClose from '../../../../shared/hooks/useBackdropClose';
 
 export default function ScheduleSection() {
 
@@ -23,6 +24,7 @@ export default function ScheduleSection() {
 
   const setScheduleWriteModal = useSetRecoilState(scheduleModalState);
   const modalState = useRecoilValue(scheduleModalState);
+  const scheduleBackdropClose = useBackdropClose(() => setScheduleWriteModal(prev => ({ ...prev, isOpen: false })));
   const loadGeneration = useRef(0);
   // 이번 달 응답을 받기 전에는 「예약된 테마가 없습니다」 대신 로딩을 보여 준다(실패하면 기존처럼 문구).
   const [failedMonth, setFailedMonth] = useState<string>();
@@ -115,7 +117,7 @@ export default function ScheduleSection() {
       
       {/* 일정 관리 모달 */}
       {modalState.isOpen && (
-        <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setScheduleWriteModal(prev => ({ ...prev, isOpen: false })); }}>
+        <ModalBackdrop {...scheduleBackdropClose}>
           <ScheduleModal />
         </ModalBackdrop>
       )}

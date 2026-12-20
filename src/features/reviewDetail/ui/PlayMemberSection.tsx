@@ -226,6 +226,8 @@ const MemberInfoWrapper = styled.div`
 `;
 
 const ProficiencyText = styled.div`
+  flex-shrink: 0;
+  white-space: nowrap;
   color: var(--RIU_Monochrome-400, #616277);
   font-family: 'Pretendard-Bold';
   font-size: 0.875rem;
@@ -260,6 +262,8 @@ const Remark = styled.div`
 `;
 
 const WriterTag = styled.div`
+  flex-shrink: 0;
+  white-space: nowrap;
   border: 1px solid var(--RIU_Primary-100, #718FF2);
   border-radius: 0.25rem;
   padding: 0.25rem 0.5rem;

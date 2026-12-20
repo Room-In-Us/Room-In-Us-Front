@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { useRecoilState } from 'recoil';
+import { useNavigate } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import { signupSectionState, nicknameBackupState } from "../model/authAtom";
 import { postSignupAPI } from "../api/authAPI";
 import { checkAuthSession } from "../../../shared/auth/authSession";
@@ -19,7 +21,8 @@ function AgreeSection() {
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [agreeMarketing, setAgreeMarketing] = useState(false);
   const [, setSignupSection] = useRecoilState(signupSectionState);
-  const [nicknameBackup,] = useRecoilState(nicknameBackupState);
+  const [nicknameBackup, setNicknameBackup] = useRecoilState(nicknameBackupState);
+  const navigate = useNavigate();
   const mountedSignup = useRef(false);
   const signupGeneration = useRef(0);
   const pendingSignup = useRef<SignupOperation | null>(null);
@@ -115,7 +118,21 @@ function AgreeSection() {
       if (attempt.status === 'pending' && signupAttempts.get(code) === attempt) signupAttempts.delete(code);
       if (!isCurrent(true)) return;
       console.error(attempt.status === 'succeeded' ? '회원가입 후 자동 로그인 실패:' : '회원가입 실패:', error);
-      alert('회원가입 중 문제가 발생했습니다. 다시 시도해 주세요.');
+      const status = attempt.status === 'pending' && isAxiosError(error) ? error.response?.status : undefined;
+      if (status === 409) {
+        // 그사이 다른 사람이 닉네임을 가져감(EXIST_NICKNAME). 닉네임 단계로 돌려보냄 (#528)
+        alert('이미 존재하는 닉네임입니다. 닉네임을 다시 입력해 주세요.');
+        setNicknameBackup('');
+        setSignupSection('nickname');
+      } else if (status === 404) {
+        // 가입 코드로 가입 전 회원을 못 찾음(NOT_FOUND_USER). 다시 로그인부터 (#528)
+        alert('가입 정보가 만료되었습니다. 다시 로그인해 주세요.');
+        localStorage.removeItem('userCode');
+        setSignupSection('nickname');
+        navigate('/login', { replace: true });
+      } else {
+        alert('회원가입 중 문제가 발생했습니다. 다시 시도해 주세요.');
+      }
     } finally {
       if (pendingSignup.current === operation) pendingSignup.current = null;
     }
