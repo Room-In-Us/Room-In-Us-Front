@@ -41,7 +41,9 @@ function appHarness({ loggedIn = false, isMobile = false, loggingOut = false } =
     if (cache.has(relative)) return cache.get(relative);
     const filename = sourcePath(relative), module = { exports: {} };
     const requireModule = id => {
-      if (id === 'react' || id === 'react/jsx-runtime' || id === 'react-router-dom') return require(id);
+      // lazy 페이지(#520)는 같은 가짜 페이지로 바로 풀어서, 정적 렌더에서도 페이지가 그려지게 한다
+      if (id === 'react') return { ...React, lazy: factory => requireModule(String(factory).match(/require\(["']([^"']+)["']\)/)[1]).default };
+      if (id === 'react/jsx-runtime' || id === 'react-router-dom') return require(id);
       if (id === 'styled-components') return { __esModule: true, default: styled };
       if (id === 'recoil') return {
         atom: config => { atoms.set(config.key, config.default); return config.key; },
