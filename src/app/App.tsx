@@ -6,30 +6,31 @@ import MainPage from '../pages/MainPage';
 import DatePickerGlobalStyle from '../shared/styles/DatePickerGlobalStyle';
 import useAuthSession from '../shared/hooks/useAuthSession';
 import { isLoggingOut } from '../shared/auth/sessionState';
+import { reloadOnChunkError } from '../shared/utils/chunkReload';
 
-// 메인 말고는 들어갈 때 불러옴. 첫 화면 JS를 줄이려고 나눔 (#520)
-const LoginPage = lazy(() => import('../pages/LoginPage'));
-const GenrePage = lazy(() => import('../pages/GenrePage'));
-const LocationPage = lazy(() => import('../pages/LocationPage'));
-const SignupPage = lazy(() => import('../pages/SignupPage'));
-const LevelPage = lazy(() => import('../pages/LevelPage'));
-const AuthCallback = lazy(() => import('../features/auth/ui/AuthCallback'));
-const AuthError = lazy(() => import('../features/auth/ui/AuthError'));
-const SurveyPage = lazy(() => import('../pages/SurveyPage'));
-const ThemeDetailPage = lazy(() => import('../pages/ThemeDetailPage'));
-const MyPage = lazy(() => import('../pages/myPage/MyPage'));
-const PreferencesPage = lazy(() => import('../pages/myPage/PreferencesPage'));
-const ReservationsPage = lazy(() => import('../pages/myPage/ReservationsPage'));
-const FavoritesPage = lazy(() => import('../pages/myPage/FavoritesPage'));
-const ReviewsPage = lazy(() => import('../pages/myPage/ReviewsPage'));
-const SerachPage = lazy(() => import('../pages/SerachPage'));
-const ReviewDetailPage = lazy(() => import('../pages/ReviewDetailPage'));
-const ReviewSharePage = lazy(() => import('../pages/ReviewSharePage'));
-const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
-const LoginRequiredPage = lazy(() => import('../pages/LoginRequiredPage'));
-const TermsPage = lazy(() => import('../pages/TermsPage'));
-const PrivacyPage = lazy(() => import('../pages/PrivacyPage'));
-const LandingPage = lazy(() => import('../pages/LandingPage'));
+// 메인 말고는 들어갈 때 불러옴. 첫 화면 JS를 줄이려고 나눔 (#520). 배포로 파일이 바뀌어 못 받으면 한 번 새로고침 (#530)
+const LoginPage = lazy(() => reloadOnChunkError(import('../pages/LoginPage')));
+const GenrePage = lazy(() => reloadOnChunkError(import('../pages/GenrePage')));
+const LocationPage = lazy(() => reloadOnChunkError(import('../pages/LocationPage')));
+const SignupPage = lazy(() => reloadOnChunkError(import('../pages/SignupPage')));
+const LevelPage = lazy(() => reloadOnChunkError(import('../pages/LevelPage')));
+const AuthCallback = lazy(() => reloadOnChunkError(import('../features/auth/ui/AuthCallback')));
+const AuthError = lazy(() => reloadOnChunkError(import('../features/auth/ui/AuthError')));
+const SurveyPage = lazy(() => reloadOnChunkError(import('../pages/SurveyPage')));
+const ThemeDetailPage = lazy(() => reloadOnChunkError(import('../pages/ThemeDetailPage')));
+const MyPage = lazy(() => reloadOnChunkError(import('../pages/myPage/MyPage')));
+const PreferencesPage = lazy(() => reloadOnChunkError(import('../pages/myPage/PreferencesPage')));
+const ReservationsPage = lazy(() => reloadOnChunkError(import('../pages/myPage/ReservationsPage')));
+const FavoritesPage = lazy(() => reloadOnChunkError(import('../pages/myPage/FavoritesPage')));
+const ReviewsPage = lazy(() => reloadOnChunkError(import('../pages/myPage/ReviewsPage')));
+const SerachPage = lazy(() => reloadOnChunkError(import('../pages/SerachPage')));
+const ReviewDetailPage = lazy(() => reloadOnChunkError(import('../pages/ReviewDetailPage')));
+const ReviewSharePage = lazy(() => reloadOnChunkError(import('../pages/ReviewSharePage')));
+const NotFoundPage = lazy(() => reloadOnChunkError(import('../pages/NotFoundPage')));
+const LoginRequiredPage = lazy(() => reloadOnChunkError(import('../pages/LoginRequiredPage')));
+const TermsPage = lazy(() => reloadOnChunkError(import('../pages/TermsPage')));
+const PrivacyPage = lazy(() => reloadOnChunkError(import('../pages/PrivacyPage')));
+const LandingPage = lazy(() => reloadOnChunkError(import('../pages/LandingPage')));
 
 function LegacyHomeRedirect() {
   const { search, hash, state } = useLocation();
