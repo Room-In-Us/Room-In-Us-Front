@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { Suspense, useLayoutEffect } from 'react';
 import { Outlet, useLocation, useMatch } from 'react-router-dom';
 import { useSetRecoilState } from 'recoil';
 import { reviewModalState } from '../features/themeDetail/model/reviewAtom';
@@ -6,6 +6,7 @@ import Header from '../shared/components/Header';
 import Footer from '../shared/components/Footer';
 import styled from 'styled-components';
 import useDevice from '../shared/hooks/useDevice';
+import Loading from '../shared/components/Loading';
 
 function MainLayOut() {
   const location = useLocation();
@@ -26,7 +27,10 @@ function MainLayOut() {
     <MainWrapper>
       {!(isAuthPage && !isMobile) && !isTermsPage && <Header />}
       <ContentWrapper $hasMarginBottom={isAuthPage || isLandingPage}>
-        <Outlet />
+        {/* 페이지 JS를 받는 동안 헤더·푸터는 그대로 두고 가운데만 로딩 표시 (#520) */}
+        <Suspense fallback={<Loading />}>
+          <Outlet />
+        </Suspense>
       </ContentWrapper>
       {!isMobile && !isTermsPage && !isLandingPage && <Footer />}
     </MainWrapper>

@@ -229,10 +229,10 @@ function StationCard() {
                   <StationList key={index}>
                     {/* 호선 아이콘 렌더링 */}
                     {station.stationLineList.map((line, lineIndex) => {
-                      const LineIcon = stationLineConversion(line);
-                      return LineIcon ? (
+                      const lineIcon = stationLineConversion(line);
+                      return lineIcon ? (
                         <StationLineIconWrapper key={lineIndex} $isSmallSize={isSmallStationSize}>
-                          <LineIcon />
+                          <img src={lineIcon} alt="" />
                         </StationLineIconWrapper>
                       ) : null;
                     })}
@@ -294,10 +294,10 @@ function StationCard() {
                 {(isZoneId === 0 || (isZoneId !== null && isZoneId > 16)) && Array.isArray(store.stationLineList) && store.stationName && (
                   <ListStationWrapper>
                     {store.stationLineList.map((line, lineIndex) => {
-                      const LineIcon = stationLineConversion(line);
-                      return LineIcon ? (
+                      const lineIcon = stationLineConversion(line);
+                      return lineIcon ? (
                         <StationLineIconWrapper key={lineIndex}>
-                          <LineIcon />
+                          <img src={lineIcon} alt="" />
                         </StationLineIconWrapper>
                       ) : null;
                     })}
@@ -450,7 +450,7 @@ const StationList = styled.div`
 const StationLineIconWrapper = styled.div<{ $isSmallSize?: boolean }>`
   width: ${({ $isSmallSize }) => ($isSmallSize ? '1em' : '1.25em')};
   height: ${({ $isSmallSize }) => ($isSmallSize ? '1em' : '1.25em')};
-  svg {
+  img {
     width: 100%;
     height: 100%;
   }
