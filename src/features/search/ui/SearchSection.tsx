@@ -8,14 +8,12 @@ import CustomPagination from '../../../shared/components/CustomPagination';
 import useDevice from '../../../shared/hooks/useDevice';
 import useDebouncedCallback from '../../../shared/hooks/useDebouncedCallback';
 import { useLocation, useNavigationType } from 'react-router-dom';
-import { useRecoilState } from 'recoil';
-import { searchKeywordState, searchPageState } from '../model/searchAtom';
 import NoDataImg from '../../../shared/assets/images/common/noData/noDataImageLarge.png';
 import Loading from '../../../shared/components/Loading';
 import type { Location } from 'react-router-dom';
 import type { ThemeResponse } from '../../../shared/types/theme';
 
-type SearchNavigationState = { keyword?: string };
+type SearchNavigationState = { keyword?: string; page?: number };
 
 export default function SearchSection() {
 
@@ -26,10 +24,8 @@ export default function SearchSection() {
   const keywordFromState = location.state?.keyword ?? '';
   const navigationType = useNavigationType();
   const submittedKeyword = useRef<string | null>(navigationType === 'PUSH' ? keywordFromState : null);
-  // 새로 검색해 들어오면(PUSH) 넘겨받은 검색어, 뒤로 오면 화면 안에서 마지막으로 쓴 검색어·페이지를 쓴다.
-  const [savedKeyword, setSavedKeyword] = useRecoilState(searchKeywordState);
-  const isRestoring = useRef(navigationType !== 'PUSH' && savedKeyword !== null).current;
-  const [keyword, setKeyword] = useState(isRestoring ? savedKeyword ?? '' : keywordFromState);
+  // 검색어·페이지는 기록 항목별 history state에 둔다. 뒤로·앞으로·새로고침하면 그 기록의 값이 돌아온다(#517).
+  const [keyword, setKeyword] = useState(keywordFromState);
   const isTypingSearch = useRef(false);
   const requestGeneration = useRef(0);
   const requestContext = useRef<{ keyword: string } | null>(null);
@@ -48,7 +44,7 @@ export default function SearchSection() {
   const [loadedKeyword, setLoadedKeyword] = useState<string | null>(null);
   const isLoading = loadedKeyword !== keyword && themes.length === 0;
 
-  const [currentPage, setCurrentPage] = useRecoilState(searchPageState);
+  const [currentPage, setCurrentPage] = useState(location.state?.page ?? 1);
   const itemsPerPage = isMobile ? 4 : 16;
   const adjustedTotalPages = Math.ceil(themes.length / itemsPerPage);
 
@@ -98,25 +94,25 @@ export default function SearchSection() {
     }
   }, [keyword]); 
 
-  // 화면 안에서 바꾼 검색어를 보관하고, 검색어가 실제로 바뀔 때만 1페이지로 돌린다.
+  // 화면 안에서 바꾼 검색어·페이지를 현재 기록에 덮어쓴다. navigate(replace)는 location.key가 바뀌어
+  // SerachPage가 다시 마운트되므로, 라우터 기록 형태({ usr, key, idx })를 그대로 두고 usr만 바꾼다.
   useEffect(() => {
-    setSavedKeyword(keyword);
-  }, [keyword, setSavedKeyword]);
+    const historyState = window.history.state;
+    window.history.replaceState({ ...historyState, usr: { ...historyState?.usr, keyword, page: currentPage } }, '');
+  }, [keyword, currentPage]);
 
+  // 검색어가 실제로 바뀔 때만 1페이지로 돌린다.
   const lastKeyword = useRef(keyword);
-  useEffect(() => {
-    if (!isRestoring) setCurrentPage(1);
-  }, [isRestoring, setCurrentPage]);
   useEffect(() => {
     if (lastKeyword.current === keyword) return;
     lastKeyword.current = keyword;
     setCurrentPage(1);
-  }, [keyword, setCurrentPage]);
+  }, [keyword]);
 
   // 결과가 줄어 보관된 페이지가 범위를 넘으면 1페이지로 돌린다(결과를 받기 전 빈 목록일 때는 유지).
   useEffect(() => {
     if (themes.length > 0 && currentPage > adjustedTotalPages) setCurrentPage(1);
-  }, [themes, currentPage, adjustedTotalPages, setCurrentPage]);
+  }, [themes, currentPage, adjustedTotalPages]);
 
   const { debouncedCallback: debounceSearch, cancel: cancelSearch } = useDebouncedCallback(handleSearch);
 
