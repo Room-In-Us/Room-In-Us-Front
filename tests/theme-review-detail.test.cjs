@@ -14,7 +14,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 // Actual UI, atom defaults, converters and API functions run with a deferred,
 // local HTTP transport. Child UI and library widgets are inspected via props.
 const backButton = m => m.nodes(node => node.props['aria-label'] === '뒤로 가기' && typeof node.props.onClick === 'function')[0];
-function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, pathname = '/theme/7', history = { state: { idx: 0 } } } = {}) {
+function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, pathname = '/theme/7', history = { state: { idx: 0 }, replaceState(state) { this.state = state; } } } = {}) {
   const atoms = sharedAtoms || { ...values }, slots = [], effects = [], layoutEffects = [], writes = [], stateWrites = [], requests = [], navigation = [], alerts = [], errors = [];
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
@@ -891,8 +891,8 @@ for (const item of exploreCases) {
       requests[1].resolve({ contents: [exploreTheme(2)] }); await m.settle(); const states = m.stateWrites.length;
       if (finish === 'resolve') requests[0].resolve({ contents: [exploreTheme(1)] }); else requests[0].reject(Error('old failure'));
       await m.settle(); assert.equal(m.stateWrites.length, states); assert.equal(listErrors(m).length, 0); assert.deepEqual(exploreIds(m), [2]);
-      // 검색어·페이지는 뒤로가기 유지를 위해 Recoil에 보관한다(#463). 그 밖의 Recoil 쓰기는 없어야 한다.
-      m.unmount(); assert.equal(m.writes.filter(({ key }) => !['searchKeywordState', 'searchPageState'].includes(key)).length, 0);
+      // 검색어·페이지는 Recoil이 아니라 기록 항목별 history state에 둔다(#517). Recoil 쓰기는 없어야 한다.
+      m.unmount(); assert.equal(m.writes.length, 0);
     }
   });
 
@@ -933,15 +933,23 @@ test('async lists: favorites pages on the server (16 desktop / 4 mobile), resets
   assert.equal(exploreRequests(mobile, item)[0].config.params.size, 4);
 });
 
-test('#463 search returning from detail restores the in-page keyword and page, and a new search starts at page 1', async () => {
-  const item = exploreCases[0];
-  const m = mount(item.file, { routeState: { keyword: '느림' }, values: { searchKeywordState: '방탈출', searchPageState: 2 } }); m.render();
+test('#463 #517 search restores keyword and page from its own history entry and writes in-page changes back to it', async () => {
+  const item = exploreCases[0], history = { state: { idx: 3, key: 'k3', usr: { keyword: '방탈출', page: 2 } }, replaceState(state) { this.state = state; } };
+  const m = mount(item.file, { routeState: history.state.usr, history }); m.render();
   assert.equal(m.requests[0].config.params.keyword, '방탈출');
   assert.equal(m.children('SearchInput')[0].props.keyword, '방탈출');
   m.requests[0].resolve({ contents: Array.from({ length: 35 }, (_, i) => exploreTheme(i + 1)) }); await m.settle();
   assert.equal(m.children('CustomPagination')[0].props.currentPage, 2); assert.equal(exploreIds(m)[0], 17);
   m.children('SearchInput')[0].props.setKeyword('다른 검색어'); m.render(); await m.settle();
-  assert.equal(m.atoms.searchKeywordState, '다른 검색어'); assert.equal(m.atoms.searchPageState, 1);
+  assert.deepEqual(plain(history.state), { idx: 3, key: 'k3', usr: { keyword: '다른 검색어', page: 1 } });
+  m.advance(300); m.requests[1].resolve({ contents: Array.from({ length: 35 }, (_, i) => exploreTheme(i + 1)) }); await m.settle();
+  m.children('CustomPagination')[0].props.onPageChange(2); m.render(); await m.settle();
+  assert.deepEqual(plain(history.state.usr), { keyword: '다른 검색어', page: 2 });
+  // 다른 기록(새 검색)은 넘겨받은 검색어·1페이지로 시작하고, 앞선 기록 값에 영향을 받지 않는다.
+  const next = mount(item.file, { routeState: { keyword: '씨' } }); next.render();
+  assert.equal(next.requests[0].config.params.keyword, '씨');
+  next.requests[0].resolve({ contents: Array.from({ length: 35 }, (_, i) => exploreTheme(i + 1)) }); await next.settle();
+  assert.equal(next.children('CustomPagination')[0].props.currentPage, 1);
 });
 
 test('#463 in-page search ignores whitespace-only keywords but keeps the empty keyword as full search', () => {
