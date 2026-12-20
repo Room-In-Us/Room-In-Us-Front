@@ -119,6 +119,10 @@ async function handleRequest(request, response) {
     return;
   }
 
+  // 다른 사이트가 화면을 iframe으로 덮지 못하게 한다(클릭재킹). 같은 사이트 iframe은 허용 (#539)
+  response.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  response.setHeader('Content-Security-Policy', "frame-ancestors 'self'");
+
   if (!['GET', 'HEAD'].includes(request.method)) {
     sendMethodNotAllowed(response, 'GET, HEAD');
     return;

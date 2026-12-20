@@ -632,6 +632,7 @@ for (const component of ['Header', 'HeaderProfileModal']) {
     const handleLogout = loadComponentHandler(`src/shared/components/${component}.tsx`, 'handleLogout', {
       ...state,
       clearAuthSession: session.clearAuthSession,
+      clearLoginReturnPath: () => {},
       postLogoutAPI: () => {
         logoutCalls += 1;
         return pendingLogout.promise;

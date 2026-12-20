@@ -34,3 +34,12 @@ export function takeLoginReturnPath(): string {
     return '/';
   }
 }
+
+// 헤더 「로그인」·로그아웃 때는 예전에 그만둔 복귀 경로를 버린다 (#539)
+export function clearLoginReturnPath(): void {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    // sessionStorage를 못 쓰면 저장된 경로도 없다
+  }
+}
