@@ -41,3 +41,18 @@ test('404 영역은 min-height·100% 폭 (#459)', () => {
   assert.match(b, /min-height: calc\(/);
   assert.doesNotMatch(b, /\n\s+height: calc\(/);
 });
+
+test('메인 장르·숙련도 탭은 뒤로 오면(POP) 고른 탭 유지, 새로 들어오면 첫 탭 (#523)', () => {
+  for (const [file, T, atom, dflt] of [['src/features/main/ui/GenreSection.tsx', 'Genre', 'mainActiveGenreState', 'SENTIMENTAL'], ['src/features/main/ui/LevelSection.tsx', 'Level', 'mainActiveLevelState', 'BEGINNER']]) {
+    const src = read(file);
+    assert.match(src, new RegExp(`useRecoilState\\(${atom}\\)`), file);
+    assert.match(src, new RegExp(`useState<\\w+>\\(navigationType === 'POP' \\? saved${T} : '${dflt}'\\)`), file);
+    assert.match(src, new RegExp(`setSaved${T}\\(active${T}\\);\\s*\\}, \\[active${T}, setSaved${T}\\]\\);`), file);
+  }
+});
+
+test('좁은 모바일에서 히어로 글자 로고가 헤더 로고와 겹치지 않음 (#523)', () => {
+  const src = read('src/features/main/ui/HeroSection.tsx');
+  const start = src.indexOf('const StyledTextLogo = styled');
+  assert.match(src.slice(start, src.indexOf('`;', start)), /width: 17\.5rem;\s*max-width: calc\(100% - 7\.5rem\);/);
+});

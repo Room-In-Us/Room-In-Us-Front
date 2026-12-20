@@ -3,7 +3,8 @@ import type { ThemeGenre, ThemeResponse } from '../../../shared/types/theme';
 
 import { useState, useEffect } from "react";
 import styled from "styled-components";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useNavigationType } from "react-router-dom";
+import { useRecoilState } from "recoil";
 import ContentCard from "../../../shared/components/ContentCard";
 import RightArrow from "../../../shared/assets/icons/common/arrow/rightArrow.svg?react";
 import Emotional from "../../../shared/assets/icons/common/genreIcon/emotional.svg?react";
@@ -19,6 +20,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination } from 'swiper/modules';
 import "swiper/css";
 import "swiper/css/pagination";
+import { mainActiveGenreState } from "../../genre/model/genreAtom";
 import { getGenreListAPI } from "../../genre/api/genreAPI";
 import Loading from "../../../shared/components/Loading";
 import NoDataImg from "../../../shared/assets/images/common/noData/noDataImageLarge.png";
@@ -27,7 +29,10 @@ type GenreOption = { icon: typeof StyledEmotional; text: string; genre: ThemeGen
 
 function GenreSection() {
   // state 관리
-  const [activeGenre, setActiveGenre] = useState<ThemeGenre>('SENTIMENTAL');
+  // 테마 상세에서 뒤로 오면(POP) 고른 탭을 이어서, 새로 들어오면 첫 탭 (#523)
+  const navigationType = useNavigationType();
+  const [savedGenre, setSavedGenre] = useRecoilState(mainActiveGenreState);
+  const [activeGenre, setActiveGenre] = useState<ThemeGenre>(navigationType === 'POP' ? savedGenre : 'SENTIMENTAL');
   const [themeList, setThemeList] = useState<ThemeResponse[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -66,6 +71,10 @@ function GenreSection() {
       ignore = true;
     };
   }, [activeGenre]);
+
+  useEffect(() => {
+    setSavedGenre(activeGenre);
+  }, [activeGenre, setSavedGenre]);
 
   return (
     <SectionWrapper aria-labelledby="home-genre-title">

@@ -163,6 +163,7 @@ const StyledTextLogo = styled(TextLogo)`
   }
   @media (max-width: 768px) {
     width: 17.5rem;
+    max-width: calc(100% - 7.5rem); /* 414px 미만에서 헤더 로고(오른쪽 끝 60px)와 겹치지 않게 (#523) */
     height: 7.5625rem;
   }
 `;
