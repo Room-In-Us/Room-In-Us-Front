@@ -21,6 +21,7 @@ import ReservationIcon from "../shared/assets/icons/themeDetail/reservationIcon.
 import CalenderIcon from "../shared/assets/icons/themeDetail/scheduleIcon.svg?react";
 import PencilIcon from "../shared/assets/icons/themeDetail/pencilIcon.svg?react";
 import useAuthSession from "../shared/hooks/useAuthSession";
+import useBackdropClose from "../shared/hooks/useBackdropClose";
 import ScheduleModal from "../features/schedule/ui/ScheduleModal";
 import { scheduleModalState } from "../features/schedule/modal/scheduleAtom";
 import PopUpModal from "../shared/components/PopUpModal";
@@ -47,6 +48,8 @@ function ReviewDetailPage() {
   const { themeId, reviewId } = useParams();
   // 화면을 떠나거나 다른 테마로 바뀌면 일정 모달을 닫음. 안 닫으면 뒤로가기한 앞 화면에서 그대로 열림 (#501)
   useEffect(() => () => setScheduleWriteModal(prev => prev.isOpen ? { ...prev, isOpen: false } : prev), [themeId, setScheduleWriteModal]);
+  const floatingBackdropClose = useBackdropClose(() => setIsFloatingButtonOpen(false));
+  const scheduleBackdropClose = useBackdropClose(() => setScheduleWriteModal(prev => ({ ...prev, isOpen: false })));
   const handleReviewNotFound = useCallback(() => setNotFoundReviewKey(`${themeId}/${reviewId}`), [themeId, reviewId]);
   const [resolvedThemeId, setResolvedThemeId] = useState(themeId);
   const requestGeneration = useRef(0);
@@ -155,7 +158,7 @@ function ReviewDetailPage() {
       {/* 모바일 플러팅 액션 버튼 */}
       {isMobile && (
         isFloatingButtonOpen ? (
-          <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setIsFloatingButtonOpen(false); }}>
+          <ModalBackdrop {...floatingBackdropClose}>
             <FloatingMenuWrapper>
               <InteractionButton onClick={() => openTrackedReservation(themeDetail)}>
                 <StyledReservationIcon />
@@ -222,7 +225,7 @@ function ReviewDetailPage() {
 
       {/* 일정 관리 모달 */}
       {modalState.isOpen && (
-        <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setScheduleWriteModal(prev => ({ ...prev, isOpen: false })); }}>
+        <ModalBackdrop {...scheduleBackdropClose}>
           <ScheduleModal themeId={themeId} />
         </ModalBackdrop>
       )}

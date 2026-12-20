@@ -14,7 +14,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 // Actual UI, atom defaults, converters and API functions run with a deferred,
 // local HTTP transport. Child UI and library widgets are inspected via props.
 const backButton = m => m.nodes(node => node.props['aria-label'] === '뒤로 가기' && typeof node.props.onClick === 'function')[0];
-function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, pathname = '/theme/7', history = { state: { idx: 0 }, replaceState(state) { this.state = state; } } } = {}) {
+function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtoms, params = {}, routeState = null, loggedIn = false, copyFails = false, deferLikes = false, pathname = '/theme/7', history = { state: { idx: 0 }, replaceState(state) { this.state = state; } }, navigationType = 'POP' } = {}) {
   const atoms = sharedAtoms || { ...values }, slots = [], effects = [], layoutEffects = [], writes = [], stateWrites = [], requests = [], navigation = [], alerts = [], errors = [];
   if (sharedAtoms) for (const [key, value] of Object.entries(values)) if (!Object.hasOwn(atoms, key)) atoms[key] = value;
   const cache = new Map(), defaults = new Map(), setters = new Map();
@@ -73,7 +73,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
         useParams: () => params,
         useLocation: () => ({ pathname, state: routeState }),
         useMatch: pattern => matchPath(pattern, pathname),
-        useNavigationType: () => 'POP',
+        useNavigationType: () => navigationType,
       };
       if (id === 'recoil') return {
         atom(config) { defaults.set(config.key, config.default); if (!Object.hasOwn(atoms, config.key)) atoms[config.key] = structuredClone(config.default); return config.key; },
@@ -86,7 +86,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
       if (id.endsWith('/hooks/useBodyScrollLock')) return { __esModule: true, default: () => {} };
       if (id.includes('app/API')) return { api };
-      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.endsWith('/filter/filterAtoms') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/lib/themeDetailPath') || id.endsWith('/hooks/useDebouncedCallback')) {
+      if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.endsWith('/filter/OptionList') || id.endsWith('/filter/filterAtoms') || id.includes('/api/') || id.includes('/utils/') || id.endsWith('/lib/themeDetailPath') || id.endsWith('/hooks/useDebouncedCallback') || id.endsWith('/hooks/useBackdropClose')) {
         let target = path.resolve(path.dirname(filename), id);
         if (!path.extname(target)) target += '.ts';
         return load(target);
@@ -272,7 +272,7 @@ test('4-26 info keeps empty and optional display policies, price branch, clipboa
   const data = { ...themeDetail(), playTime: 0, level: 0, horrorLevel: 0, genreList: ['DRAMA'], storeInfo: { ...themeDetail().storeInfo, storeAddress: '' } };
   const prices = [{ headcount: 2, price: 15000 }]; m.update({ themeData: data, themePrice: prices });
   assert.deepEqual(m.children('SummaryInfoCard').map(node => node.props.value), ['-', '-', '드라마', '⭐ 0', '👻 0']);
-  assert.equal(m.children('PriceTable')[0].props.themePrice, prices); assert.equal(m.children('ThemeReviewSection')[0].props.reviewRefetchKey, 2);
+  assert.deepEqual(m.children('PriceTable')[0].props.themePrice, prices); assert.equal(m.children('ThemeReviewSection')[0].props.reviewRefetchKey, 2);
   assert.match(m.text(), /작성된 스토리가 없습니다/); // #448 빈 문자열도 값 없음으로 본다.
   const copyButtons = m.nodes(node => node.props.onClick && String(node.type).includes('copyIcon.svg'));
   for (const button of copyButtons) button.props.onClick(); await m.settle();
@@ -1273,4 +1273,26 @@ test('#424 NotFoundPage sets a 404 tab title and noindex robots', () => {
   const m = mount('src/pages/NotFoundPage.tsx', { pathname: '/theme/abc' }); m.render();
   assert.equal(m.doc.title, '404 Error | Room-In-Us');
   assert.equal(m.doc.robots.content, 'noindex, nofollow');
+});
+
+test('#516 price rows with 0 or null price are hidden, and all-zero prices fall back to the no-price message', () => {
+  const m = mount(themeUI('ThemeInfoSection'), { props: { themeData: themeDetail(), themePrice: [{ headcount: 2, price: 15000 }, { headcount: 3, price: 0 }, { headcount: 4, price: null }] } }); m.render();
+  assert.deepEqual(plain(m.children('PriceTable')[0].props.themePrice), [{ headcount: 2, price: 15000 }]);
+  m.update({ themePrice: [{ headcount: 2, price: 0 }, { headcount: 3, price: null }] });
+  assert.equal(m.children('PriceTable').length, 0); assert.match(m.text(), /제공되는 가격 정보가 없습니다/);
+});
+
+test('#516 review list restores the saved page on back (POP) for the same theme only, new visits and other themes start at page 1', async () => {
+  const saved = { themeReviewPageState: { themeId: 7, page: 3 } };
+  // themeId는 상세 응답 뒤에 들어온다
+  const m = mount(themeUI('ThemeReviewSection'), { props: { themeId: undefined }, values: { ...saved } }); m.render();
+  m.update({ themeId: 7 }); assert.deepEqual(m.requests.map(request => request.config.params.page), [3]);
+  m.requests[0].resolve(list(21, 30)); await m.settle(); assert.deepEqual(m.nodes(node => node.props.$pageState === true).map(m.textOf), ['3']);
+  m.click('5'); assert.deepEqual(plain(m.atoms.themeReviewPageState), { themeId: 7, page: 5 });
+  m.update({ themeId: 8 }); assert.equal(m.requests.at(-1).config.params.page, 1);
+  m.update({ themeId: 7 }); assert.equal(m.requests.at(-1).config.params.page, 1);
+  for (const [navigationType, values] of [['PUSH', saved], ['POP', { themeReviewPageState: { themeId: 8, page: 3 } }]]) {
+    const other = mount(themeUI('ThemeReviewSection'), { props: { themeId: 7 }, values: { ...values }, navigationType }); other.render();
+    assert.equal(other.requests[0].config.params.page, 1);
+  }
 });

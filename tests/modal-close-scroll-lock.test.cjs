@@ -11,11 +11,26 @@ test('schedule modal closes when its screen is left, and on ESC or backdrop clic
     assert.match(read(file), close, `${file} closes the schedule modal on unmount`);
   }
   for (const file of ['src/pages/ThemeDetailPage.tsx', 'src/pages/ReviewDetailPage.tsx', 'src/features/mypage/ui/reservations/ScheduleSection.tsx']) {
-    assert.match(read(file), /<ModalBackdrop onClick=\{\(e\) => \{ if \(e\.target === e\.currentTarget\) setScheduleWriteModal/, file);
+    const source = read(file);
+    assert.match(source, /scheduleBackdropClose = useBackdropClose\(\(\) => setScheduleWriteModal/, file);
+    assert.match(source, /<ModalBackdrop \{\.\.\.scheduleBackdropClose\}>/, file);
   }
   const modal = read('src/features/schedule/ui/ScheduleModal.tsx');
   assert.match(modal, /event\.key === 'Escape'/);
   assert.match(modal, /useBodyScrollLock\(\)/);
+});
+
+test('backdrop closes only when pressed and released on it, and ESC closes the open calendar first (#512)', () => {
+  const hook = read('src/shared/hooks/useBackdropClose.ts');
+  assert.match(hook, /onMouseDown: .*pressedOnBackdrop\.current = e\.target === e\.currentTarget/);
+  assert.match(hook, /if \(pressedOnBackdrop\.current && e\.target === e\.currentTarget\) onClose\(\)/);
+  for (const file of ['src/pages/ThemeDetailPage.tsx', 'src/pages/ReviewDetailPage.tsx']) {
+    assert.match(read(file), /<ModalBackdrop \{\.\.\.floatingBackdropClose\}>/, file);
+  }
+  const picker = read('src/features/review/ui/VisitDatePicker.tsx');
+  assert.match(picker, /if \(!isOpen\) return;/);
+  assert.match(picker, /event\.stopPropagation\(\);\s+handleClose\(\);/);
+  assert.match(picker, /window\.addEventListener\('keydown', handleKeyDown, true\)/);
 });
 
 test('review write modal and header menu lock background scroll without new close paths (#501)', () => {
