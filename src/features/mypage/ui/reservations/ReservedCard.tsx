@@ -154,7 +154,7 @@ export default function ReservedCard({ data, isModal, hideTrash=false, setSelect
       <ReservationBox>
         { !isMobile && (<LogoIcon />)}
         <ReservationInfoBox>
-          <ReservationDate>{reservedAt ? parseReservedAt(reservedAt).format("MM월 DD일 HH:mm") : ""}</ReservationDate>
+          <ReservationDate>{reservedAt ? parseReservedAt(reservedAt).format("M월 D일 HH:mm") : ""}</ReservationDate>
           <ReservationText>
             {isMyPage
               ? (reservedAt ? '예약 완료' : '선택한 일정이 표시됩니다')
