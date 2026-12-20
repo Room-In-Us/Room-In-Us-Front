@@ -140,6 +140,14 @@ async function handleRequest(request, response) {
     // Fall through to SPA index.html.
   }
 
+  // 없는 JS·CSS에 index.html을 주면 브라우저가 형식 오류로 헤맨다. 바로 404로 실패시켜 새로고침 복구가 돌게 한다 (#530)
+  if (requestUrl.pathname.startsWith('/assets/')) {
+    response.statusCode = 404;
+    response.setHeader('Cache-Control', 'no-store');
+    response.end();
+    return;
+  }
+
   const servedPreview = await handleSharePreviewRequest(request, response, {
     pathname: requestUrl.pathname,
     indexPath,
