@@ -240,6 +240,18 @@ test('signup duplicate fix: calls before state/render share a synchronous lock a
   m.authChecks[0].resolve(memberInfo()); await Promise.all([first, duplicate]); await m.settle(); await submitSignup(m)(); assert.equal(m.requests.length, 1); assert.equal(m.atoms.signupSectionState, 'complete');
 });
 
+test('#528 signup 409 sends back to the nickname step; 404 expired code goes to /login', async () => {
+  const fail = status => ({ isAxiosError: true, response: { status, data: {} } });
+  const agreement = () => { const m = mount(ui('AgreeSection.tsx'), { storage: { userCode: 'code-a' }, values: { nicknameBackupState: 'nickname', signupSectionState: 'agree' } }); m.render(); enableSignup(m); return m; };
+  const taken = agreement(), first = submitSignup(taken)(); taken.requests[0].reject(fail(409)); await first; await taken.settle();
+  assert.match(taken.alerts[0], /이미 존재하는 닉네임/); assert.equal(taken.atoms.signupSectionState, 'nickname'); assert.equal(taken.atoms.nicknameBackupState, '');
+  assert.equal(taken.localStorage.getItem('userCode'), 'code-a'); assert.deepEqual(taken.navigation, []);
+  const expired = agreement(), second = submitSignup(expired)(); expired.requests[0].reject(fail(404)); await second; await expired.settle();
+  assert.match(expired.alerts[0], /다시 로그인/); assert.equal(expired.localStorage.getItem('userCode'), null); assert.equal(expired.atoms.signupSectionState, 'nickname');
+  assert.deepEqual(plain(expired.navigation), [['/login', { replace: true }]]);
+  const other = agreement(), third = submitSignup(other)(); other.requests[0].reject(fail(500)); await third; await other.settle(); assert.deepEqual(other.alerts, [signupAlert]);
+});
+
 test('signup duplicate fix: POST failure permits retry with unchanged fields; post-success member failure cannot repeat signup', async () => {
   const m = agreement(), failed = submitSignup(m)(); m.requests[0].reject(Error('POST failed')); await failed; await m.settle(); assert.deepEqual(m.alerts, [signupAlert]); assert.equal(m.atoms.nicknameBackupState, 'nickname');
   const retry = submitSignup(m)(); assert.equal(m.requests.length, 2); assert.deepEqual(plain(m.requests[1].body), plain(m.requests[0].body));

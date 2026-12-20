@@ -72,6 +72,8 @@ function QuitModal() {
         <ButtonWrapper>
           <StyledButton
             onClick={() => {
+              // 저장할래요·완료와 같이 다음에 1단계부터 시작 (#528)
+              setSurveySection('proficiency');
               resetSurvey();
               setModal(false);
               navigate('/');

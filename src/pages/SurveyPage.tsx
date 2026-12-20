@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { createPortal } from 'react-dom';
 import { useRecoilState, useRecoilValue, useSetRecoilState } from 'recoil';
 import { surveySectionState, modalState } from '../features/survey/model/surveyAtom';
 import NoiseFilter from '../shared/assets/icons/login/loginNoiseFilter.svg';
@@ -44,10 +45,12 @@ function SurveyPage() {
       {(surveySection === "complete") && <SurveyCompleteSection />}
 
       {/* 모달 표시 */}
-      {isModalOpen && (
+      {/* PageWrapper의 z-index:0 안에 갇히면 헤더(3000) 아래로 깔려 body로 뺀다 (#528) */}
+      {isModalOpen && createPortal(
         <ModalBackdrop onClick={(e) => { if (e.target === e.currentTarget) setModal(false); }}>
           <QuitModal />
-        </ModalBackdrop>
+        </ModalBackdrop>,
+        document.body
       )}
     </PageWrapper>
   );
