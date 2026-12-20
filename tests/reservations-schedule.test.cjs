@@ -120,7 +120,7 @@ const reservation = () => ({
 test('4-22 reservation card keeps desktop/mobile labels, nullable fields, image fallback and navigation', async () => {
   for (const isMobile of [false, true]) {
     const m = mount(cards('ReservedCard'), { isMobile, props: { data: reservation(), isMyPage: true } }); m.render(); await m.settle();
-    assert.match(m.text(), /11월 01일 14:30/); assert.match(m.text(), /예약 완료/); assert.match(m.text(), /매장/); assert.match(m.text(), /드라마.*공포/);
+    assert.match(m.text(), /11월 1일 14:30/); assert.match(m.text(), /예약 완료/); assert.match(m.text(), /매장/); assert.match(m.text(), /드라마.*공포/);
     m.nodes(n => n.props.isMyPage === true && typeof n.props.onClick === 'function')[0].props.onClick(); assert.equal(m.navigation[0][0], '/theme/7');
     const data = { ...reservation(), themeImg: null, genreList: null, satisfactionLevel: null, level: null, awardsYear: null };
     m.update({ data }); await m.settle(); assert.match(m.nodes(n => n.type === 'img')[0].props.src, /thumbnailImg.png$/);

@@ -510,6 +510,7 @@ const ReviewAnswer = styled.div`
 
   @media (max-width: 768px) {
     font-size: 0.5rem;
+    white-space: nowrap; // 3em 칸에서 「70분 남김」이 두 줄로 쪼개지지 않게 (#529)
   }
 `;
 

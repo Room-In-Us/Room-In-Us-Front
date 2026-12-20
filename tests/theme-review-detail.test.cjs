@@ -933,6 +933,34 @@ test('async lists: favorites pages on the server (16 desktop / 4 mobile), resets
   assert.equal(exploreRequests(mobile, item)[0].config.params.size, 4);
 });
 
+test('#529 favorites: unliking refetches the current page once the DELETEs settle, restores on failure and keeps pending cards hidden', async () => {
+  const item = exploreCases.find(entry => entry.name === 'favorites'), m = mount(item.file); m.render();
+  const page = (from, count) => Array.from({ length: count }, (_, i) => exploreTheme(from + i));
+  const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
+  const unlike = id => { const d = deferred(); exploreCards(m).find(card => card.props.data.themeId === id).props.onUnlike(id, d.promise); m.render(); return d; };
+  const reqs = () => exploreRequests(m, item);
+  reqs()[0].resolve({ contents: page(1, 16), totalPages: 3 }); await m.settle();
+  // 해제한 카드는 바로 숨기고, 연달아 해제하면 모두 끝난 뒤 한 번만 다시 받는다
+  const a = unlike(1), b = unlike(2); assert.equal(exploreCards(m).length, 14);
+  a.resolve(); await m.settle(); assert.equal(reqs().length, 1);
+  // 실패한 카드는 되살린다. 성공한 해제가 있었으니 지금 페이지를 다시 받는다
+  b.reject(Error('fail')); await m.settle(); assert.equal(exploreIds(m)[0], 2); assert.equal(reqs().length, 2);
+  assert.equal(reqs()[1].config.params.page, 1);
+  // 다시 받는 중에 해제한 카드는 응답에 있어도 숨긴다
+  const c = unlike(3);
+  reqs()[1].resolve({ contents: [...page(2, 15), exploreTheme(17)], totalPages: 3 }); await m.settle();
+  assert.equal(exploreIds(m).includes(3), false); assert.equal(exploreIds(m).at(-1), 17);
+  // 재조회가 겹치면 마지막 요청 응답만 쓴다
+  c.resolve(); await m.settle(); const d = unlike(4); d.resolve(); await m.settle(); assert.equal(reqs().length, 4);
+  reqs()[3].resolve({ contents: page(5, 16), totalPages: 3 }); await m.settle();
+  reqs()[2].resolve({ contents: [exploreTheme(4), ...page(5, 15)], totalPages: 3 }); await m.settle();
+  assert.deepEqual(exploreIds(m), page(5, 16).map(t => t.themeId));
+  // 실패만 있으면 다시 받지 않는다
+  const e = unlike(5); e.reject(Error('fail')); await m.settle(); assert.equal(reqs().length, 4); assert.equal(exploreIds(m)[0], 5);
+  // 한 페이지를 다 해제해도 「없음」 대신 로딩
+  for (const id of exploreIds(m)) unlike(id); assert.equal(exploreCards(m).length, 0); assert.equal(m.children('Loading').length, 1);
+});
+
 test('#463 #517 search restores keyword and page from its own history entry and writes in-page changes back to it', async () => {
   const item = exploreCases[0], history = { state: { idx: 3, key: 'k3', usr: { keyword: '방탈출', page: 2 } }, replaceState(state) { this.state = state; } };
   const m = mount(item.file, { routeState: history.state.usr, history }); m.render();

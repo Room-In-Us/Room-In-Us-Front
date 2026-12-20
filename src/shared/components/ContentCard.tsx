@@ -26,7 +26,7 @@ type ContentCardProps = {
   listName: string;
   listPosition: number;
   type?: string;
-  onUnlike?: (themeId: ThemeResponse['themeId']) => void;
+  onUnlike?: (themeId: ThemeResponse['themeId'], request: Promise<unknown>) => void;
 };
 
 function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }: ContentCardProps) {
@@ -99,11 +99,12 @@ function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }
     setIsHeartActive(adding);
     const sourcePage = typeof window === 'undefined' ? undefined : window.location?.pathname;
     const updateFavorite = adding ? postThemeLikeAPI : deleteThemeLikeAPI;
-    void updateFavorite(themeId).then(
+    const request = updateFavorite(themeId);
+    void request.then(
       () => trackFavorite(themeId, adding, 'success', sourcePage),
       () => trackFavorite(themeId, adding, 'fail', sourcePage),
     );
-    if (!adding) onUnlike?.(themeId);
+    if (!adding) onUnlike?.(themeId, request);
   };
 
   return (
