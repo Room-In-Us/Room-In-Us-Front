@@ -3,6 +3,7 @@ import { useRecoilState, useResetRecoilState } from 'recoil';
 import { surveySectionState, surveyState } from '../model/surveyAtom';
 import { useNavigate } from 'react-router-dom';
 import SurveyImage from '../../../shared/assets/images/survey/surveyImage7.png';
+import { takeLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 
 function SurveyCompleteSection() {
   // state 관리
@@ -16,7 +17,8 @@ function SurveyCompleteSection() {
   const handleNavigateMain = () => {
     setSurveySection('proficiency');
     resetSurvey();
-    navigate('/');
+    // 로그인 전에 보던 화면으로 돌아가고 저장한 경로는 지운다. 없으면 홈 (#528)
+    navigate(takeLoginReturnPath());
   };
 
   return (
