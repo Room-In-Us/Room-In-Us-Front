@@ -34,6 +34,8 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
   const orDash = (value?: string | null) => (value?.trim() ? value : "-");
   // 불러오는 중에는 "-"를 값 없음으로 확정해 보여 주지 않는다.
   const shown = (value: string) => (isLoading ? "" : value);
+  // 0원 표시 금지: 가격이 0·null인 행은 빼고, 남는 행이 없으면 「가격 정보 없음」으로 (#516)
+  const pricedRows = themePrice.filter(({ price }) => price > 0);
 
   // 임시 테마 정보 값
   const themeInfo = {
@@ -171,8 +173,8 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
           </PriceCautionText>
         </PriceTitleWrapper>
         <Divider/>
-        {themePrice.length > 0 ? (
-          <PriceTable themePrice={themePrice}/>
+        {pricedRows.length > 0 ? (
+          <PriceTable themePrice={pricedRows}/>
         ) : (
           <NoDataWrapper>
             {isLoading ? <Loading /> : (
