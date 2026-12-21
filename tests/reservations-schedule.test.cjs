@@ -393,7 +393,7 @@ test('4-24 reservations page preserves responsive navigation, schedule reset and
     assert.deepEqual(plain(m.atoms.scheduleModalState), { isOpen: false, mode: 'add', reservation: null });
     assert.deepEqual(plain(m.children('ReviewWriteModal')[0].props.themeData), { ...data, img: null });
     const backs = m.nodes(n => n.props.onClick); assert.equal(backs.length, isMobile ? 0 : 1);
-    if (!isMobile) { backs[0].props.onClick(); assert.equal(JSON.stringify(m.navigation[0]), JSON.stringify(['/', { replace: true }])); }
+    if (!isMobile) { backs[0].props.onClick(); assert.equal(JSON.stringify(m.navigation[0]), JSON.stringify(['/mypage', { replace: true }])); }
     m.setAtom('selectedThemeDataState', null); assert.equal(m.children('ReviewWriteModal').length, 0); assert.equal(m.requests.length, 0);
   }
 });

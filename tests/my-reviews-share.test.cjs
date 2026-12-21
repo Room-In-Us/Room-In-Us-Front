@@ -212,7 +212,7 @@ test('4-28 reviews page keeps desktop back navigation and mobile layout branch',
     assert.match(m.text(), /내가 작성한 후기/); assert.equal(m.children('ReviewDropDown').length, 1); assert.equal(m.children('ReviewCardSection').length, 1);
     assert.doesNotMatch(m.text(), /돌아가기/);
     const backs = m.nodes(n => n.props['aria-label'] === '뒤로 가기'); assert.equal(backs.length, isMobile ? 0 : 1);
-    if (!isMobile) { backs[0].props.onClick(); assert.equal(JSON.stringify(m.navigation), JSON.stringify([['/', { replace: true }]])); }
+    if (!isMobile) { backs[0].props.onClick(); assert.equal(JSON.stringify(m.navigation), JSON.stringify([['/mypage', { replace: true }]])); }
   }
 });
 

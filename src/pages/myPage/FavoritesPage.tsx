@@ -16,7 +16,7 @@ function FavoritesPage() {
       <ContentWrapper>
         {/* 뒤로가기 버튼 */}
         {!isMobile && (
-        <BackButtonWrapper type="button" aria-label="뒤로 가기" onClick={() => navigateBackWithinApp(navigate)}>
+        <BackButtonWrapper type="button" aria-label="뒤로 가기" onClick={() => navigateBackWithinApp(navigate, '/mypage')}>
           <StyledLeftArrow/>
         </BackButtonWrapper>
         )}
