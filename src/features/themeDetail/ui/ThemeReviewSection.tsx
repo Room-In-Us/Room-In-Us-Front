@@ -132,8 +132,8 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
   const handleReviewStart = () => {
     if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (themeId != null) track('review_write_start', { theme_id: themeId, result: isLoggedIn ? 'success' : 'need_login' });
-    if (isLoggedIn && themeId != null) setModal(true); // 테마 정보 전엔 열지 않음 (#537)
-    else setIsLoginModalOpen(true);
+    if (!isLoggedIn) setIsLoginModalOpen(true);
+    else if (themeId != null) setModal(true); // 테마 정보 전엔 열지 않음 (#537), 로그인 안내로 빠지지 않게 (#547)
   };
 
   return (
