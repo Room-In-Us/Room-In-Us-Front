@@ -217,3 +217,10 @@ test('HTML module entry resolves to the actual source file and keeps #root befor
   assert.ok(entry); assert.ok(fs.existsSync(sourcePath(entry[1].slice(1))));
   assert.ok(html.indexOf('<div id="root"></div>') < entry.index);
 });
+
+test('#567 마이페이지 하위 화면 뒤로가기 화살표는 이전 기록이 없으면 마이페이지로 간다', () => {
+  for (const name of ['FavoritesPage', 'PreferencesPage', 'ReservationsPage', 'ReviewsPage']) {
+    const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'pages', 'myPage', name + '.tsx'), 'utf8');
+    assert.match(source, /navigateBackWithinApp\(navigate, '\/mypage'\)/, name);
+  }
+});
