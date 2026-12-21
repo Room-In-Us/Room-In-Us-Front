@@ -7,7 +7,7 @@ import MarkerIcon from '../shared/assets/icons/location/markerIcon.svg?react';
 import ArrowIcon from '../shared/assets/icons/common/arrow/rightArrow.svg?react';
 import StationCard from '../features/location/ui/StationCard';
 import StoreCard from '../features/location/ui/StoreCard';
-import { useRecoilState } from 'recoil';
+import { useRecoilState, useRecoilValue } from 'recoil';
 import {
   stationCardVisible,
   storeCardVisible,
@@ -18,11 +18,13 @@ import {
   storeCount,
   themeCount,
   selectedLocationRegionId,
+  locationStoreId,
+  storeInfoList,
 } from '../features/location/model/locationAtom';
 import { getLocationZonesAPI } from '../features/location/api/locationAPI';
 import useDevice from '../shared/hooks/useDevice';
 import { Sheet } from 'react-modal-sheet';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import type { Location } from 'react-router-dom';
 import type { SheetRef } from 'react-modal-sheet';
 import type { RegionId, ZoneResponse } from '../features/location/api/types';
@@ -60,6 +62,35 @@ function LocationPage() {
   const [, setIsZoneId] = useRecoilState(zoneId);
   const [, setCurrentPage] = useRecoilState(storePageNumber);
   const [, setSelectedRegionId] = useRecoilState(selectedLocationRegionId);
+
+  const storeId = useRecoilValue(locationStoreId);
+  const storeList = useRecoilValue(storeInfoList);
+  const navigationType = useNavigationType();
+
+  // 메뉴·메인 버튼으로 새로 들어오면 보던 카드를 닫고 지역 홈부터. 보던 곳은 토스트로 바로가기(#553). 뒤로가기(POP)는 그대로(#489)
+  const [resumeCard, setResumeCard] = useState<{ name: string; isStore: boolean } | null>(null);
+  useEffect(() => {
+    if (navigationType === 'POP' || !(isStationCardVisible || isStoreCardVisible)) return;
+    const storeName = isStoreCardVisible ? storeList.find((s) => s.storeId === storeId)?.storeName : null;
+    const name = storeName ?? selectedZoneName;
+    setIsStationCardVisible(false);
+    setIsStoreCardVisible(false);
+    // 메인에서 구역을 골라 들어온 경우는 그 구역을 보여 주므로 안내하지 않음
+    if (!location.state && name) setResumeCard({ name, isStore: isStoreCardVisible });
+    // 처음 진입할 때 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (!resumeCard) return;
+    const timer = setTimeout(() => setResumeCard(null), 5000);
+    return () => clearTimeout(timer);
+  }, [resumeCard]);
+  const handleResume = () => {
+    if (!resumeCard) return;
+    if (resumeCard.isStore) setIsStoreCardVisible(true);
+    else setIsStationCardVisible(true);
+    setResumeCard(null);
+  };
 
   const activeRegionId = entryRegionId ?? regionId;
   const isSeoulCheck = activeRegionId === 1;
@@ -422,6 +453,12 @@ function LocationPage() {
           </Sheet>
         </>
       )}
+      {resumeCard && (
+        <ResumeToast role="status">
+          <span>{resumeCard.name} 보던 중이었어요</span>
+          <ResumeButton type="button" onClick={handleResume}>바로가기</ResumeButton>
+        </ResumeToast>
+      )}
     </PageWrapper>
   );
 }
@@ -654,4 +691,41 @@ const MobileStationListWrapper = styled.div`
   &::-webkit-scrollbar {
     display: none;
   }
+`;
+
+// 보던 매장·구역 바로가기 토스트 (#553)
+const ResumeToast = styled.div`
+  position: fixed;
+  left: 50%;
+  bottom: 4rem;
+  transform: translateX(-50%);
+  z-index: 3100; // 모바일 시트(3000) 위
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.625rem;
+  background: rgba(33, 35, 46, 0.9);
+  color: #fff;
+  font-family: 'Pretendard-Medium';
+  font-size: 0.875rem;
+  white-space: nowrap;
+  max-width: calc(100vw - 2rem);
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;
+
+const ResumeButton = styled.button`
+  flex-shrink: 0;
+  border: none;
+  padding: 0;
+  background: none;
+  color: var(--RIU_Primary-60, #a2adff);
+  font-family: 'Pretendard-Bold';
+  font-size: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 `;
