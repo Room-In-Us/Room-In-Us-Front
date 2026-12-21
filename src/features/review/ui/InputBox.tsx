@@ -5,6 +5,7 @@ import UnselectedIcon from '../../../shared/assets/icons/common/filterIcon/unsel
 import SelectedIcon from '../../../shared/assets/icons/common/filterIcon/selected.svg';
 import type { ChangeEventHandler } from 'react';
 import type { ThemeReviewRecommendedCloth } from '../../../shared/types/review';
+import { pressable } from '../../../shared/utils/pressable';
 
 type InputBoxProps = {
   rateValue: number | null;
@@ -49,7 +50,7 @@ export default function InputBox({ rateValue, rateOnChange, label, placeholder, 
       {active && (
         <Container2>
         {clothOptions.map((option) => (
-          <DropdownItem key={String(option.value)} onClick={() => handleSelect(option.value)} $isSelected={selected === option.value}>
+          <DropdownItem key={String(option.value)} {...pressable} onClick={() => handleSelect(option.value)} $isSelected={selected === option.value}>
             <RadioIcon src={selected === option.value ? SelectedIcon : UnselectedIcon} alt="radio-icon" />
             <RadioLabel $isSelected={selected === option.value}>{option.label}</RadioLabel>
           </DropdownItem>

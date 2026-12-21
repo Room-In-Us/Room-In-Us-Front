@@ -19,6 +19,7 @@ import useDevice from "../../hooks/useDevice";
 import useDropdown from "../../hooks/useDropDown";
 import { getPriceBasisLabel, peopleOptions } from "./OptionList";
 import type { FilterSelectionHandle } from './filterTypes';
+import { pressable } from '../../utils/pressable';
 
 type PeopleFilterProps = {
   selected?: number | null;
@@ -54,7 +55,7 @@ const PeopleFilter = forwardRef<FilterSelectionHandle<number>, PeopleFilterProps
   return (
     <Wrapper>
       { !isMobile && (
-      <FilterContainer ref={filterRef} onClick={toggleDropdown}>
+      <FilterContainer {...pressable} ref={filterRef} onClick={toggleDropdown}>
         <FilterTextWrapper>
           <FilterIcon src={Icon1} />
           <FilterText>{getPriceBasisLabel(selected)}</FilterText>
@@ -67,7 +68,7 @@ const PeopleFilter = forwardRef<FilterSelectionHandle<number>, PeopleFilterProps
    {isMobile ? (
       <MenuWrapper>
             {peopleOptions.map((option) => (
-              <DropdownItem key={option.value} onClick={() => handleSelect(option.value)} $isSelected={selected === option.value}>
+              <DropdownItem key={option.value} {...pressable} onClick={() => handleSelect(option.value)} $isSelected={selected === option.value}>
                 <RadioIcon src={selected === option.value ? SelectedIcon : UnselectedIcon} alt="radio-icon" />
                 <RadioLabel $isSelected={selected === option.value}>{option.label}</RadioLabel>
               </DropdownItem>
@@ -77,7 +78,7 @@ const PeopleFilter = forwardRef<FilterSelectionHandle<number>, PeopleFilterProps
       <DropdownMenu ref={dropdownRef} style={{top: position.top, left: position.left}} $isVisible={isOpen}>
         <DropdownHeader>가격 기준</DropdownHeader>
         {peopleOptions.map((option) => (
-          <DropdownItem key={option.value} onClick={() => handleSelect(option.value)} $isSelected={selected === option.value}>
+          <DropdownItem key={option.value} {...pressable} onClick={() => handleSelect(option.value)} $isSelected={selected === option.value}>
             <RadioIcon src={selected === option.value ? SelectedIcon : UnselectedIcon} alt="radio-icon" />
             <RadioLabel $isSelected={selected === option.value}>{option.label}</RadioLabel>
           </DropdownItem>

@@ -12,6 +12,7 @@ import { parseReservedAt } from '../../../../shared/utils/dataUtils';
 import type { ThemeReservationResponse } from '../../api/types';
 import Loading from '../../../../shared/components/Loading';
 import useBackdropClose from '../../../../shared/hooks/useBackdropClose';
+import { pressable } from '../../../../shared/utils/pressable';
 
 export default function ScheduleSection() {
 
@@ -84,7 +85,7 @@ export default function ScheduleSection() {
     <Wrapper>
       <HeaderWrapper>
         <MainText>{format(currentMonth, 'yyyy년 M월')}에 예약한 방탈출</MainText>
-        <Btn onClick={() => {setScheduleWriteModal({ isOpen: true, mode: 'add', reservation: null });}}>
+        <Btn {...pressable} onClick={() => {setScheduleWriteModal({ isOpen: true, mode: 'add', reservation: null });}}>
           <PenIcon />
           <BtnText>일정 관리하기</BtnText>
         </Btn>

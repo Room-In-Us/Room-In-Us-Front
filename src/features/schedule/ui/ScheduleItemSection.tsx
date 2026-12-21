@@ -18,6 +18,7 @@ import { parseReservedAt } from '../../../shared/utils/dataUtils';
 import type { ScheduleThemeSelection, ScheduleSubmitState } from '../model/types';
 import useDebouncedCallback from '../../../shared/hooks/useDebouncedCallback';
 import Loading from '../../../shared/components/Loading';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ScheduleItemSectionProps = {
   themeId?: ThemeIdPathParam;
@@ -188,7 +189,7 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
       <SearchSection>
         <InputBoxWrapper>
           <SearchTextWrapper>
-            <SearchIcon onClick={searchImmediately} />
+            <SearchIcon {...pressable} aria-label="검색" onClick={searchImmediately} />
             <SearchInput
               type="text"
               placeholder="내가 예약한 테마는?"
@@ -226,8 +227,8 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
           </ResultBox2>
         ) : (
           themes.map((theme) => (
-            <ResultItem
-              key={theme.themeId}
+            <ResultItem key={theme.themeId}
+              {...pressable}
               data={theme}
               onClick={() => handleItemClick(theme)}
               $isSelected={theme.themeId === selectedThemeId}

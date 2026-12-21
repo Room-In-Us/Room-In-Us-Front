@@ -230,7 +230,7 @@ function StationCard() {
         {/* 돌아가기 버튼 영역 */}
         {isMobile && (
           <GoBackButtonWrapper>
-            <MobileLeftArrowIcon onClick={handleStationSelect} />
+            <MobileLeftArrowIcon {...pressable} aria-label="역 목록으로" onClick={handleStationSelect} />
             <GoBackText {...pressable} onClick={handleStationSelect}>지역 선택으로 돌아가기</GoBackText>
           </GoBackButtonWrapper>
         )}

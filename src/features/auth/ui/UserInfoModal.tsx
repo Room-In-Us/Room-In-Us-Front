@@ -15,6 +15,7 @@ import NoDataIcon from "../../../shared/assets/images/common/noData/noDataImageL
 import Loading from "../../../shared/components/Loading";
 import type { MemberPreferenceResponse } from "../../../shared/types/preference";
 import type { MemberIdPathParam } from "../api/types";
+import { pressable } from '../../../shared/utils/pressable';
 
 type UserInfoPreferences = Omit<MemberPreferenceResponse, 'memberId'>;
 
@@ -105,7 +106,7 @@ function UserInfoModal() {
           <Btn src={UserIcon} />
           <ModalTitle>{userName}님의 정보</ModalTitle>
         </Wrap>
-        <StyledCloseIcon src={CloseIcon} onClick={handleClose} />
+        <StyledCloseIcon {...pressable} aria-label="닫기" src={CloseIcon} onClick={handleClose} />
       </ModalHeader>
 
       <ContentWrapper>

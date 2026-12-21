@@ -10,6 +10,7 @@ import { getPriceBasisLabel, peopleOptions } from '../../../../shared/components
 import { useRecoilState } from 'recoil';
 import { headCountState } from '../../model/favoriteAtom';
 import useDropdown from '../../../../shared/hooks/useDropDown';
+import { pressable } from '../../../../shared/utils/pressable';
 
 export default function FavoriteDropDown() {
 
@@ -29,7 +30,7 @@ export default function FavoriteDropDown() {
 
   return (
     <Wrapper>
-      <DropDownWrapper ref={triggerRef} onClick={toggleDropdown}>
+      <DropDownWrapper {...pressable} ref={triggerRef} onClick={toggleDropdown}>
         <SortText>{getPriceBasisLabel(headCount)}</SortText>
         <DropDown $isRotated={isOpen} />
       </DropDownWrapper>
@@ -37,8 +38,8 @@ export default function FavoriteDropDown() {
       <DropdownMenu ref={dropdownRef} $top={position.top} $left={position.left} $isVisible={isOpen}>
         <DropdownHeader>가격 기준</DropdownHeader>
         {peopleOptions.map((option) => (
-          <DropdownItem
-            key={option.value}
+          <DropdownItem key={option.value}
+            {...pressable}
             onClick={() => {
               if (headCount !== option.value) track('list_sort_change', { list_name: '찜한테마', sort_key: option.label });
               setHeadCount(option.value);

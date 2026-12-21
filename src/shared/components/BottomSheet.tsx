@@ -9,6 +9,7 @@ import ResetIcon from '../assets/icons/common/filterIcon/reset.svg';
 import type { RegionId } from '../../features/location/api/types';
 import type { ThemeSortOption } from '../types/theme';
 import type { FilterValues, FilterZone, RegionFilterDraft, RegionFilterValues, RegionSelectionProps } from './filter/filterTypes';
+import { pressable } from '../utils/pressable';
 
 type RegionSheetProps = Pick<RegionSelectionProps,
   'regions' | 'zones' | 'selectedRegion' | 'selectedZones' | 'activeRegionId' | 'isAllZoneSelected'
@@ -173,12 +174,12 @@ export default function BottomSheet(props: BottomSheetProps) {
             <TabContainer>
               <FilterWrapper>
                 {tabs.map(({ id, label }) => (
-                  <TabButton key={id} $isActive={activeTab === id} onClick={() => setActiveTab(id)}>
+                  <TabButton key={id} {...pressable} $isActive={activeTab === id} onClick={() => setActiveTab(id)}>
                     {label}
                   </TabButton>
                 ))}
               </FilterWrapper>
-              <ResetButton src={ResetIcon} onClick={handleReset} />
+              <ResetButton {...pressable} aria-label="초기화" src={ResetIcon} onClick={handleReset} />
             </TabContainer>
           </TopWrapper>
 
@@ -218,7 +219,7 @@ export default function BottomSheet(props: BottomSheetProps) {
           </Content>
         </Container>
 
-        <ApplyButton onClick={applyFilters}>필터 적용하기</ApplyButton>
+        <ApplyButton {...pressable} onClick={applyFilters}>필터 적용하기</ApplyButton>
       </Sheet>
     </Overlay>,
     document.body

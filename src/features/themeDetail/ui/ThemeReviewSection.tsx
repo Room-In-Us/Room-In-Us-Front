@@ -19,6 +19,7 @@ import { useNavigate, useNavigationType } from "react-router-dom";
 import type { ThemeDetailResponse, ThemeReviewDto } from '../api/types';
 import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 import Loading from '../../../shared/components/Loading';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ThemeReviewSectionProps = { themeId?: ThemeDetailResponse['themeId']; reviewRefetchKey?: number; onReviewCount?: (count?: number) => void; isLoading?: boolean };
 
@@ -156,7 +157,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
           </NoDataWrapper>
 
           {/* 리뷰 작성 버튼 */}
-          <ReviewWriteButton
+          <ReviewWriteButton {...pressable}
             onClick={handleReviewStart}>
             <StyledPencilIcon/>
             <ReviewWriteButtonText>
@@ -177,7 +178,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
           </RatingContainer>
 
           {/* 리뷰 작성 버튼 */}
-          <ReviewWriteButton
+          <ReviewWriteButton {...pressable}
             onClick={handleReviewStart}>
             <StyledPencilIcon/>
             <ReviewWriteButtonText>
@@ -194,14 +195,14 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
 
       {displayedTotalPages > 1 && (
         <PagingWrapper>
-          <StyledLeftArrowIcon
+          <StyledLeftArrowIcon {...pressable} aria-label="이전 후기"
             $hasNextPage={currentPage > 1}
             onClick={handlePrevPage}
           />
           <PageNumberWrapper>
             {Array.from({ length: endPage - startPage + 1 }, (_, idx) => startPage + idx).map((page) => (
-              <PageNumber
-                key={page}
+              <PageNumber key={page}
+                {...pressable}
                 $pageState={currentPage === page}
                 onClick={() => handlePageClick(page)}
               >
@@ -209,7 +210,7 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
               </PageNumber>
             ))}
           </PageNumberWrapper>
-          <StyledRightArrowIcon
+          <StyledRightArrowIcon {...pressable} aria-label="다음 후기"
             $hasNextPage={currentPage < totalPages}
             onClick={handleNextPage}
           />

@@ -4,6 +4,7 @@ import Trash from "../../../shared/assets/icons/reviewWrite/trashicon.svg";
 import { skillOptions } from '../modal/reviewDataList';
 import type { ReviewDraftParticipant } from '../../themeDetail/model/reviewAtom';
 import type { ThemeProficiency } from '../../../shared/types/theme';
+import { pressable } from '../../../shared/utils/pressable';
 
 type PlayerBoxSectionProps = {
   skill: ReviewDraftParticipant['proficiency'];
@@ -42,7 +43,7 @@ export default function PlayerBoxSection({
       {isOwner ? (
         <SubText>(본인)</SubText>
       ) : (
-        <TrashIcon src={Trash} onClick={onRemove} />
+        <TrashIcon {...pressable} aria-label="인원 삭제" src={Trash} onClick={onRemove} />
       )}
     </BoxSection>
   );

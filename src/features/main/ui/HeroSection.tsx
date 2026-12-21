@@ -8,6 +8,7 @@ import GenreIcon from '../../../shared/assets/icons/main/genreIcon.svg?react';
 import { useNavigate } from "react-router-dom";
 import NoiseFilter from '../../../shared/assets/icons/main/noiseFilter.svg';
 import { useState } from "react";
+import { pressable } from '../../../shared/utils/pressable';
 
 function HeroSection() {
   const navigate = useNavigate();
@@ -45,7 +46,7 @@ function HeroSection() {
 
         <ButtonWrapper>
           {/* 지역 버튼 */}
-          <StyledButton onClick={() => { track('select_search_entry', { entry_type: 'region' }); navigate('/location'); }}>
+          <StyledButton {...pressable} onClick={() => { track('select_search_entry', { entry_type: 'region' }); navigate('/location'); }}>
             <ButtonTop>
               <StyledLocationIcon/>
             </ButtonTop>
@@ -55,7 +56,7 @@ function HeroSection() {
           </StyledButton>
 
           {/* 숙련도 버튼 */}
-          <StyledButton onClick={() => { track('select_search_entry', { entry_type: 'level' }); navigate('/level'); }}>
+          <StyledButton {...pressable} onClick={() => { track('select_search_entry', { entry_type: 'level' }); navigate('/level'); }}>
             <ButtonTop>
               <StyledLevelIcon/>
             </ButtonTop>
@@ -65,7 +66,7 @@ function HeroSection() {
           </StyledButton>
 
           {/* 장르 버튼 */}
-          <StyledButton onClick={() => { track('select_search_entry', { entry_type: 'genre' }); navigate('/genre'); }}>
+          <StyledButton {...pressable} onClick={() => { track('select_search_entry', { entry_type: 'genre' }); navigate('/genre'); }}>
             <ButtonTop>
               <StyledGenreIcon/>
             </ButtonTop>

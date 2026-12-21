@@ -22,6 +22,7 @@ import type { ReviewDraftParticipant, ReviewDraftState } from '../../themeDetail
 import type { ThemeDetailResponse } from '../../themeDetail/api/types';
 import type { MyReviewPathParam, ThemeReservationResponse } from '../../mypage/api/types';
 import type { ThemeReviewMutationInput, ThemeReviewMutationParticipant } from '../../../shared/types/review';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ReviewWriteModalProps = {
   themeData: ReviewThemeData & {
@@ -401,7 +402,7 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
           <ModalTitle>{isEditMode ? "후기 수정하기" : "후기 작성하기"}</ModalTitle>
         </Wrap>
         {/* 저장 중엔 닫기·이전을 막는다. 닫아도 저장은 끝까지 가서, 다시 쓰면 후기가 두 개 생김 (#537) */}
-        <CloseBtn src={CloseIcon} onClick={isSubmitting ? undefined : () => guard.request(handleClose)} aria-disabled={isSubmitting} />
+        <CloseBtn {...pressable} aria-label="닫기" src={CloseIcon} onClick={isSubmitting ? undefined : () => guard.request(handleClose)} aria-disabled={isSubmitting} />
       </ModalHeader>
 
       <Wrapper>
@@ -410,16 +411,16 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
 
         {/* 버튼 영역 */}
         {reviewSection === "first" && (
-          <NextBtn onClick={goNext} $isFirstLast>
+          <NextBtn {...pressable} onClick={goNext} $isFirstLast>
             <NextBtnText>다음</NextBtnText>
           </NextBtn>
         )}
         {reviewSection === "second" && (
           <BtnSection>
-            <PrevBtn onClick={goPrev}>
+            <PrevBtn {...pressable} onClick={goPrev}>
               <PrevBtnText>이전</PrevBtnText>
             </PrevBtn>
-            <NextBtn onClick={goNext} $isCompact>
+            <NextBtn {...pressable} onClick={goNext} $isCompact>
               <NextBtnText>다음</NextBtnText>
             </NextBtn>
           </BtnSection>
@@ -427,10 +428,10 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
 
         {reviewSection === "third" && (
           <BtnSection>
-            <PrevBtn onClick={isSubmitting ? undefined : goPrev} aria-disabled={isSubmitting}>
+            <PrevBtn {...pressable} onClick={isSubmitting ? undefined : goPrev} aria-disabled={isSubmitting}>
               <PrevBtnText>이전</PrevBtnText>
             </PrevBtn>
-            <NextBtn onClick={handleSubmit} aria-disabled={isSubmitting} $isCompact>
+            <NextBtn {...pressable} onClick={handleSubmit} aria-disabled={isSubmitting} $isCompact>
               <NextBtnText>
                 {isSubmitting ? "저장 중…" : isEditMode ? "후기 수정 완료" : "후기 작성 완료"}
               </NextBtnText>
@@ -440,10 +441,10 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
 
         {reviewSection === "last" && (
           <BtnSection>
-            <PrevBtn onClick={handleClose}>
+            <PrevBtn {...pressable} onClick={handleClose}>
               <PrevBtnText>닫기</PrevBtnText>
             </PrevBtn>
-            <NextBtn onClick={handleShare} $isCompact>
+            <NextBtn {...pressable} onClick={handleShare} $isCompact>
               <NextBtnText>공유하기</NextBtnText>
             </NextBtn>
           </BtnSection>

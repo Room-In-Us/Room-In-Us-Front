@@ -12,6 +12,7 @@ import DropDownImg from '../../assets/icons/common/arrow/downArrow.svg';
 import useDevice from "../../hooks/useDevice";
 import useDropdown from "../../hooks/useDropDown";
 import type { RegionFilterCompatibilityProps, RegionFilterHandle, RegionSelectionProps } from './filterTypes';
+import { pressable } from '../../utils/pressable';
 
 type RegionFilterProps = RegionSelectionProps & RegionFilterCompatibilityProps;
 type SelectedProps = { selected: boolean };
@@ -53,7 +54,7 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
     <Wrapper>
       {/* 필터 영역 */}
       { !isMobile && (
-        <FilterContainer ref={filterRef} onClick={toggleDropdown} >
+        <FilterContainer {...pressable} ref={filterRef} onClick={toggleDropdown} >
           <FilterTextWrapper>
             <FilterIcon disabled={false} />
             <FilterText disabled={false}>{selectedRegion || "지역 선택"}</FilterText>
@@ -68,7 +69,7 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
           <Container>
 
             {/* 지역 전체 버튼 */}
-            <RegionAllButton
+            <RegionAllButton {...pressable}
               onClick={onRegionAllClick}
               selected={selectedRegion === "지역 전체"}
             >
@@ -80,8 +81,8 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
               {/* 서울, 경기/인천 선택 영역 */}
               <Tabs>
               {regions.map((region) => (
-                <TabButton
-                  key={region.regionId} 
+                <TabButton key={region.regionId}
+                  {...pressable} 
                   onClick={() => onTabClick(region.regionId)}
                   selected={activeRegionId === region.regionId}
                 >
@@ -94,7 +95,7 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
               <Grid>
 
                 {/* 구역 전체 선택 영역 */}
-                <TabAllButton
+                <TabAllButton {...pressable}
                   onClick={() => onTabAllClick(activeRegionId, activeRegionId === 1 ? "서울 전체" : "경기/인천 전체")}
                   selected={selectedRegion === (activeRegionId === 1 ? "서울 전체" : "경기/인천 전체")}
                 >
@@ -105,8 +106,8 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
 
               
                 {zones.map((zone) => (
-                <RegionButton
-                  key={zone.zoneId}
+                <RegionButton key={zone.zoneId}
+                  {...pressable}
                   onClick={() => onZoneSelect(zone.zoneName)}
                   selected={selectedZones.includes(zone.zoneName)}
                 >
@@ -126,7 +127,7 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
           <Container>
 
             {/* 지역 전체 버튼 */}
-            <RegionAllButton
+            <RegionAllButton {...pressable}
               onClick={onRegionAllClick}
               selected={selectedRegion === "지역 전체"}
             >
@@ -139,8 +140,8 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
               <Tabs>
                 
               {regions.map((region) => (
-                <TabButton
-                  key={region.regionId} 
+                <TabButton key={region.regionId}
+                  {...pressable} 
                   onClick={() => onTabClick(region.regionId)}
                   selected={activeRegionId === region.regionId}
                 >
@@ -154,7 +155,7 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
               <Grid>
 
                 {/* 구역 전체 선택 영역 */}
-                <TabAllButton
+                <TabAllButton {...pressable}
                   onClick={() => onTabAllClick(activeRegionId, activeRegionId === 1 ? "서울 전체" : "경기/인천 전체")}
                   selected={isAllZoneSelected && selectedRegion === (activeRegionId === 1 ? "서울 전체" : "경기/인천 전체")}
                 >
@@ -164,8 +165,8 @@ const RegionFilter = forwardRef<RegionFilterHandle, RegionFilterProps>(({
                 <Divider /> {/* 구분선 */}
 
                 {zones.map((zone) => (
-                <RegionButton
-                  key={zone.zoneId}
+                <RegionButton key={zone.zoneId}
+                  {...pressable}
                   onClick={() => onZoneSelect(zone.zoneName)}
                   selected={selectedZones.includes(zone.zoneName)}
                 >
@@ -230,7 +231,8 @@ const DropdownMenu = styled.div<{ $isVisible: boolean; top?: number; left?: numb
 
   opacity: ${({ $isVisible }) => ($isVisible ? 1 : 0)};
   transform: ${({ $isVisible }) => ($isVisible ? 'translateY(0)' : 'translateY(-0.5px)')};
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  visibility: ${({ $isVisible }) => ($isVisible ? "visible" : "hidden")};
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s;
 
   width: 28.75rem;
   top: ${({ top }) => `${top}px`}; 

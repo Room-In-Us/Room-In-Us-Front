@@ -13,6 +13,7 @@ import { format, isValid, parse } from "date-fns";
 import type { Dayjs } from 'dayjs';
 import type { DatePickerProps } from 'react-datepicker';
 import type { ReviewDraftParameter } from '../../themeDetail/model/reviewAtom';
+import { pressable } from '../../../shared/utils/pressable';
 
 type VisitDateValue = Date | Dayjs | string | null;
 type VisitDatePickerProps = {
@@ -185,11 +186,11 @@ export default function VisitDatePicker({ disabled, themeId, onChange, value, ma
         dateFormat="yyyy.MM.dd"
         renderCustomHeader={({ date, decreaseMonth, increaseMonth, decreaseYear, increaseYear }) => (
           <CalendarHeader>
-            <LeftArrowBtn onClick={isMonthView ? decreaseYear : decreaseMonth}>◀</LeftArrowBtn>
+            <LeftArrowBtn {...pressable} aria-label="이전" onClick={isMonthView ? decreaseYear : decreaseMonth}>◀</LeftArrowBtn>
             <MonthText type="button" onClick={() => setIsMonthView((prev) => !prev)}>
               {date.getFullYear()}년{isMonthView ? '' : ` ${date.getMonth() + 1}월`}
             </MonthText>
-            <RightArrowBtn onClick={isMonthView ? increaseYear : increaseMonth}>▶</RightArrowBtn>
+            <RightArrowBtn {...pressable} aria-label="다음" onClick={isMonthView ? increaseYear : increaseMonth}>▶</RightArrowBtn>
           </CalendarHeader>
         )}
         customInput={<CustomDateInput onToggle={handleToggle} />}

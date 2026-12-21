@@ -37,7 +37,7 @@ function SurveyProficiencySection() {
           <PageNumber>
             1/6
           </PageNumber>
-          <StyledRightArrow onClick={() => setSurveySection("genre")}/>
+          <StyledRightArrow {...pressable} aria-label="다음 단계" onClick={() => setSurveySection("genre")}/>
         </ArrowWrapper>
         <StyeldSurveyImage src={SurveyImage}/>
         <TitleWrapper>

@@ -45,7 +45,7 @@ test('every edit screen asks before leaving unsaved changes (#551)', () => {
   // 닫기 X는 확인을 거친다
   assert.match(read('src/features/review/ui/ReviewWriteModal.tsx'), /guard\.request\(handleClose\)/);
   const schedule = read('src/features/schedule/ui/ScheduleModal.tsx');
-  assert.match(schedule, /<CloseBtn onClick=\{\(\) => guard\.request\(handleClose\)\} \/>/);
+  assert.match(schedule, /<CloseBtn \{\.\.\.pressable\} aria-label="닫기" onClick=\{\(\) => guard\.request\(handleClose\)\} \/>/);
   assert.match(schedule, /guard\.request\(handleClose\)/);
   // 배경 클릭도 같은 요청으로 모인다
   for (const file of ['src/pages/ThemeDetailPage.tsx', 'src/pages/ReviewDetailPage.tsx', 'src/features/mypage/ui/reservations/ScheduleSection.tsx']) {

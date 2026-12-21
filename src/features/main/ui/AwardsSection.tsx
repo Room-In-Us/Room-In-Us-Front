@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import LightbulbIcon from '../../../shared/assets/icons/main/lightblubIcon.svg?react';
 import AwardsImage from '../../../shared/assets/images/main/awardsCloud.png';
 import RightArrowIcon from '../../../shared/assets/icons/common/arrow/rightArrow.svg?react';
+import { pressable } from '../../../shared/utils/pressable';
 
 function AwardsSection() {
   const navigate = useNavigate();
@@ -28,7 +29,7 @@ function AwardsSection() {
         </DescriptionWrapper>
 
         {/* 버튼 */}
-        <Button onClick={() => navigate('/location')}>
+        <Button {...pressable} onClick={() => navigate('/location')}>
           <ButtonText>더 많은 테마 둘러보기</ButtonText>
           <StyledRightArrowIcon />
         </Button>

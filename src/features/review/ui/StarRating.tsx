@@ -5,6 +5,7 @@ import StarIcon from "../../../shared/assets/icons/reviewWrite/star.svg";
 import EmptyStar from "../../../shared/assets/icons/reviewWrite/starEmpty.svg";
 import HalfStar from '../../../shared/assets/icons/reviewWrite/starhalf.svg';
 import { FEEDBACK_TEXT } from "../modal/reviewDataList";
+import { pressable } from '../../../shared/utils/pressable';
 
 type StarRatingProps = {
   value?: number | null;
@@ -70,9 +71,9 @@ export default function StarRating({ value = 0, onChange, feedbackTexts, zeroTex
       return (
         <StarWrapper key={i}>
           {/* 왼쪽 반 클릭: 0.5 단위 */}
-          <Half onClick={() => handleClick(val - 0.5)} onMouseEnter={() => handleMouseEnter(val - 0.5)} />
+          <Half {...pressable} onClick={() => handleClick(val - 0.5)} onMouseEnter={() => handleMouseEnter(val - 0.5)} />
           {/* 오른쪽 반 클릭: 정수 단위 */}
-          <Half $right onClick={() => handleClick(val)} onMouseEnter={() => handleMouseEnter(val)} />
+          <Half {...pressable} $right onClick={() => handleClick(val)} onMouseEnter={() => handleMouseEnter(val)} />
           <StarImg src={icon} onMouseLeave={handleMouseLeave} />
         </StarWrapper>
       );
@@ -105,7 +106,7 @@ export default function StarRating({ value = 0, onChange, feedbackTexts, zeroTex
         })}
       >
         {edge && (
-          <ZeroZone onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)} />
+          <ZeroZone {...pressable} onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)} />
         )}
         {zeroText && !edge && (
           <ZeroButton type="button" $selected={value === 0} onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)}>

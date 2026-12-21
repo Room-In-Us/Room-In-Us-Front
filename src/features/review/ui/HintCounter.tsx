@@ -3,6 +3,7 @@ import Plus from "../../../shared/assets/icons/reviewWrite/plus.svg";
 import Minus from "../../../shared/assets/icons/reviewWrite/minus.svg";
 import DisabledPlus from "../../../shared/assets/icons/reviewWrite/disabledplus.svg";
 import DisabledMinus from "../../../shared/assets/icons/reviewWrite/disabledminus.svg";
+import { pressable } from '../../../shared/utils/pressable';
 
 type HintCounterProps = { disabled?: boolean; value?: number; onChange: (value: number) => void };
 type DisabledProps = { $disabled?: boolean };
@@ -19,11 +20,11 @@ export default function HintCounter({disabled, value = 0, onChange}: HintCounter
 
   return (
     <HintNumWrapper $disabled={disabled}>
-      <PlusMinusIcon src={disabled ? (DisabledMinus) : (Minus)} alt="minus" onClick={decrease} $disabled={disabled} />
+      <PlusMinusIcon {...pressable} src={disabled ? (DisabledMinus) : (Minus)} alt="힌트 수 줄이기" onClick={decrease} $disabled={disabled} />
       <HintNumBox $disabled={disabled}>
         <NumText $disabled={disabled}>{value}</NumText>
       </HintNumBox>
-      <PlusMinusIcon src={disabled ? (DisabledPlus) : (Plus)} alt="plus" onClick={increase} $disabled={disabled} />
+      <PlusMinusIcon {...pressable} src={disabled ? (DisabledPlus) : (Plus)} alt="힌트 수 늘리기" onClick={increase} $disabled={disabled} />
     </HintNumWrapper>
   );
 }

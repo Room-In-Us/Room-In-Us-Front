@@ -20,6 +20,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type { ThemePriceResponse } from '../api/types';
 import type { ThemeDetailView } from '../model/themeDetailView';
 import Loading from "../../../shared/components/Loading";
+import { pressable } from '../../../shared/utils/pressable';
 
 type ThemeInfoSectionProps = { themeData: ThemeDetailView; themePrice: ThemePriceResponse[]; reviewRefetchKey?: number; onReviewCount?: (count?: number) => void; isLoading?: boolean };
 
@@ -205,7 +206,7 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
               <DescriptionText>{shown(storeInfo.storeAddress)}</DescriptionText>
               {storeInfo.storeAddress !== '-' && (
               <CopyWrapper>
-                <StyledCopyIcon onClick={() => handleAddressCopy(storeInfo.storeAddress)}></StyledCopyIcon>
+                <StyledCopyIcon {...pressable} aria-label="주소 복사" onClick={() => handleAddressCopy(storeInfo.storeAddress)}></StyledCopyIcon>
                 {showAddressTooltip && <Tooltip>주소 복사 완료!</Tooltip>}
               </CopyWrapper>
               )}
@@ -219,7 +220,7 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
               >{shown(storeInfo.storeWebsiteUrl)}</DescriptionText>
               {storeInfo.storeWebsiteUrl !== '-' && (
               <CopyWrapper>
-                <StyledCopyIcon onClick={() => handleUrlCopy(storeInfo.storeWebsiteUrl)}/>
+                <StyledCopyIcon {...pressable} aria-label="홈페이지 주소 복사" onClick={() => handleUrlCopy(storeInfo.storeWebsiteUrl)}/>
                 {showUrlTooltip && <Tooltip>URL 복사 완료!</Tooltip>}
               </CopyWrapper>
               )}
@@ -229,7 +230,7 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
               <DescriptionText>{shown(storeInfo.storeContact)}</DescriptionText>
               {storeInfo.storeContact !== '-' && (
               <CopyWrapper>
-                <StyledCopyIcon onClick={() => handleContactCopy(storeInfo.storeContact)}/>
+                <StyledCopyIcon {...pressable} aria-label="전화번호 복사" onClick={() => handleContactCopy(storeInfo.storeContact)}/>
                 {showContactTooltip && <Tooltip>번호 복사 완료!</Tooltip>}
               </CopyWrapper>
               )}

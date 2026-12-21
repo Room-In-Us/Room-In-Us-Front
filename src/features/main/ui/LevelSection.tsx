@@ -20,6 +20,7 @@ import { mainActiveLevelState } from "../../level/model/levelAtom";
 import { getLevelListAPI } from "../../level/api/levelAPI";
 import Loading from "../../../shared/components/Loading";
 import NoDataImg from "../../../shared/assets/images/common/noData/noDataImageLarge.png";
+import { pressable } from '../../../shared/utils/pressable';
 
 type LevelOption = { icon: typeof StyledLevel1Icon; text: string; level: ThemeProficiency };
 
@@ -77,7 +78,7 @@ function LevelSection() {
       {/* 제목 영역 */}
       <TitleWrapper>
         <Title id="home-level-title">숙련도 기반 추천</Title>
-        <LocationSearchButton
+        <LocationSearchButton {...pressable}
           onClick={() =>
             navigate('/level', {
               state: { level: activeLevel }
@@ -97,8 +98,8 @@ function LevelSection() {
           { icon: StyledLevel3Icon, text: "방중수", level: "SENIOR" },
           { icon: StyledLevel4Icon, text: "방고수", level: "MASTER" },
         ] satisfies LevelOption[]).map(({ icon: Icon, text, level }) => (
-          <LevelButton 
-            key={level} 
+          <LevelButton key={level} 
+            {...pressable} 
             onClick={() => handleLevelClick(level)}
             $isActive={activeLevel === level}
           >

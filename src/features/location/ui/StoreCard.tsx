@@ -316,7 +316,7 @@ function StoreCard() {
     <ComponentWrapper>
       {/* 돌아가기 버튼 영역 */}
       <GoBackButtonWrapper>
-        <StyledLeftArrowIcon onClick={handleStationSelect}/>
+        <StyledLeftArrowIcon {...pressable} aria-label="역 목록으로" onClick={handleStationSelect}/>
         <GoBackText {...pressable} onClick={handleStationSelect}>매장 선택으로 돌아가기</GoBackText>
       </GoBackButtonWrapper>
 
@@ -331,7 +331,7 @@ function StoreCard() {
             <DescriptionText>{storeAddress}</DescriptionText>
             {storeAddress !== '-' && (
             <CopyWrapper>
-              <StyledCopyIcon aria-disabled={!storeAddress} onClick={storeAddress ? () => handleAddressCopy(storeAddress) : undefined}></StyledCopyIcon>
+              <StyledCopyIcon {...pressable} aria-label="주소 복사" aria-disabled={!storeAddress} onClick={storeAddress ? () => handleAddressCopy(storeAddress) : undefined}></StyledCopyIcon>
               {showAddressTooltip && <Tooltip>주소 복사 완료!</Tooltip>}
             </CopyWrapper>
             )}
@@ -345,7 +345,7 @@ function StoreCard() {
             >{storeWebsiteUrl}</DescriptionText>
             {storeWebsiteUrl !== '-' && (
             <CopyWrapper>
-              <StyledCopyIcon aria-disabled={!storeWebsiteUrl} onClick={storeWebsiteUrl ? () => handleUrlCopy(storeWebsiteUrl) : undefined}/>
+              <StyledCopyIcon {...pressable} aria-label="홈페이지 주소 복사" aria-disabled={!storeWebsiteUrl} onClick={storeWebsiteUrl ? () => handleUrlCopy(storeWebsiteUrl) : undefined}/>
               {showUrlTooltip && <Tooltip>URL 복사 완료!</Tooltip>}
             </CopyWrapper>
             )}
@@ -355,7 +355,7 @@ function StoreCard() {
             <DescriptionText>{storeContact}</DescriptionText>
             {storeContact !== '-' && (
             <CopyWrapper>
-              <StyledCopyIcon aria-disabled={!storeContact} onClick={storeContact ? () => handleContactCopy(storeContact) : undefined}/>
+              <StyledCopyIcon {...pressable} aria-label="전화번호 복사" aria-disabled={!storeContact} onClick={storeContact ? () => handleContactCopy(storeContact) : undefined}/>
               {showContactTooltip && <Tooltip>번호 복사 완료!</Tooltip>}
             </CopyWrapper>
             )}
@@ -370,7 +370,7 @@ function StoreCard() {
         </ThemeNumber>
         {isMobile ? (
           <>
-            <Filter onClick={handleOpenBottomSheet}>
+            <Filter {...pressable} onClick={handleOpenBottomSheet}>
               <FilterIcon src={FilterImg} $isSelected={isFilterActive}/>
               <LocationFilterText $isSelected={isFilterActive}>{getMobileFilterText()}</LocationFilterText>
             </Filter>

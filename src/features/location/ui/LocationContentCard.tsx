@@ -16,6 +16,7 @@ import PopUpModal from '../../../shared/components/PopUpModal';
 import useAuthSession from '../../../shared/hooks/useAuthSession';
 import type { ThemeResponse } from '../../../shared/types/theme';
 import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
+import { pressable } from '../../../shared/utils/pressable';
 
 type LocationContentCardProps = {
   data: ThemeResponse;
@@ -94,7 +95,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
   };
 
   return (
-    <ContentWrapper onClick={() => {
+    <ContentWrapper {...pressable} onClick={() => {
       trackThemeSelection(data, listName, listPosition);
       navigate(`/theme/${themeId}`);
     }}>
@@ -171,7 +172,7 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
           )}
 
           {/* 하트 아이콘 영역 */}
-          <HeartWrapper
+          <HeartWrapper {...pressable}
             onClick={handleFavoriteClick}
           >
             {isHeartActive ? (

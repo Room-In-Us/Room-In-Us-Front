@@ -6,6 +6,7 @@ import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths, s
 import { useRecoilState, useRecoilValue } from 'recoil';
 import { calendarMonthState, reservationListState } from '../../model/reservationAtom';
 import type { ReactNode } from 'react';
+import { pressable } from '../../../../shared/utils/pressable';
 
 export default function CalendarSection() {
   const [currentMonth, setCurrentMonth] = useRecoilState(calendarMonthState);
@@ -13,9 +14,9 @@ export default function CalendarSection() {
 
   const renderHeader = () => (
     <HeaderWrapper>
-      <LeftArrowIcon onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} />
+      <LeftArrowIcon {...pressable} aria-label="이전 달" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} />
       <DateText>{format(currentMonth, "yyyy년 M월")}</DateText>
-      <RightArrowIcon onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} />
+      <RightArrowIcon {...pressable} aria-label="다음 달" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} />
     </HeaderWrapper>
   );
 

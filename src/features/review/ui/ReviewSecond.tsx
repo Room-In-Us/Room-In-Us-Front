@@ -21,6 +21,7 @@ import { getPreferencesAPI } from '../../mypage/api/surveyAPI';
 import type { ReviewThemeData } from './ReviewFirst';
 import type { ThemeProficiency } from '../../../shared/types/theme';
 import type { ThemeReviewTag } from '../../../shared/types/review';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ReviewSecondProps = { themeData: ReviewThemeData };
 
@@ -314,7 +315,7 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
                   onRemove={() => handleRemovePlayer(index)}
                 />
               ))}
-              <AddPeopleBtn onClick={handleAddPlayer}>
+              <AddPeopleBtn {...pressable} onClick={handleAddPlayer}>
                 <AddPeopleBtnText>인원 추가</AddPeopleBtnText>
               </AddPeopleBtn>
             </ItemSection>
@@ -327,7 +328,7 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
               </Wrap>
               <Container2>
               {finishOption.map((option) => (
-                <DropdownItem key={String(option.value)} onClick={() => handleEscapeSelect(option.value)} $isSelected={review.isEscaped === option.value}>
+                <DropdownItem key={String(option.value)} {...pressable} onClick={() => handleEscapeSelect(option.value)} $isSelected={review.isEscaped === option.value}>
                   <RadioIcon src={review.isEscaped === option.value ? SelectedIcon : UnselectedIcon} alt="radio-icon" />
                   <RadioLabel $isSelected={review.isEscaped === option.value}>{option.label}</RadioLabel>
                 </DropdownItem>
@@ -492,7 +493,7 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
                 onRemove={() => handleRemovePlayer(index)}
               />
             ))}
-            <AddPeopleBtn onClick={handleAddPlayer}>
+            <AddPeopleBtn {...pressable} onClick={handleAddPlayer}>
               <AddPeopleBtnText>인원 추가</AddPeopleBtnText>
             </AddPeopleBtn>
           </ItemSection>
@@ -505,7 +506,7 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
             </Wrap>
             <Container2>
             {finishOption.map((option) => (
-              <DropdownItem key={String(option.value)} onClick={() => handleEscapeSelect(option.value)} $isSelected={review.isEscaped === option.value}>
+              <DropdownItem key={String(option.value)} {...pressable} onClick={() => handleEscapeSelect(option.value)} $isSelected={review.isEscaped === option.value}>
                 <RadioIcon src={review.isEscaped === option.value ? SelectedIcon : UnselectedIcon} alt="radio-icon" />
                 <RadioLabel $isSelected={review.isEscaped === option.value}>{option.label}</RadioLabel>
               </DropdownItem>

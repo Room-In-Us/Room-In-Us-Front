@@ -11,6 +11,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useRef } from 'react';
 import type { Location } from 'react-router-dom';
 import type { ThemeGenre } from '../../../shared/types/theme';
+import { pressable } from '../../../shared/utils/pressable';
 
 type GenreNavigationState = { genre?: ThemeGenre };
 type ActiveStyleProps = { $isActive: boolean };
@@ -62,8 +63,8 @@ export default function GenreTabSection() {
       <ContentsWrapper>
         {/* 장르 버튼 영역 */}
         { !isMobile && genres.map(({ icon: Icon, text, genre }) => (
-          <GenreButton 
-            key={genre} 
+          <GenreButton key={genre} 
+            {...pressable} 
             onClick={() => { trackGenreSelection(genre); setActiveGenre(genre); }}
             $isActive={activeGenre === genre}
           >
@@ -88,8 +89,8 @@ export default function GenreTabSection() {
           {genreChunks.map((chunk, index) => (
           <StyledSwiperSlide key={index}>
             {chunk.map(({ icon: Icon, text, genre }) => (
-            <GenreButton
-            key={genre}
+            <GenreButton key={genre}
+            {...pressable}
             onClick={() => { trackGenreSelection(genre); setActiveGenre(genre); }}
             $isActive={activeGenre === genre}
             >
