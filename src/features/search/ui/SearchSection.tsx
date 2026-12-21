@@ -2,6 +2,7 @@ import { trackSearch } from '../../../shared/utils/analytics';
 import styled from 'styled-components'
 import SearchInput from '../../../shared/components/SearchInput';
 import ContentCard from '../../../shared/components/ContentCard';
+import { withThemeLiked } from '../../../shared/utils/dataUtils';
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { getThemesAPI } from '../../../features/search/api/getSearchAPI';
 import CustomPagination from '../../../shared/components/CustomPagination';
@@ -40,6 +41,9 @@ export default function SearchSection() {
   }, [keyword]);
   
   const [themes, setThemes] = useState<ThemeResponse[]>([]);
+  const handleLikeChange = useCallback((themeId: ThemeResponse['themeId'], isLiked: boolean) => {
+    setThemes((list) => withThemeLiked(list, themeId, isLiked));
+  }, []);
   // 응답을 받기 전에는 「검색 결과가 없습니다」·(0) 대신 로딩을 보여 준다(이전 결과가 있으면 그대로 둔다).
   const [loadedKeyword, setLoadedKeyword] = useState<string | null>(null);
   const isLoading = loadedKeyword !== keyword && themes.length === 0;
@@ -176,6 +180,7 @@ export default function SearchSection() {
             listPosition={startIndex + index + 1}
             type="search"
             headCount={2}
+            onLikeChange={handleLikeChange}
           />
         ))
       )}

@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
-import type { ThemeGenre, ThemeProficiency } from '../types/theme';
+import type { ThemeGenre, ThemeProficiency, ThemeResponse } from '../types/theme';
 import type { ThemeReviewEvaluation, ThemeReviewTag } from '../types/review';
 import type { PreferenceHorrorPosition } from '../types/preference';
 
@@ -150,6 +150,10 @@ export const reviewTagConversion = (tag: ThemeReviewTag): string => {
 };
 
 // 페이지 번호를 size개씩 끊어 currentPage가 속한 구간의 시작·끝 번호를 돌려준다.
+// 목록 카드에서 찜을 바꾸면 목록 데이터에도 반영해, 페이지를 넘겼다 와도 하트가 유지되게 한다 (#540)
+export const withThemeLiked = (list: ThemeResponse[], themeId: ThemeResponse['themeId'], isLiked: boolean): ThemeResponse[] =>
+  list.map((theme) => (theme.themeId === themeId ? { ...theme, isLiked } : theme));
+
 export const getPageRange = (currentPage: number, totalPages: number, size: number): { startPage: number; endPage: number } => {
   const startPage = Math.floor((currentPage - 1) / size) * size + 1;
   return { startPage, endPage: Math.min(startPage + size - 1, totalPages) };

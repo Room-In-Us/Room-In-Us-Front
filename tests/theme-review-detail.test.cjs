@@ -48,6 +48,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
     useCallback(callback, deps) { const i = cursor++; if (!slots[i] || deps.some((value, j) => !Object.is(value, slots[i].deps[j]))) slots[i] = { callback, deps }; return slots[i].callback; },
     useEffect: effectHook(effects),
     useLayoutEffect: effectHook(layoutEffects),
+    memo: component => component,
   };
   const styled = new Proxy(target => () => `styled(${String(target)})`, { get: (_, name) => () => `styled.${String(name)}` });
   const css = () => '';
@@ -1323,4 +1324,41 @@ test('#516 review list restores the saved page on back (POP) for the same theme 
     const other = mount(themeUI('ThemeReviewSection'), { props: { themeId: 7 }, values: { ...values }, navigationType }); other.render();
     assert.equal(other.requests[0].config.params.page, 1);
   }
+});
+
+test('#540 a fresh visit on page 1 overwrites the old saved page, so back from review detail opens page 1', async () => {
+  const sharedAtoms = { themeReviewPageState: { page: 1 } };
+  const visit = (navigationType) => {
+    const m = mount(themeUI('ThemeReviewSection'), { props: { themeId: undefined }, sharedAtoms, navigationType }); m.render();
+    m.update({ themeId: 7 }); return m;
+  };
+  const first = visit('PUSH'); first.requests[0].resolve(list(21, 9)); await first.settle(); first.click('3');
+  assert.equal(first.requests[1].config.params.page, 3); first.unmount();
+  const again = visit('PUSH'); assert.equal(again.requests[0].config.params.page, 1);
+  again.requests[0].resolve(list(31, 9)); await again.settle(); again.unmount();
+  assert.deepEqual(plain(sharedAtoms.themeReviewPageState), { themeId: 7, page: 1 });
+  const back = visit('POP'); assert.equal(back.requests[0].config.params.page, 1);
+});
+
+test('#540 list card: a liked heart is written back to the list, a quick second click waits, and 0 won shows no price', async () => {
+  const changes = [];
+  const data = { themeId: 7, themeName: '테마', storeName: '매장', genreList: [], isLiked: false, price: 0, maxHeadcount: 4 };
+  const m = mount('src/shared/components/ContentCard.tsx', { props: { data, headCount: 2, listName: '숙련도목록', listPosition: 1, onLikeChange: (...args) => changes.push(args) }, loggedIn: true, deferLikes: true });
+  // 카드 전체도 onClick(상세 이동)이 있으므로 하트 영역만 누른다
+  const toggle = () => { m.nodes(node => node.props.onClick && JSON.stringify(node.props.children).includes('/heart/')).at(-1).props.onClick({ stopPropagation() {} }); m.render(); };
+  m.render(); await m.settle();
+  assert.match(m.text(), /가격 정보 없음/); assert.doesNotMatch(m.text(), /₩/);
+  toggle(); toggle();
+  assert.equal(heartActive(m), true); assert.deepEqual(m.requests.map(request => request.method), ['POST']);
+  m.requests[0].resolve('added'); await m.settle(); assert.deepEqual(changes, [[7, true]]);
+  toggle(); m.requests[1].reject(Error('network offline')); await m.settle();
+  assert.equal(heartActive(m), true); assert.deepEqual(changes, [[7, true]]);
+});
+
+test('#540 theme detail sets the tab title to the theme name, and changing pages closes the review writer info modal', async () => {
+  const m = mount('src/pages/ThemeDetailPage.tsx', { params: { themeId: '7' }, loggedIn: true }); m.render();
+  m.requests[0].resolve(themeDetail()); m.requests[1].resolve([]); await m.settle();
+  assert.equal(m.doc.title, '테마7');
+  const layout = fs.readFileSync(path.join(root, 'src/widgets/MainLayOut.tsx'), 'utf8');
+  assert.match(layout, /useLayoutEffect\(\(\) => \{[^}]*setUserInfoModalOpen\(false\);[^}]*\}, \[location\.pathname/);
 });

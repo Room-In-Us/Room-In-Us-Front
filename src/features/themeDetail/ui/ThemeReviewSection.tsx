@@ -108,9 +108,13 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
     return () => { active = false; };
   }, [themeId, currentPage, reviewRefetchKey, onReviewCount]);
 
+  // 지금 보는 페이지를 늘 저장한다. 번호를 누를 때만 저장하면 새로 들어와 1페이지를 볼 때 예전 방문 페이지가 남아 복원됨 (#540)
+  useEffect(() => {
+    if (themeId != null) setSavedPage({ themeId, page: currentPage });
+  }, [themeId, currentPage, setSavedPage]);
+
   const selectPage = (page: number) => {
     setPageSelection({ themeId, page });
-    setSavedPage({ themeId, page });
   };
 
   const handlePageClick = (page: number) => {
