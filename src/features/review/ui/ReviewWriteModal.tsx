@@ -50,7 +50,7 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
   const isModalOpen = useRecoilValue(reviewModalState);
   const [reviewData,] = useRecoilState(reviewStateFamily(themeData.themeId));
   const resetReview = useResetRecoilState(reviewStateFamily(themeData.themeId));
-  const [, setIsSubmitting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
   const [errorMessages, setErrorMessages] = useState<string[]>([]);
   // 검증 오류 항목 없이 저장이 실패했을 때 보여 줄 문구 (#500)
@@ -385,7 +385,8 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
           <Btn src={LikeIcon} />
           <ModalTitle>{isEditMode ? "후기 수정하기" : "후기 작성하기"}</ModalTitle>
         </Wrap>
-        <CloseBtn src={CloseIcon} onClick={handleClose} />
+        {/* 저장 중엔 닫기·이전을 막는다. 닫아도 저장은 끝까지 가서, 다시 쓰면 후기가 두 개 생김 (#537) */}
+        <CloseBtn src={CloseIcon} onClick={isSubmitting ? undefined : handleClose} aria-disabled={isSubmitting} />
       </ModalHeader>
 
       <Wrapper>
@@ -411,12 +412,12 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
 
         {reviewSection === "third" && (
           <BtnSection>
-            <PrevBtn onClick={goPrev}>
+            <PrevBtn onClick={isSubmitting ? undefined : goPrev} aria-disabled={isSubmitting}>
               <PrevBtnText>이전</PrevBtnText>
             </PrevBtn>
-            <NextBtn onClick={handleSubmit} $isCompact>
+            <NextBtn onClick={handleSubmit} aria-disabled={isSubmitting} $isCompact>
               <NextBtnText>
-                {isEditMode ? "후기 수정 완료" : "후기 작성 완료"}
+                {isSubmitting ? "저장 중…" : isEditMode ? "후기 수정 완료" : "후기 작성 완료"}
               </NextBtnText>
             </NextBtn>
           </BtnSection>
@@ -509,6 +510,11 @@ const CloseBtn = styled.img`
   width: 1.25em;
   height: 1.25em;
   cursor: pointer;
+
+  &[aria-disabled='true'] {
+    opacity: 0.4;
+    cursor: default;
+  }
 `;
 
 const Wrapper = styled.div`
@@ -552,6 +558,11 @@ const PrevBtn = styled.div`
   box-sizing: border-box;
   cursor: pointer;
 
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
@@ -583,6 +594,11 @@ const NextBtn = styled.div<{ $isCompact?: boolean; $isFirstLast?: boolean }>`
   background: var(--RIU_Primary-Gradient-02, linear-gradient(282deg, #5B6ACC 0%, #718FF2 100%));
   box-sizing: border-box;
   cursor: pointer;
+
+  &[aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
 
   @media (max-width: 1024px) {
   }
