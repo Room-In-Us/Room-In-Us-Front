@@ -47,3 +47,16 @@ test('remembering from an auth page clears an older saved path', () => {
   m.rememberLoginReturnPath();
   assert.equal(m.takeLoginReturnPath(), '/');
 });
+
+test('header login and logout drop a return path left from an abandoned login (#539)', () => {
+  const m = load();
+  m.rememberLoginReturnPath();
+  m.clearLoginReturnPath();
+  assert.equal(m.takeLoginReturnPath(), '/');
+  const header = fs.readFileSync(path.join(root, 'src/shared/components/Header.tsx'), 'utf8');
+  assert.match(header, /if \(path === '\/login'\) clearLoginReturnPath\(\)/);
+  for (const file of ['Header.tsx', 'HeaderProfileModal.tsx']) {
+    const src = fs.readFileSync(path.join(root, 'src/shared/components', file), 'utf8');
+    assert.match(src, /invalidateAuthSession\('logout'\);\s*clearLoginReturnPath\(\);/, file);
+  }
+});

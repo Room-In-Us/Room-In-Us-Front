@@ -9,6 +9,10 @@ export interface ScheduleModalState {
   reservation: ThemeReservationResponse | null;
 }
 
+// 모달 바깥(배경) 클릭 닫기 요청. 저장 안 한 변경이 있으면 모달이 확인창을 먼저 띄운다 (#551)
+export const SCHEDULE_CLOSE_REQUEST = 'riu:schedule-close-request';
+export const requestScheduleClose = () => document.dispatchEvent(new Event(SCHEDULE_CLOSE_REQUEST));
+
 // 모달 상태
 export const scheduleModalState = atom<ScheduleModalState>({
   key: 'scheduleModalState',

@@ -10,6 +10,7 @@ import type { MemberInfoResponse } from "../../features/auth/api/types";
 import { postLogoutAPI } from "../../features/auth/api/authAPI";
 import { clearTrackedUserId, navigateAfterAnalytics } from "../utils/analytics";
 import { clearAuthSession } from "../auth/authSession";
+import { clearLoginReturnPath } from "../utils/loginReturnPath";
 import { getAuthSessionGeneration, invalidateAuthSession, isAuthSessionCurrent } from "../auth/sessionState";
 
 type HeaderProfileModalProps = { visible: boolean };
@@ -35,6 +36,7 @@ function HeaderProfileModal({ visible }: HeaderProfileModalProps) {
   // 로그아웃 함수
   const handleLogout = async () => {
     invalidateAuthSession('logout');
+    clearLoginReturnPath();
     const generation = getAuthSessionGeneration();
     try {
       // 서버 로그아웃

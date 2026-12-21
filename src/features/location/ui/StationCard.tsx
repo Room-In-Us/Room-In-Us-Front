@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import DownArrowIcon from '../../../shared/assets/icons/common/arrow/downArrow.svg?react';
 import AwardsIcon from '../../../shared/assets/icons/common/awards.svg?react';
@@ -52,6 +52,24 @@ function StationCard() {
   // 반응형 함수
   const { isMobile } = useDevice();
 
+  // 정렬 메뉴: 바깥 클릭·ESC로 닫기
+  const sortRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isSortOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (!sortRef.current?.contains(event.target as Node | null)) setIsSortOpen(false);
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsSortOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [isSortOpen]);
+
   // effect가 목록을 비우기 전 렌더에서도 이전 결과를 표시하지 않는다.
   const hasRequiredIds = isZoneId !== null &&
     ((isZoneId > 0 && isZoneId < 17) || selectedRegionId !== null);
@@ -77,6 +95,8 @@ function StationCard() {
       return;
     }
 
+    // 응답 전·실패 시 이전 구역 역 칩이 남지 않게 먼저 비움
+    setStationList([]);
     let isActive = true;
 
     const fetchData = async () => {
@@ -252,7 +272,7 @@ function StationCard() {
           <ListTitleWrapper>
             <ListNumber>매장 목록 &#40;{CapitalStoreCount}&#41;</ListNumber>
             {/* 정렬 버튼 */}
-            <FilterWrapper {...pressable} aria-expanded={isSortOpen} onClick={() => setIsSortOpen((prev) => !prev)}>
+            <FilterWrapper ref={sortRef} {...pressable} aria-expanded={isSortOpen} onClick={() => setIsSortOpen((prev) => !prev)}>
               <FilterName>
                 {sortStatus === 'RECOMMEND' ? '추천 순' : sortStatus === 'MANY_THEME' ? '테마 많은 순' : '가나다 순'}
               </FilterName>

@@ -6,7 +6,7 @@ import { addMonths, format, subMonths } from "date-fns";
 import { getMyReservationsAPI } from "../../api/reservationAPI";
 import ReservedCard from "./ReservedCard";
 import Pen from '../../../../shared/assets/icons/myPage/pen.svg?react';
-import { scheduleModalState } from "../../../schedule/modal/scheduleAtom";
+import { requestScheduleClose, scheduleModalState } from "../../../schedule/modal/scheduleAtom";
 import ScheduleModal from "../../../schedule/ui/ScheduleModal";
 import { parseReservedAt } from '../../../../shared/utils/dataUtils';
 import type { ThemeReservationResponse } from '../../api/types';
@@ -24,7 +24,7 @@ export default function ScheduleSection() {
 
   const setScheduleWriteModal = useSetRecoilState(scheduleModalState);
   const modalState = useRecoilValue(scheduleModalState);
-  const scheduleBackdropClose = useBackdropClose(() => setScheduleWriteModal(prev => ({ ...prev, isOpen: false })));
+  const scheduleBackdropClose = useBackdropClose(requestScheduleClose);
   const loadGeneration = useRef(0);
   // 이번 달 응답을 받기 전에는 「예약된 테마가 없습니다」 대신 로딩을 보여 준다(실패하면 기존처럼 문구).
   const [failedMonth, setFailedMonth] = useState<string>();

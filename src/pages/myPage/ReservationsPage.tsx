@@ -1,7 +1,7 @@
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { navigateBackWithinApp } from "../../shared/utils/navigation";
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import LeftArrow from "../../shared/assets/icons/common/arrow/leftArrow.svg?react";
 import useDevice from "../../shared/hooks/useDevice";
 import CalendarSection from "../../features/mypage/ui/reservations/CalendarSection";
@@ -10,6 +10,7 @@ import { useRecoilValue, useSetRecoilState } from "recoil";
 import { reviewModalState, selectedThemeDataState } from "../../features/themeDetail/model/reviewAtom";
 import ReviewWriteModal from "../../features/review/ui/ReviewWriteModal";
 import { scheduleModalState } from "../../features/schedule/modal/scheduleAtom";
+import { calendarMonthState } from "../../features/mypage/model/reservationAtom";
 
 function ReservationsPage() {
   const navigate = useNavigate();
@@ -19,6 +20,15 @@ function ReservationsPage() {
   const isModalOpen = useRecoilValue(reviewModalState);
   const selectedThemeData = useRecoilValue(selectedThemeDataState);
   const setScheduleModalState = useSetRecoilState(scheduleModalState);
+  const setCalendarMonth = useSetRecoilState(calendarMonthState);
+
+  // 들어올 때마다 달력을 이번 달로. 전에 보던 달이나 탭을 연 날의 달이 남지 않게 한다 (#536)
+  // 달을 맞춘 뒤에 달력·일정을 그려서 옛 달 예약을 한 번 더 조회하지 않는다
+  const [isMonthReady, setIsMonthReady] = useState(false);
+  useLayoutEffect(() => {
+    setCalendarMonth(new Date());
+    setIsMonthReady(true);
+  }, [setCalendarMonth]);
 
   useEffect(() => {
     setScheduleModalState({ isOpen: false, mode: "add", reservation: null });
@@ -42,11 +52,15 @@ function ReservationsPage() {
           <SubText>방탈출 예약을 쉽고 편리하게 도와주는 루미너스입니다 {':)'}</SubText>
         </TitleWrapper>
 
-        {/* 캘린더 영역 */}
-        <CalendarSection />
+        {isMonthReady && (
+          <>
+            {/* 캘린더 영역 */}
+            <CalendarSection />
 
-        {/* 일정 관리 영역 */}
-        <ScheduleSection />
+            {/* 일정 관리 영역 */}
+            <ScheduleSection />
+          </>
+        )}
 
         {/* 모달 전역 렌더링 */}
         {isModalOpen && selectedThemeData && (

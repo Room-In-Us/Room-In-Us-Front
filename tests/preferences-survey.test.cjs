@@ -98,6 +98,7 @@ function mount(relative, { props = {}, values = {}, sharedAtoms, sharedSession, 
       if (id === 'react-dom') return { createPortal: node => node };
       if (id.endsWith('/utils/loginReturnPath')) return { takeLoginReturnPath: () => { const path = returnPath; returnPath = '/'; return path; } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useUnsavedChangesGuard')) return { __esModule: true, default: () => ({ confirmOpen: false, request: action => action(), stay() {}, leave() {}, release: async () => {} }) };
       if (id.endsWith('/auth/sessionState')) return sessionState;
       if (id.includes('app/API')) return { api };
       if (id.includes('/api/') || id.includes('/model/')) return load(path.resolve(path.dirname(filename), id + '.ts'));

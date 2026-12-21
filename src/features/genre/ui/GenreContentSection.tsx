@@ -5,6 +5,7 @@ import { useRecoilState, useRecoilValue } from 'recoil';
 import { activeGenreState, genreFilterState } from '../model/genreAtom';
 import useDevice from "../../../shared/hooks/useDevice";
 import ContentCard from "../../../shared/components/ContentCard";
+import { withThemeLiked } from "../../../shared/utils/dataUtils";
 import { getGenreListAPI } from "../../genre/api/genreAPI";
 import { getRegionAPI, getZoneAPI } from "../../../features/location/api/locationAPI";
 import FilterImg from '../../../shared/assets/icons/genre/filter.svg';
@@ -39,6 +40,9 @@ export default function GenreContentSection() {
 
   // 필터링 상태
   const [themeList, setThemeList] = useState<ThemeResponse[]>([]);
+  const handleLikeChange = useCallback((themeId: ThemeResponse['themeId'], isLiked: boolean) => {
+    setThemeList((list) => withThemeLiked(list, themeId, isLiked));
+  }, []);
   const [isLoading, setIsLoading] = useState(false);
 
   // 지역 필터 관련 상태
@@ -449,6 +453,7 @@ export default function GenreContentSection() {
                   key={items.themeId}
                   data={{ ...items, price: items.price != null ? items.price * headCount : null }}
                   headCount={headCount}
+                  onLikeChange={handleLikeChange}
                 />
               ))}
           </ListWrapper>

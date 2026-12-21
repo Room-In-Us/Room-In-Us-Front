@@ -108,9 +108,13 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
     return () => { active = false; };
   }, [themeId, currentPage, reviewRefetchKey, onReviewCount]);
 
+  // 지금 보는 페이지를 늘 저장한다. 번호를 누를 때만 저장하면 새로 들어와 1페이지를 볼 때 예전 방문 페이지가 남아 복원됨 (#540)
+  useEffect(() => {
+    if (themeId != null) setSavedPage({ themeId, page: currentPage });
+  }, [themeId, currentPage, setSavedPage]);
+
   const selectPage = (page: number) => {
     setPageSelection({ themeId, page });
-    setSavedPage({ themeId, page });
   };
 
   const handlePageClick = (page: number) => {
@@ -128,8 +132,8 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
   const handleReviewStart = () => {
     if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
     if (themeId != null) track('review_write_start', { theme_id: themeId, result: isLoggedIn ? 'success' : 'need_login' });
-    if (isLoggedIn) setModal(true);
-    else setIsLoginModalOpen(true);
+    if (!isLoggedIn) setIsLoginModalOpen(true);
+    else if (themeId != null) setModal(true); // 테마 정보 전엔 열지 않음 (#537), 로그인 안내로 빠지지 않게 (#547)
   };
 
   return (

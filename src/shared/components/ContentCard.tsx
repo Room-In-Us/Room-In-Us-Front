@@ -1,5 +1,5 @@
 import { trackFavorite, trackThemeSelection } from '../utils/analytics';
-import { useState, useEffect, memo } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import PropTypes from 'prop-types';
@@ -27,9 +27,10 @@ type ContentCardProps = {
   listPosition: number;
   type?: string;
   onUnlike?: (themeId: ThemeResponse['themeId'], request: Promise<unknown>) => void;
+  onLikeChange?: (themeId: ThemeResponse['themeId'], isLiked: boolean) => void;
 };
 
-function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }: ContentCardProps) {
+function ContentCard({ data, headCount, type, onUnlike, onLikeChange, listName, listPosition }: ContentCardProps) {
   const {
     themeId,
     locationName,
@@ -41,10 +42,11 @@ function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }
     storeName,
     themeName,
     genreList,
-    price,
     maxHeadcount,
     isLiked,
   } = data;
+  // 0원은 상세 가격표(#516)처럼 가격 없음으로 본다 (#540)
+  const price = data.price != null && data.price > 0 ? data.price : null;
 
   // 로그인 상태 검증
   const isLoggedIn = useAuthSession();
@@ -53,6 +55,8 @@ function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }
   const [imageUrl, setImageUrl] = useState(img);
   const [isHeartActive, setIsHeartActive] = useState(isLoggedIn ? isLiked : false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  // 찜 요청 중에는 다음 클릭을 받지 않아 POST·DELETE가 겹쳐 나가지 않게 한다 (#540)
+  const likePending = useRef(false);
   const setScheduleModalState = useSetRecoilState(scheduleModalState);
 
   // navigate
@@ -96,14 +100,18 @@ function ContentCard({ data, headCount, type, onUnlike, listName, listPosition }
       return;
     }
 
+    if (likePending.current) return;
+    likePending.current = true;
+
     setIsHeartActive(adding);
     const sourcePage = typeof window === 'undefined' ? undefined : window.location?.pathname;
     const updateFavorite = adding ? postThemeLikeAPI : deleteThemeLikeAPI;
     const request = updateFavorite(themeId);
+    // 성공하면 목록 데이터에도 반영해 페이지를 넘겼다 와도 하트가 유지되게 하고, 실패하면 되돌린다 (#540)
     void request.then(
-      () => trackFavorite(themeId, adding, 'success', sourcePage),
-      () => trackFavorite(themeId, adding, 'fail', sourcePage),
-    );
+      () => { trackFavorite(themeId, adding, 'success', sourcePage); onLikeChange?.(themeId, adding); },
+      () => { trackFavorite(themeId, adding, 'fail', sourcePage); setIsHeartActive(!adding); },
+    ).finally(() => { likePending.current = false; });
     if (!adding) onUnlike?.(themeId, request);
   };
 
@@ -247,6 +255,7 @@ ContentCard.propTypes = {
   listName: PropTypes.string.isRequired,
   listPosition: PropTypes.number.isRequired,
   onUnlike: PropTypes.func,
+  onLikeChange: PropTypes.func,
 };
 
 export default memo(ContentCard);
