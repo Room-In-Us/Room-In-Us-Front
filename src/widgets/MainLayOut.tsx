@@ -2,6 +2,7 @@ import { Component, Suspense, useLayoutEffect, type ReactNode } from 'react';
 import { Outlet, useLocation, useMatch } from 'react-router-dom';
 import { useSetRecoilState } from 'recoil';
 import { reviewModalState } from '../features/themeDetail/model/reviewAtom';
+import { userInfoModalState } from '../features/auth/model/authAtom';
 import Header from '../shared/components/Header';
 import Footer from '../shared/components/Footer';
 import styled from 'styled-components';
@@ -47,11 +48,14 @@ function MainLayOut() {
   const isTermsPage = termsPages.includes(location.pathname);
   const isLandingPage = useMatch('/landing') !== null;
   const setReviewModalOpen = useSetRecoilState(reviewModalState);
+  const setUserInfoModalOpen = useSetRecoilState(userInfoModalState);
 
   // 후기 모달을 연 채 뒤로가기 등으로 페이지를 벗어나면 다음 페이지에 빈 모달이 뜨지 않게 닫는다 (#449)
+  // 후기 작성자 정보 모달도 같이 닫는다. 안 닫으면 다음에 여는 테마 상세에 그대로 뜸 (#540)
   useLayoutEffect(() => {
     setReviewModalOpen(false);
-  }, [location.pathname, setReviewModalOpen]);
+    setUserInfoModalOpen(false);
+  }, [location.pathname, setReviewModalOpen, setUserInfoModalOpen]);
 
   return (
     <MainWrapper>

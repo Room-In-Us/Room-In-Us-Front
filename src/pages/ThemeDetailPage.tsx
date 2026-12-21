@@ -99,6 +99,8 @@ function ThemeDetailPage() {
         setThemePrice(priceRes);
         setResolvedThemeId(themeId);
         setSettledThemeId(requestedThemeId);
+        // 앱 안에서 들어와도 주소를 직접 열 때(sharePreview)처럼 탭 제목을 테마 이름으로 (#540)
+        if (detailRes.themeName) document.title = detailRes.themeName;
         if (detailRes.themeId != null && !hasTrackedView.current) {
           hasTrackedView.current = true;
           track('view_theme_detail', {
