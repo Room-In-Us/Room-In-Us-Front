@@ -17,6 +17,7 @@ import type { ScheduleSubmitState } from '../model/types';
 import { parseReservedAt } from '../../../shared/utils/dataUtils';
 import useBodyScrollLock from '../../../shared/hooks/useBodyScrollLock';
 import { pressable } from '../../../shared/utils/pressable';
+import useDialogFocus from '../../../shared/hooks/useDialogFocus';
 
 type ScheduleModalProps = { themeId?: ThemeIdPathParam };
 type ReservationOperation = { generation: number };
@@ -90,6 +91,7 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
 
   // 열린 동안 뒤 화면 스크롤 잠금, ESC로 닫기. 삭제 확인 창이 떠 있으면 그 창만 닫음 (#501)
   useBodyScrollLock();
+  const dialog = useDialogFocus();
   // 저장 안 한 변경이 있으면 닫기 전에 확인 (#551). 처음 만지는 순간의 값을 기준으로 달라졌을 때만 변경으로 본다.
   const baselineRef = useRef<string | null>(null);
   // 날짜만 고르고 시간을 안 골라 reservedAt이 비어 있어도 변경으로 본다
@@ -239,6 +241,7 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
 
   return (
     <ModalWrapper
+      {...dialog}
       $isEdit={mode === "edit"}
       onMouseDownCapture={markTouched}
       onTouchStartCapture={markTouched}

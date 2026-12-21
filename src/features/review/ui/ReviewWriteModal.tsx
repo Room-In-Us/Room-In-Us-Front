@@ -23,6 +23,7 @@ import type { ThemeDetailResponse } from '../../themeDetail/api/types';
 import type { MyReviewPathParam, ThemeReservationResponse } from '../../mypage/api/types';
 import type { ThemeReviewMutationInput, ThemeReviewMutationParticipant } from '../../../shared/types/review';
 import { pressable } from '../../../shared/utils/pressable';
+import useDialogFocus from '../../../shared/hooks/useDialogFocus';
 
 type ReviewWriteModalProps = {
   themeData: ReviewThemeData & {
@@ -49,6 +50,7 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
   // 상태 관리
   const setReviewModalOpen = useSetRecoilState(reviewModalState);
   useBodyScrollLock(); // 작성 중 뒤 화면 스크롤 잠금 (#501)
+  const dialog = useDialogFocus();
   const [reviewSection, setReviewSection] = useRecoilState(reviewSectionState);
   const isModalOpen = useRecoilValue(reviewModalState);
   const [reviewData,] = useRecoilState(reviewStateFamily(themeData.themeId));
@@ -390,6 +392,7 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
 
   return (
     <ModalWrapper
+      {...dialog}
       onMouseDownCapture={markTouched}
       onTouchStartCapture={markTouched}
       onKeyDownCapture={markTouched}

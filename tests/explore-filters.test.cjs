@@ -111,6 +111,7 @@ function mount(relative, { mobile = false, props = {}, ref = null, recoilStore =
       };
       if (id.includes('app/API')) return { api };
       if (id.includes('useDevice')) return { __esModule: true, default: () => ({ isMobile: mobile }) };
+      if (id.includes('useDialogFocus')) return { __esModule: true, default: () => ({}) };
       if (id.includes('useAuthSession')) return { __esModule: true, default: () => false };
       if (id.includes('useDropDown')) return { __esModule: true, default: () => ({
         isOpen: true, toggleDropdown() {}, position: { top: 0, left: 0 },

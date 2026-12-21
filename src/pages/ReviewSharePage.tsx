@@ -17,6 +17,7 @@ import type { ChangeEvent } from 'react';
 import type { Location } from 'react-router-dom';
 import type { MyReviewListItem, ThemeReservationResponse } from '../features/mypage/api/types';
 import type { ReviewDraftState } from '../features/themeDetail/model/reviewAtom';
+import useDialogFocus from '../shared/hooks/useDialogFocus';
 
 type TemplateId = 'center-badge' | 'bottom-record' | 'poster' | 'corner-stamp' | 'date-card' | 'minimal' | 'score-grid' | 'film';
 const templateCodes: Record<TemplateId, string> = {
@@ -273,6 +274,7 @@ function ReviewSharePage() {
 
   // 공유 모달이 열린 동안 뒤 화면 스크롤 잠금, ESC로 닫기 (#538)
   useBodyScrollLock(isShareModalOpen);
+  const shareDialog = useDialogFocus(isShareModalOpen);
   const handleEscape = useRef(() => {});
   useEffect(() => {
     if (!isShareModalOpen) return undefined;
@@ -551,7 +553,7 @@ function ReviewSharePage() {
 
       {isShareModalOpen && (
         <ModalBackdrop onClick={handleCloseShareModal}>
-          <ShareModal onClick={(event) => event.stopPropagation()}>
+          <ShareModal {...shareDialog} onClick={(event) => event.stopPropagation()}>
             <ModalTop>
               <ModalHeader>
                 <ModalTitle>후기 공유</ModalTitle>
@@ -561,7 +563,7 @@ function ReviewSharePage() {
                   다른 앱으로 바로 공유할 수 있어요.
                 </ModalDescription>
               </ModalHeader>
-              <ModalCloseButton type="button" onClick={handleCloseShareModal} disabled={isSharePending}>
+              <ModalCloseButton type="button" aria-label="닫기" onClick={handleCloseShareModal} disabled={isSharePending}>
                 <StyledCloseIcon />
               </ModalCloseButton>
             </ModalTop>
