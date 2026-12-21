@@ -556,7 +556,7 @@ function ReviewSharePage() {
               <ModalHeader>
                 <ModalTitle>후기 공유</ModalTitle>
                 <ModalDescription>
-                  현재 선택한 템플릿을 이미지로 저장·복사하거나,
+                  현재 선택한 템플릿을 이미지로 <span style={{ whiteSpace: 'nowrap' }}>저장·복사하거나,</span>{' '}
                   <br />
                   다른 앱으로 바로 공유할 수 있어요.
                 </ModalDescription>
@@ -1103,6 +1103,13 @@ const ModalDescription = styled.p`
   font-family: Pretendard-Medium;
   font-size: 0.875rem;
   line-height: 1.5;
+  word-break: keep-all;
+
+  @media (max-width: 768px) {
+    br {
+      display: none;
+    }
+  }
 `;
 
 const ShareOptionGrid = styled.div`
