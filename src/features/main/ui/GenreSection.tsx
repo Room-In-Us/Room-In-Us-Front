@@ -21,7 +21,7 @@ import { Pagination } from 'swiper/modules';
 import "swiper/css";
 import "swiper/css/pagination";
 import { mainActiveGenreState } from "../../genre/model/genreAtom";
-import { getGenreListAPI } from "../../genre/api/genreAPI";
+import { getMainGenreListAPI } from "../../genre/api/genreAPI";
 import Loading from "../../../shared/components/Loading";
 import NoDataImg from "../../../shared/assets/images/common/noData/noDataImageLarge.png";
 
@@ -57,7 +57,7 @@ function GenreSection() {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const response = await getGenreListAPI(activeGenre, headCount, 1, 8);
+        const response = await getMainGenreListAPI(activeGenre, headCount, 8);
         if (ignore) return;
         setThemeList(response.contents);
       } catch (error) {

@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom';
 import styled, { css } from 'styled-components';
 import ThumbnailImg from '../shared/assets/images/common/thumbnailImg.png';
 import ShareIcon from '../shared/assets/icons/themeDetail/shareIcon.svg?react';
+import DownloadIcon from '../shared/assets/icons/common/downloadIcon.svg?react';
 import CopyIcon from '../shared/assets/icons/location/copyIcon.svg?react';
 import CloseIcon from '../shared/assets/icons/common/cancelIcon.svg?react';
 import WatermarkLogo from '../shared/assets/icons/landing/landingTextLogo1.svg?react';
@@ -55,6 +56,7 @@ type ShareDisplayData = {
 };
 type TemplateContentProps = { templateId: TemplateId; data: ShareDisplayData; backgroundImage: string; compact?: boolean };
 type ShareOperation = { generation: number };
+const CONTEXT_IMAGE_DELAY_MS = 400;
 
 const TEMPLATE_THUMB_SIZE = 96;
 
@@ -120,6 +122,9 @@ function ReviewSharePage() {
   const [shareMessage, setShareMessage] = useState('');
   const [shareMessageTone, setShareMessageTone] = useState<ShareMessageTone>('default');
   const [previewSceneSize, setPreviewSceneSize] = useState(0);
+  // 우클릭 「이미지 복사·저장」용 PNG. 마우스를 미리보기에 올렸을 때부터만 만들어 모바일엔 비용이 없다.
+  const [wantsContextImage, setWantsContextImage] = useState(false);
+  const [contextImageUrl, setContextImageUrl] = useState('');
 
   const selected = templates.find((template) => template.id === selectedTemplate) ?? templates[0];
   const reviewData = state?.reviewData ?? null;
@@ -236,6 +241,29 @@ function ReviewSharePage() {
       resizeObserver.disconnect();
     };
   }, []);
+
+  useEffect(() => {
+    if (!wantsContextImage || !displayData) return undefined;
+    let cancelled = false;
+    let objectUrl = '';
+    // 템플릿·사진이 바뀌면 이전 이미지는 지우고, 잠깐 기다린 뒤 한 번만 다시 만든다.
+    setContextImageUrl('');
+    const timer = window.setTimeout(() => {
+      if (!previewRef.current) return;
+      exportReviewImage(previewRef.current, () => !cancelled).then((blob) => {
+        if (!blob || cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setContextImageUrl(objectUrl);
+      }, () => {
+        // 만들지 못하면 우클릭 메뉴만 안 나올 뿐이라 조용히 넘어간다.
+      });
+    }, CONTEXT_IMAGE_DELAY_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [wantsContextImage, exportContext, displayData]);
 
   useEffect(() => {
     return () => {
@@ -464,6 +492,7 @@ function ReviewSharePage() {
             <PanelLabel>미리보기</PanelLabel>
             <TemplateName>{selected.name}</TemplateName>
           </PreviewHeader>
+          <PreviewFrame onPointerEnter={(event) => { if (event.pointerType === 'mouse') setWantsContextImage(true); }}>
           <RecordCanvas ref={previewRef}>
             <CanvasBackgroundImage
               src={backgroundImage}
@@ -477,6 +506,8 @@ function ReviewSharePage() {
             </Overlay>
             <Watermark aria-hidden="true" />
           </RecordCanvas>
+          {contextImageUrl && <ContextImage src={contextImageUrl} alt="후기 공유 이미지" draggable="false" />}
+          </PreviewFrame>
         </PreviewPanel>
 
         <TemplatePanel>
@@ -525,7 +556,7 @@ function ReviewSharePage() {
               <ModalHeader>
                 <ModalTitle>후기 공유</ModalTitle>
                 <ModalDescription>
-                  현재 선택한 템플릿을 이미지로 저장·복사하거나,
+                  현재 선택한 템플릿을 이미지로 <span style={{ whiteSpace: 'nowrap' }}>저장·복사하거나,</span>{' '}
                   <br />
                   다른 앱으로 바로 공유할 수 있어요.
                 </ModalDescription>
@@ -546,7 +577,6 @@ function ReviewSharePage() {
                   <StyledShareIcon2 />
                 </ShareOptionIconWrapper>
                 <ShareOptionTitle>다른 앱으로 공유</ShareOptionTitle>
-                <ShareOptionDescription>현재 템플릿을 원하는 앱으로 바로 공유할 수 있어요.</ShareOptionDescription>
               </ShareOptionButton>
 
               <ShareOptionButton
@@ -559,7 +589,6 @@ function ReviewSharePage() {
                   <StyledDownloadIcon />
                 </ShareOptionIconWrapper>
                 <ShareOptionTitle>이미지 다운로드</ShareOptionTitle>
-                <ShareOptionDescription>현재 템플릿을 PNG 이미지로 저장해요.</ShareOptionDescription>
               </ShareOptionButton>
 
               <ShareOptionButton
@@ -569,10 +598,9 @@ function ReviewSharePage() {
                 $variant="download"
               >
                 <ShareOptionIconWrapper $variant="download">
-                  <StyledDownloadIcon />
+                  <StyledCopyIcon />
                 </ShareOptionIconWrapper>
                 <ShareOptionTitle>이미지 복사</ShareOptionTitle>
-                <ShareOptionDescription>현재 템플릿을 클립보드에 복사해 바로 붙여 넣을 수 있어요.</ShareOptionDescription>
               </ShareOptionButton>
             </ShareOptionGrid>
 
@@ -909,6 +937,21 @@ const TemplateName = styled.div`
   font-size: 0.875rem;
 `;
 
+const PreviewFrame = styled.div`
+  position: relative;
+`;
+
+// 투명한 PNG를 미리보기 위에 겹쳐 두어 브라우저 우클릭 메뉴에 이미지 복사·저장이 나오게 한다.
+const ContextImage = styled.img`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  user-select: none;
+  z-index: 2;
+`;
+
 const RecordCanvas = styled.div`
   aspect-ratio: 1 / 1;
   width: 100%;
@@ -996,6 +1039,7 @@ const ModalBackdrop = styled.div`
 
 const ShareModal = styled.div`
   width: 25rem;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
@@ -1005,7 +1049,7 @@ const ShareModal = styled.div`
   box-sizing: border-box;
 
   @media (max-width: 768px) {
-    width: 18.75rem;
+    width: 22rem;
     padding: 1.25rem;
   }
 `;
@@ -1059,28 +1103,31 @@ const ModalDescription = styled.p`
   font-family: Pretendard-Medium;
   font-size: 0.875rem;
   line-height: 1.5;
+  word-break: keep-all;
+
+  @media (max-width: 768px) {
+    br {
+      display: none;
+    }
+  }
 `;
 
 const ShareOptionGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.875rem;
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
 `;
 
 const ShareOptionButton = styled.button<{ $variant: ShareVariant }>`
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.875rem 0.375rem;
   border: 1px solid ${({ $variant }) => ($variant === 'instagram' ? '#F1D7E4' : '#D9E0FF')};
   border-radius: 0.625rem;
   background: ${({ $variant }) => ($variant === 'instagram' ? '#FFF8FB' : '#F5F7FF')};
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   opacity: ${({ disabled }) => (disabled ? 0.55 : 1)};
   box-sizing: border-box;
@@ -1106,7 +1153,16 @@ const StyledShareIcon2 = styled(ShareIcon)`
   }
 `;
 
-const StyledDownloadIcon = styled(CopyIcon)`
+const StyledDownloadIcon = styled(DownloadIcon)`
+  width: 1.125rem;
+  height: 1.125rem;
+
+  path {
+    fill: #717486;
+  }
+`;
+
+const StyledCopyIcon = styled(CopyIcon)`
   width: 1.125rem;
   height: 1.125rem;
 
@@ -1118,14 +1174,9 @@ const StyledDownloadIcon = styled(CopyIcon)`
 const ShareOptionTitle = styled.div`
   color: var(--RIU_Monochrome-500, #515467);
   font-family: Pretendard-Bold;
-  font-size: 0.9375rem;
-`;
-
-const ShareOptionDescription = styled.div`
-  color: var(--RIU_Monochrome-100, #818496);
-  font-family: Pretendard-Medium;
-  font-size: 0.75rem;
-  line-height: 1.45;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  word-break: keep-all;
 `;
 
 const ShareStatus = styled.div<{ $tone: ShareMessageTone }>`

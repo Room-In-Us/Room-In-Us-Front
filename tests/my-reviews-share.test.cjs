@@ -377,7 +377,7 @@ test('proxy failure retains direct-image preview and retries the original image 
   }); m.render(); await m.settle();
   previewImage(m).props.onError(); await m.settle(); assert.equal(previewImage(m).props.src, url);
   m.click('공유하기');
-  const pending = m.click('이미지 다운로드현재 템플릿을 PNG 이미지로 저장해요.'); await m.settle();
+  const pending = m.click('이미지 다운로드'); await m.settle();
   assert.deepEqual(m.imageRequests.map(request => request.url), [`/api/image-proxy?url=${encodeURIComponent(url)}`, url]);
   assert.ok(m.snapshots[0].querySelectorAll('img').every(image => image.src.startsWith('data:image/png;base64,')));
   assert.equal(image.src, url);
@@ -397,9 +397,9 @@ test('4-29 upload keeps object URL replacement/cleanup and resize-listener fallb
   m.unmount(); assert.ok(m.revokedUrls.includes('blob:mock-2')); assert.equal(m.listeners.get('resize').size, 0);
 });
 
-const downloadButton = '이미지 다운로드현재 템플릿을 PNG 이미지로 저장해요.';
-const copyButton = '이미지 복사현재 템플릿을 클립보드에 복사해 바로 붙여 넣을 수 있어요.';
-const nativeShareButton = '다른 앱으로 공유현재 템플릿을 원하는 앱으로 바로 공유할 수 있어요.';
+const downloadButton = '이미지 다운로드';
+const copyButton = '이미지 복사';
+const nativeShareButton = '다른 앱으로 공유';
 
 test('4-29 PNG download preserves 1080px export options, filename, pending/close behavior and blob cleanup', async () => {
   const m = mount(sharePage, { routeState: { reviewData: { ...shareData(), themeName: '테마 ! 이름' } } }); m.render(); await m.settle();
