@@ -1,6 +1,11 @@
 import { createGlobalStyle } from 'styled-components';
 
+/*
+ * 라이브러리 CSS(react-datepicker.css)는 lazy 페이지와 함께 뒤늦게 로드되어 같은 우선순위면 이 스타일을 덮어씀 (#549).
+ * 로드 순서와 상관없이 이기도록 팝업(.react-datepicker-popper) 안쪽으로 한정해 우선순위를 높임.
+ */
 const DatePickerGlobalStyle = createGlobalStyle`
+  .react-datepicker-popper {
   /* 전체 박스 */
   .react-datepicker {
     z-index: 9999;
@@ -107,6 +112,7 @@ const DatePickerGlobalStyle = createGlobalStyle`
     color: #c4c6d1 !important;
     background-color: transparent !important;
     cursor: default;
+  }
   }
 `;
 
