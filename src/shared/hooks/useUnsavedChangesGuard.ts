@@ -109,7 +109,9 @@ export default function useUnsavedChangesGuard(dirty: boolean) {
         pending.current = () => {
           bypass.current = true;
           armedHref.current = null;
-          window.history.back();
+          // 주소로 바로 들어와 앱 안 이전 화면이 없으면 뒤로 가도 그대로라 마이페이지로 보낸다 (#559)
+          if ((window.history.state?.idx ?? 0) === 0) navigator.replace('/mypage');
+          else window.history.back();
         };
         setConfirmOpen(true);
       } else {

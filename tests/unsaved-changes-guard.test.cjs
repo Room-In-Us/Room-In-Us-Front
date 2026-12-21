@@ -56,3 +56,9 @@ test('every edit screen asks before leaving unsaved changes (#551)', () => {
   // 후기 완료 화면은 이미 저장된 상태
   assert.match(read('src/features/review/ui/ReviewWriteModal.tsx'), /reviewSection !== 'last'/);
 });
+
+test('back → 나가기 with no earlier in-app page goes to /mypage instead of staying (#559)', () => {
+  const hook = read('src/shared/hooks/useUnsavedChangesGuard.ts');
+  assert.match(hook, /window\.history\.state\?\.idx \?\? 0\) === 0\) navigator\.replace\('\/mypage'\)/);
+  assert.match(hook, /else window\.history\.back\(\)/);
+});
