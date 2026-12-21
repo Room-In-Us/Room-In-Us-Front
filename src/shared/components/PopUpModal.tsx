@@ -5,6 +5,7 @@ import Cancel from '../assets/icons/common/cancelIconColor.svg?react';
 import { createPortal } from "react-dom";
 import type { MouseEventHandler, ReactNode } from "react";
 import { pressable } from '../utils/pressable';
+import useDialogFocus from '../hooks/useDialogFocus';
 
 type PopUpModalProps = {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export default function PopUpModal({
   cancelText = "취소",
   showCancel = true,
 }: PopUpModalProps) {
+  const dialog = useDialogFocus(isOpen);
   if (!isOpen) return null;
 
   // subMessage가 줄바꿈으로 구분된 문자열인 경우 배열로 변환
@@ -40,7 +42,7 @@ export default function PopUpModal({
 
   const modalNode = (
     <Backdrop onClick={(e) => e.stopPropagation()}>
-      <Wrapper $hasList={!!displayList}>
+      <Wrapper {...dialog} $hasList={!!displayList}>
         <PopUpHeader>
           <PopUpNameWrapper>
             {title === "알림" ? (

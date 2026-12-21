@@ -68,6 +68,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
         useRecoilValue: key => atoms[key], useSetRecoilState: setter, useRecoilState: key => [atoms[key], setter(key)],
       };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useDialogFocus')) return { __esModule: true, default: () => ({}) };
       if (id.endsWith('/hooks/useUnsavedChangesGuard')) return { __esModule: true, default: () => ({ confirmOpen: false, request: action => action(), stay() {}, leave() {}, release: async () => {} }) };
       if (id.endsWith('/hooks/useBodyScrollLock')) return { __esModule: true, default: () => {} };
       if (id.includes('app/API')) return { api };

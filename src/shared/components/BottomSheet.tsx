@@ -10,6 +10,7 @@ import type { RegionId } from '../../features/location/api/types';
 import type { ThemeSortOption } from '../types/theme';
 import type { FilterValues, FilterZone, RegionFilterDraft, RegionFilterValues, RegionSelectionProps } from './filter/filterTypes';
 import { pressable } from '../utils/pressable';
+import useDialogFocus from '../hooks/useDialogFocus';
 
 type RegionSheetProps = Pick<RegionSelectionProps,
   'regions' | 'zones' | 'selectedRegion' | 'selectedZones' | 'activeRegionId' | 'isAllZoneSelected'
@@ -135,6 +136,7 @@ export default function BottomSheet(props: BottomSheetProps) {
     });
   };
 
+  const dialog = useDialogFocus(isOpen);
   if (!isOpen) return null;
 
   const handleReset = () => {
@@ -167,7 +169,7 @@ export default function BottomSheet(props: BottomSheetProps) {
   // 지역 화면 바텀시트(z 2990) 안에서 열려도 헤더를 덮도록 body에 그린다 (#515)
   return createPortal(
     <Overlay onClick={onClose}>
-      <Sheet onClick={(e) => e.stopPropagation()}>
+      <Sheet {...dialog} onClick={(e) => e.stopPropagation()}>
         <Container>
           <TopWrapper>
             <SheetBar />

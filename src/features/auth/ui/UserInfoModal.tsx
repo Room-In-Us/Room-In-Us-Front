@@ -16,6 +16,7 @@ import Loading from "../../../shared/components/Loading";
 import type { MemberPreferenceResponse } from "../../../shared/types/preference";
 import type { MemberIdPathParam } from "../api/types";
 import { pressable } from '../../../shared/utils/pressable';
+import useDialogFocus from '../../../shared/hooks/useDialogFocus';
 
 type UserInfoPreferences = Omit<MemberPreferenceResponse, 'memberId'>;
 
@@ -29,6 +30,7 @@ function UserInfoModal() {
   const [resolvedUserId, setResolvedUserId] = useState<MemberIdPathParam | null>(null);
   const requestGeneration = useRef(0);
   const currentUserId = useRef(userId);
+  const dialog = useDialogFocus();
   currentUserId.current = userId;
 
   // effect 실행 전 렌더에서도 이전 회원의 성향을 표시하지 않는다.
@@ -99,7 +101,7 @@ function UserInfoModal() {
   }, [userId]);
 
   return (
-    <ModalWrapper>
+    <ModalWrapper {...dialog}>
       {/* 헤더 영역 */}
       <ModalHeader>
         <Wrap>

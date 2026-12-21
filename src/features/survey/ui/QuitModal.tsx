@@ -9,6 +9,7 @@ import { surveySectionState, surveyState, modalState } from '../model/surveyAtom
 import { patchPreferencesAPI } from '../api/surveyAPI';
 import type { PatchMemberPreferenceRequest } from '../../../shared/types/preference';
 import { pressable } from '../../../shared/utils/pressable';
+import useDialogFocus from '../../../shared/hooks/useDialogFocus';
 
 function QuitModal() {
   // 상태 관리
@@ -22,6 +23,7 @@ function QuitModal() {
   // 성향조사 제출 핸들러
   // 저장 연타로 PATCH가 두 번 나가지 않게 동기적으로 잠근다 (#500)
   const isSubmitting = useRef(false);
+  const dialog = useDialogFocus();
   const handleSubmitSurvey = async () => {
     if (isSubmitting.current) return;
     isSubmitting.current = true;
@@ -52,7 +54,7 @@ function QuitModal() {
   };
 
   return (
-    <ModalWrapper>
+    <ModalWrapper {...dialog}>
       <HeaderWrapper>
         <CautionWrapper>
           <StyledCautionIcon />
