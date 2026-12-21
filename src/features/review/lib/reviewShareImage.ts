@@ -53,7 +53,9 @@ async function fetchImage(imageUrl: string, isCurrent: () => boolean): Promise<s
       });
       if (!response.ok) continue;
       const blob = await response.blob();
-      if (!blob.type.startsWith('image/') || !blob.size || blob.size > MAX_IMAGE_BYTES) continue;
+      // 크기 제한은 외부 이미지에만. 내 기기에서 고른 사진(blob:)은 고화소 원본도 그대로 쓴다 (#538)
+      const tooLarge = blob.size > MAX_IMAGE_BYTES && !candidate.startsWith('blob:');
+      if (!blob.type.startsWith('image/') || !blob.size || tooLarge) continue;
       return await readBlob(blob);
     } catch {
       // 프록시가 실패해도 CORS를 허용하는 원본 이미지는 직접 읽을 수 있다.

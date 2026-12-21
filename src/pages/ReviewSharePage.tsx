@@ -10,6 +10,7 @@ import WatermarkLogo from '../shared/assets/icons/landing/landingTextLogo1.svg?r
 import { formatDateToDot, mapReviewRecommendedHeadcount, reviewEnumConversion } from '../shared/utils/dataUtils';
 import { exportReviewImage, toProxyImageUrl } from '../features/review/lib/reviewShareImage';
 import NotFoundPage from './NotFoundPage';
+import useBodyScrollLock from '../shared/hooks/useBodyScrollLock';
 
 import type { ChangeEvent } from 'react';
 import type { Location } from 'react-router-dom';
@@ -242,6 +243,16 @@ function ReviewSharePage() {
     };
   }, [uploadedImage]);
 
+  // 공유 모달이 열린 동안 뒤 화면 스크롤 잠금, ESC로 닫기 (#538)
+  useBodyScrollLock(isShareModalOpen);
+  const handleEscape = useRef(() => {});
+  useEffect(() => {
+    if (!isShareModalOpen) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') handleEscape.current(); };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isShareModalOpen]);
+
   // 화면 이동 때 넘겨받은 후기가 없으면(새로고침·주소 직접 입력·링크 공유) 예시 대신 404 (#461)
   if (!displayData) return <NotFoundPage />;
 
@@ -256,6 +267,7 @@ function ReviewSharePage() {
 
   const handleUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
+    event.target.value = ''; // 같은 사진을 다시 골라도 change가 오게 비움 (#538)
     if (!file) return;
 
     const nextUrl = URL.createObjectURL(file);
@@ -281,6 +293,7 @@ function ReviewSharePage() {
     setIsShareModalOpen(false);
     updateShareMessage('');
   };
+  handleEscape.current = handleCloseShareModal;
 
   const exportCurrentPreview = async (operation: ShareOperation) => {
     if (!isCurrentExport(operation)) return null;
@@ -432,7 +445,8 @@ function ReviewSharePage() {
             >
               테마 사진
             </SegmentButton>
-            <UploadButton $active={backgroundMode === 'upload'}>
+            {/* 이미 올린 사진이 있으면 누르기만 해도 그 사진으로 돌아감 (#538) */}
+            <UploadButton $active={backgroundMode === 'upload'} onClick={() => { if (uploadedImage) setBackgroundMode('upload'); }}>
               사진 업로드
               <FileInput type="file" accept="image/*" onChange={handleUpload} />
             </UploadButton>
