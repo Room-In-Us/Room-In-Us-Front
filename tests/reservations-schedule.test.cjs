@@ -211,7 +211,7 @@ test('4-23 detail preview uses nested location and retains empty-image undefined
   for (const img of ['detail.png', '']) {
     const { m } = itemSection({ themeId: '7' }); assert.equal(m.requests[0].url, 'themes/7');
     m.requests[0].resolve(detail(img)); await m.settle();
-    const props = m.children('ReservedCard')[0].props; assert.equal(props.data.themeId, 7); assert.equal(props.data.locationName, '홍대'); assert.equal(props.data.themeImg, img || undefined);
+    const props = m.children('ReservedCard')[0].props; assert.equal(props.data.themeId, 7); assert.equal(props.data.locationName, '홍대'); assert.equal(props.data.storeName, '매장'); assert.equal(props.data.themeImg, img || undefined);
     const preview = mount(cards('ReservedCard'), { props }); preview.render(); await preview.settle();
     const src = preview.nodes(n => n.type === 'img')[0].props.src;
     if (img) assert.equal(src, img); else assert.match(src, /thumbnailImg.png$/);
@@ -385,7 +385,9 @@ test('4-24 month list fetches previous/current/next together, shows loading befo
 test('4-24 reservations page preserves responsive navigation, schedule reset and review theme mapping', () => {
   for (const isMobile of [false, true]) {
     const data = { ...reservation(), themeImg: null };
-    const m = mount('src/pages/myPage/ReservationsPage.tsx', { isMobile, values: { reviewModalState: true, selectedThemeDataState: { data, img: null }, scheduleModalState: { isOpen: true, mode: 'edit', reservation: data } } }); m.render();
+    const m = mount('src/pages/myPage/ReservationsPage.tsx', { isMobile, values: { reviewModalState: true, selectedThemeDataState: { data, img: null }, scheduleModalState: { isOpen: true, mode: 'edit', reservation: data }, calendarMonthState: new Date(2020, 2, 1) } }); m.render();
+    // #536 예전에 보던 달은 버리고 이번 달로 맞춘 뒤에 달력·일정을 그린다
+    assert.equal(m.children('CalendarSection').length, 0); assert.equal(m.atoms.calendarMonthState.getMonth(), new Date().getMonth()); assert.equal(m.atoms.calendarMonthState.getFullYear(), new Date().getFullYear()); m.render();
     assert.equal(m.children('CalendarSection').length, 1); assert.equal(m.children('ScheduleSection').length, 1);
     assert.deepEqual(plain(m.atoms.scheduleModalState), { isOpen: false, mode: 'add', reservation: null });
     assert.deepEqual(plain(m.children('ReviewWriteModal')[0].props.themeData), { ...data, img: null });
