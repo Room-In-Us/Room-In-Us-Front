@@ -18,6 +18,7 @@ import { postLogoutAPI } from '../../features/auth/api/authAPI';
 import useAuthSession from '../hooks/useAuthSession';
 import { clearTrackedUserId, navigateAfterAnalytics, track } from '../utils/analytics';
 import { clearAuthSession } from '../auth/authSession';
+import { clearLoginReturnPath } from '../utils/loginReturnPath';
 import { getAuthSessionGeneration, invalidateAuthSession, isAuthSessionCurrent } from '../auth/sessionState';
 
 type HeaderProps = Record<string, never>;
@@ -44,6 +45,7 @@ function Header() {
   // 페이지 이동
   const handleNavigation = (path: string, menuName?: string) => {
     if (menuName) track('click_header_menu', { menu_name: menuName });
+    if (path === '/login') clearLoginReturnPath(); // 헤더에서 직접 로그인하면 예전 복귀 경로 대신 홈으로 (#539)
     navigate(path);
     setIsVisibleMenu(false);
   };
@@ -123,6 +125,7 @@ function Header() {
   // 로그아웃 함수
   const handleLogout = async () => {
     invalidateAuthSession('logout');
+    clearLoginReturnPath();
     const generation = getAuthSessionGeneration();
     try {
       // 서버 로그아웃
