@@ -7,7 +7,7 @@ import MarkerIcon from '../shared/assets/icons/location/markerIcon.svg?react';
 import ArrowIcon from '../shared/assets/icons/common/arrow/rightArrow.svg?react';
 import StationCard from '../features/location/ui/StationCard';
 import StoreCard from '../features/location/ui/StoreCard';
-import { useRecoilState, useRecoilValue } from 'recoil';
+import { useRecoilState, useRecoilValue, useResetRecoilState } from 'recoil';
 import {
   stationCardVisible,
   storeCardVisible,
@@ -20,6 +20,8 @@ import {
   selectedLocationRegionId,
   locationStoreId,
   storeInfoList,
+  centerLatAndLng,
+  zoomLevel,
 } from '../features/location/model/locationAtom';
 import { getLocationZonesAPI } from '../features/location/api/locationAPI';
 import useDevice from '../shared/hooks/useDevice';
@@ -66,17 +68,23 @@ function LocationPage() {
   const storeId = useRecoilValue(locationStoreId);
   const storeList = useRecoilValue(storeInfoList);
   const navigationType = useNavigationType();
+  const [mapCenter, setMapCenter] = useRecoilState(centerLatAndLng);
+  const [mapZoom, setMapZoom] = useRecoilState(zoomLevel);
+  const resetMapCenter = useResetRecoilState(centerLatAndLng);
+  const resetMapZoom = useResetRecoilState(zoomLevel);
 
   // 메뉴·메인 버튼으로 새로 들어오면 보던 카드를 닫고 지역 홈부터. 보던 곳은 토스트로 바로가기(#553). 뒤로가기(POP)는 그대로(#489)
-  const [resumeCard, setResumeCard] = useState<{ name: string; isStore: boolean } | null>(null);
+  const [resumeCard, setResumeCard] = useState<{ name: string; isStore: boolean; center: typeof mapCenter; zoom: number } | null>(null);
   useEffect(() => {
     if (navigationType === 'POP' || !(isStationCardVisible || isStoreCardVisible)) return;
     const storeName = isStoreCardVisible ? storeList.find((s) => s.storeId === storeId)?.storeName : null;
     const name = storeName ?? selectedZoneName;
     setIsStationCardVisible(false);
     setIsStoreCardVisible(false);
+    resetMapCenter(); // 지도도 처음 위치로 (#557)
+    resetMapZoom();
     // 메인에서 구역을 골라 들어온 경우는 그 구역을 보여 주므로 안내하지 않음
-    if (!location.state && name) setResumeCard({ name, isStore: isStoreCardVisible });
+    if (!location.state && name) setResumeCard({ name, isStore: isStoreCardVisible, center: mapCenter, zoom: mapZoom });
     // 처음 진입할 때 한 번만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -89,6 +97,8 @@ function LocationPage() {
     if (!resumeCard) return;
     if (resumeCard.isStore) setIsStoreCardVisible(true);
     else setIsStationCardVisible(true);
+    setMapCenter(resumeCard.center);
+    setMapZoom(resumeCard.zoom);
     setResumeCard(null);
   };
 

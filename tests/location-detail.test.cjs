@@ -96,6 +96,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
           return [atoms[key], setters.get(key)];
         },
         useRecoilValue: key => atoms[key],
+        useResetRecoilState: key => () => setAtom(key, { centerLatAndLng: { lat: 37.5642135, lng: 127.0016985 }, zoomLevel: 12 }[key]),
       };
       if (id === 'react-router-dom') return {
         useLocation: () => ({ state: routeState }), useNavigationType: () => navType, useNavigate: () => (...args) => navigation.push(args),
@@ -422,16 +423,19 @@ test('#535 map re-applies zoom on every zone/store selection even when the zoom 
   assert.deepEqual(zooms, [12, 18, 18]);
 });
 
-test('#553 new entry closes the open store/zone card and offers a resume toast; back (POP) keeps it', async () => {
-  const open = { storeCardVisible: true, locationStoreId: 5, zoneName: '홍대', storeInfoList: [{ storeId: 5, storeName: '홍대 1호점' }] };
+test('#553 #557 new entry closes the open store/zone card and offers a resume toast; back (POP) keeps it', async () => {
+  const open = { centerLatAndLng: { lat: 37.55, lng: 126.92 }, zoomLevel: 18, storeCardVisible: true, locationStoreId: 5, zoneName: '홍대', storeInfoList: [{ storeId: 5, storeName: '홍대 1호점' }] };
   const back = mount('page', { initialAtoms: open }); back.render(); await back.settle();
   assert.equal(back.atoms.storeCardVisible, true); assert.equal(back.text().includes('보던 중이었어요'), false);
 
   const m = mount('page', { navType: 'PUSH', initialAtoms: open }); m.render(); await m.settle();
   assert.equal(m.atoms.storeCardVisible, false); assert.equal(m.atoms.stationCardVisible, false);
   assert.equal(m.text().includes('홍대 1호점 보던 중이었어요'), true);
+  assert.deepEqual(plain(m.atoms.centerLatAndLng), { lat: 37.5642135, lng: 127.0016985 }); assert.equal(m.atoms.zoomLevel, 12); // #557
+  assert.deepEqual(plain(back.atoms.centerLatAndLng), { lat: 37.55, lng: 126.92 }); assert.equal(back.atoms.zoomLevel, 18);
   m.clickText('바로가기'); await m.settle();
   assert.equal(m.atoms.storeCardVisible, true); assert.equal(m.text().includes('보던 중이었어요'), false);
+  assert.deepEqual(plain(m.atoms.centerLatAndLng), { lat: 37.55, lng: 126.92 }); assert.equal(m.atoms.zoomLevel, 18);
 
   const zoneOnly = mount('page', { navType: 'PUSH', initialAtoms: { stationCardVisible: true, zoneName: '강남' } }); zoneOnly.render(); await zoneOnly.settle();
   assert.equal(zoneOnly.atoms.stationCardVisible, false); assert.equal(zoneOnly.text().includes('강남 보던 중이었어요'), true);
