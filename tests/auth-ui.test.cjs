@@ -51,6 +51,7 @@ function mount(relative, { values = {}, props = {}, sharedAtoms, isMobile = fals
       if (id === 'react-router-dom') return { useNavigate: () => navigate, useSearchParams: () => [new URLSearchParams(search)] };
       if (id === 'recoil') return { atom(config) { if (!Object.hasOwn(atoms, config.key)) atoms[config.key] = structuredClone(config.default); return config.key; }, useRecoilState: key => [atoms[key], setter(key)], useRecoilValue: key => atoms[key], useSetRecoilState: setter };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useUnsavedChangesGuard')) return { __esModule: true, default: () => ({ confirmOpen: false, request: action => action(), stay() {}, leave() {}, release: async () => {} }) };
       if (id.endsWith('/hooks/useAuthSession')) return { __esModule: true, default: () => load(path.join(root, 'src/shared/auth/sessionState.ts')).getAuthSessionSnapshot() };
       if (id.endsWith('/auth/sessionState')) return load(path.resolve(path.dirname(filename), id + '.ts'));
       if (id.endsWith('/auth/authSession')) return { checkAuthSession: config => {

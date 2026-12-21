@@ -15,6 +15,8 @@ import useBodyScrollLock from '../../../shared/hooks/useBodyScrollLock';
 import { postReviewAPI } from "../api/postReviewAPI";
 import { putMyReviewAPI } from "../../mypage/api/myReviewAPI";
 import PopUpModal from "../../../shared/components/PopUpModal";
+import UnsavedChangesPopUp from "../../../shared/components/UnsavedChangesPopUp";
+import useUnsavedChangesGuard from "../../../shared/hooks/useUnsavedChangesGuard";
 import type { ReviewThemeData } from './ReviewFirst';
 import type { ReviewDraftParticipant, ReviewDraftState } from '../../themeDetail/model/reviewAtom';
 import type { ThemeDetailResponse } from '../../themeDetail/api/types';
@@ -59,6 +61,14 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
   const saveGeneration = useRef(0);
   const inFlightSave = useRef<SaveRequest | null>(null);
   const saveSessionOpen = useRef(isModalOpen);
+
+  // 저장 안 한 변경이 있으면 나갈 때 확인 (#551). 성향에서 숙련도를 자동으로 채우는 값은 변경으로 보지 않도록,
+  // 처음 만지는 순간의 값을 기준으로 삼고 그 뒤로 달라졌을 때만 변경으로 본다. 완료 화면(last)은 이미 저장됨.
+  const baselineRef = useRef<string | null>(null);
+  const markTouched = () => { if (baselineRef.current === null) baselineRef.current = JSON.stringify(reviewData); };
+  const guard = useUnsavedChangesGuard(
+    reviewSection !== 'last' && baselineRef.current !== null && JSON.stringify(reviewData) !== baselineRef.current,
+  );
 
   // ID가 같아도 닫기·재진입·A → B → A는 서로 다른 저장 세션이다.
   // commit 직후의 응답도 보호하도록 passive effect보다 먼저 무효화한다.
@@ -378,7 +388,12 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
   };
 
   return (
-    <ModalWrapper>
+    <ModalWrapper
+      onMouseDownCapture={markTouched}
+      onTouchStartCapture={markTouched}
+      onKeyDownCapture={markTouched}
+      onChangeCapture={markTouched}
+    >
 
       <ModalHeader>
         <Wrap>
@@ -386,7 +401,7 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
           <ModalTitle>{isEditMode ? "후기 수정하기" : "후기 작성하기"}</ModalTitle>
         </Wrap>
         {/* 저장 중엔 닫기·이전을 막는다. 닫아도 저장은 끝까지 가서, 다시 쓰면 후기가 두 개 생김 (#537) */}
-        <CloseBtn src={CloseIcon} onClick={isSubmitting ? undefined : handleClose} aria-disabled={isSubmitting} />
+        <CloseBtn src={CloseIcon} onClick={isSubmitting ? undefined : () => guard.request(handleClose)} aria-disabled={isSubmitting} />
       </ModalHeader>
 
       <Wrapper>
@@ -447,6 +462,7 @@ function ReviewWriteModal({ themeData, reviewId, isEditMode, onUpdated }: Review
         onConfirm={closeErrorModal}
         onCancel={closeErrorModal}
       />
+      <UnsavedChangesPopUp guard={guard} />
     </ModalWrapper>
   )
 }

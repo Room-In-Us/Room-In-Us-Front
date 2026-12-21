@@ -12,7 +12,8 @@ test('schedule modal closes when its screen is left, and on ESC or backdrop clic
   }
   for (const file of ['src/pages/ThemeDetailPage.tsx', 'src/pages/ReviewDetailPage.tsx', 'src/features/mypage/ui/reservations/ScheduleSection.tsx']) {
     const source = read(file);
-    assert.match(source, /scheduleBackdropClose = useBackdropClose\(\(\) => setScheduleWriteModal/, file);
+    // 배경 클릭은 모달이 저장 안 한 변경을 확인한 뒤 닫는다 (#551)
+    assert.match(source, /scheduleBackdropClose = useBackdropClose\(requestScheduleClose\)/, file);
     assert.match(source, /<ModalBackdrop \{\.\.\.scheduleBackdropClose\}>/, file);
   }
   const modal = read('src/features/schedule/ui/ScheduleModal.tsx');

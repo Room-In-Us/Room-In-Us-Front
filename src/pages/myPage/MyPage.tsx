@@ -9,6 +9,8 @@ import { getMemberInfoAPI } from "../../features/auth/api/memberAPI";
 import { patchNicknameAPI } from "../../features/mypage/api/nicknameAPI";
 import CancelIcon from '../../shared/assets/icons/common/cancelIcon.svg?react';
 import CheckIcon from '../../shared/assets/icons/myPage/checkIcon.svg?react';
+import useUnsavedChangesGuard from '../../shared/hooks/useUnsavedChangesGuard';
+import UnsavedChangesPopUp from '../../shared/components/UnsavedChangesPopUp';
 
 type NicknameUpdate = { generation: number; viewGeneration: number; editGeneration: number; nickname: string };
 
@@ -32,6 +34,9 @@ function MyPage() {
   const errorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const navigate = useNavigate();
+
+  // 닉네임을 고치는 중에 저장 없이 나가면 확인 (#551)
+  const guard = useUnsavedChangesGuard(editState && nickname.trim() !== (confirmedNickname.current ?? prevNickname).trim());
 
   const clearErrorTimer = () => {
     if (errorTimer.current !== null) {
@@ -249,6 +254,7 @@ function MyPage() {
           </NavigatorBox>
         </NavigatorWrapper>
       </ContentWrapper>
+      <UnsavedChangesPopUp guard={guard} />
     </PageWrapper>
   )
 }

@@ -14,6 +14,8 @@ import { getPreferencesAPI, patchPreferencesAPI } from "../../features/mypage/ap
 import { surveyState } from "../../features/mypage/model/surveyAtom";
 import { useRecoilState, useResetRecoilState } from 'recoil';
 import useDevice from "../../shared/hooks/useDevice";
+import useUnsavedChangesGuard from "../../shared/hooks/useUnsavedChangesGuard";
+import UnsavedChangesPopUp from "../../shared/components/UnsavedChangesPopUp";
 import {
   getAuthSessionGeneration,
   getAuthSessionSnapshot,
@@ -89,6 +91,15 @@ function toPreferenceDraft(response: unknown): PreferenceDraft | null {
   };
 }
 
+// 저장된 값과 지금 값이 같은지 비교하는 문자열. 장르·요소는 고른 순서가 달라도 같은 값으로 본다.
+function serializeDraft(draft: PreferenceDraft): string {
+  return JSON.stringify({
+    ...draft,
+    preferredGenreList: [...draft.preferredGenreList].sort(),
+    preferredElementList: [...draft.preferredElementList].sort(),
+  });
+}
+
 type PreferenceRequest = {
   sessionGeneration: number;
   active: boolean;
@@ -114,12 +125,18 @@ function PreferencesPage() {
   const requestRef = useRef<PreferenceRequest | null>(null);
   const [loadState, setLoadState] = useState<PreferenceLoadState>({ sessionGeneration, status: 'loading' });
   const [isSaving, setIsSaving] = useState(false);
+  // 불러온(또는 저장한) 값. 지금 값과 다르면 저장 안 한 변경이 있는 것 (#551)
+  const [savedSnapshot, setSavedSnapshot] = useState<string | null>(null);
   // effect의 cleanup 전 렌더에서도 이전 회원의 draft를 표시하지 않는다.
   const readyForCurrentSession = authenticated === true && loadState.sessionGeneration === sessionGeneration
     && loadState.status === 'ready';
   const canEdit = readyForCurrentSession && toPreferenceDraft(survey) !== null;
   const hasLoadError = authenticated === false || (loadState.sessionGeneration === sessionGeneration && loadState.status === 'error')
     || (readyForCurrentSession && !canEdit);
+  const currentDraft = canEdit ? toPreferenceDraft(survey) : null;
+  const guard = useUnsavedChangesGuard(
+    currentDraft !== null && savedSnapshot !== null && serializeDraft(currentDraft) !== savedSnapshot,
+  );
 
   // 성향조회 호출 (초기값 설정)
   useEffect(() => {
@@ -129,6 +146,7 @@ function PreferencesPage() {
     const request: PreferenceRequest = { sessionGeneration, active: true, loaded: false, edited: false, saving: false };
     requestRef.current = request;
     resetSurvey();
+    setSavedSnapshot(null);
     setLoadState({ sessionGeneration, status: authenticated === false ? 'error' : 'loading' });
     setIsSaving(false);
 
@@ -144,6 +162,7 @@ function PreferencesPage() {
         }
         request.loaded = true;
         setSurvey(draft);
+        setSavedSnapshot(serializeDraft(draft));
         setLoadState({ sessionGeneration, status: 'ready' });
       } catch (error) {
         if (!isCurrentRequest(request, requestRef.current) || request.edited) return;
@@ -182,7 +201,11 @@ function PreferencesPage() {
       if (!isCurrentRequest(request, requestRef.current)) return;
       trackPreferences(payload);
       alert("성향조사 결과가 저장되었습니다.");
-      if (isCurrentRequest(request, requestRef.current)) navigate('/mypage');
+      if (isCurrentRequest(request, requestRef.current)) {
+        // 저장했으니 확인창 없이 나간다 (#551)
+        await guard.release();
+        navigate('/mypage');
+      }
     } catch (error) {
       if (!isCurrentRequest(request, requestRef.current)) return;
       console.error("성향조사 제출 중 오류 발생:", error);
@@ -246,6 +269,7 @@ function PreferencesPage() {
           <ButtonText>성향조사 결과 저장하기</ButtonText>
         </StyledButton>
       </ContentWrapper>
+      <UnsavedChangesPopUp guard={guard} />
     </PageWrapper>
   )
 }
