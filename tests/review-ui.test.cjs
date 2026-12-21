@@ -981,3 +981,13 @@ test('#371 companions may stay 미선택 (next + submit send null) while the own
   assert.deepEqual(plain(m.requests[0].data.participantList).map(p => p.proficiency), ['MASTER', null, null]);
   m.requests[0].resolve({ reviewId: 90 }); await pending;
 });
+
+test("#554 방문 일자·추천 인원은 비워도 넘어가므로 필수(*) 표시가 없다 (작성·수정)", () => {
+  const src = fs.readFileSync(path.join(root, ui("ReviewSecond.tsx")), "utf8");
+  for (const label of ["방문 일자", "추천 인원"]) {
+    const hits = src.split(`<ItemText>${label}</ItemText>`);
+    assert.equal(hits.length, 3);
+    for (const after of hits.slice(1)) assert.doesNotMatch(after.slice(0, 80), /Asterisk/);
+  }
+  assert.match(src.split("<ItemText>탈출 여부</ItemText>")[1].slice(0, 80), /Asterisk2/);
+});

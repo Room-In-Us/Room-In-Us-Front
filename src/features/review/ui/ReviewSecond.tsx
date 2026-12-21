@@ -267,7 +267,6 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
             <ItemSection>
               <Wrap>
                 <ItemText>방문 일자</ItemText>
-                <Asterisk2>*</Asterisk2>
               </Wrap>
 
               <DatePickerWrapper>
@@ -367,7 +366,6 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
             <ItemSection2>
               <Wrap>
                 <ItemText>추천 인원</ItemText>
-                <Asterisk2>*</Asterisk2>
               </Wrap>
               <FlexibleRangeSelector 
                 disabled={checkedPeople}
@@ -442,7 +440,6 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
           <ItemSection>
             <Wrap>
               <ItemText>방문 일자</ItemText>
-              <Asterisk2>*</Asterisk2>
             </Wrap>
             <DatePickerWrapper>
               <VisitDatePicker
@@ -547,7 +544,6 @@ export default function ReviewSecond({themeData}: ReviewSecondProps) {
           <ItemSection2>
             <Wrap>
               <ItemText>추천 인원</ItemText>
-              <Asterisk2>*</Asterisk2>
             </Wrap>
             <FlexibleRangeSelector
               disabled={checkedPeople}
