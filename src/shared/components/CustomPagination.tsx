@@ -7,6 +7,7 @@ import NavLeft from '../assets/icons/common/arrow/leftArrow.svg?react';
 import NavRight from '../assets/icons/common/arrow/rightArrow.svg?react';
 import NavDoubleRight from '../assets/icons/common/arrow/doubleRightArrow.svg?react';
 import NavDoubleLeft from '../assets/icons/common/arrow/doubleLeftArrow.svg?react';
+import { pressable } from '../utils/pressable';
 
 type CustomPaginationProps = {
   currentPage: number;
@@ -52,12 +53,12 @@ export default function CustomPagination({ currentPage, totalPages, onPageChange
       {/* 페이지 이동 */}
       <ButtonWrapper>
         {showDoubleIcons && (
-          <NavDoubleLeftbtn
+          <NavDoubleLeftbtn {...pressable} aria-label="앞 페이지 묶음"
             onClick={() => onPageChange(Math.max(1, currentPage - pageJumpSize))}
             disabled={startPage === 1}
           />
         )}
-        <NavLeftButton 
+        <NavLeftButton {...pressable} aria-label="이전 페이지" 
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1} 
         />
@@ -66,8 +67,8 @@ export default function CustomPagination({ currentPage, totalPages, onPageChange
       {/* 페이지 숫자 */}
         <PageButtonWrapper>
           {pageNumbers.map((page) => (
-            <PageItem
-              key={page}
+            <PageItem key={page}
+              {...pressable}
               onClick={() => onPageChange(page)}
               $isActive={currentPage === page}
             >
@@ -78,9 +79,9 @@ export default function CustomPagination({ currentPage, totalPages, onPageChange
       
       {/* 페이지 이동 */}
       <ButtonWrapper>
-        <NavRightButton onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages} />
+        <NavRightButton {...pressable} aria-label="다음 페이지" onClick={() => onPageChange(currentPage + 1)} disabled={currentPage === totalPages} />
         {showDoubleIcons && (
-          <NavDoubleRightbtn
+          <NavDoubleRightbtn {...pressable} aria-label="뒤 페이지 묶음"
             onClick={() => onPageChange(Math.min(currentPage + pageJumpSize, totalPages))}
             disabled={endPage === totalPages}
           />

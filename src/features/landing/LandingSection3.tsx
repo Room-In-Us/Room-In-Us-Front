@@ -8,6 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import NoiseFilter from '../../shared/assets/icons/main/noiseFilter.svg';
 import { useState } from 'react';
 import { Fade } from 'react-awesome-reveal';
+import { pressable } from '../../shared/utils/pressable';
 
 function LandingSection3() {
   const navigate = useNavigate();
@@ -46,7 +47,7 @@ function LandingSection3() {
 
               <ButtonWrapper>
                 {/* 지역 버튼 */}
-                <StyledButton onClick={() => navigate('/location')}>
+                <StyledButton {...pressable} onClick={() => navigate('/location')}>
                   <ButtonTop>
                     <StyledLocationIcon />
                   </ButtonTop>
@@ -60,7 +61,7 @@ function LandingSection3() {
                 </StyledButton>
 
                 {/* 숙련도 버튼 */}
-                <StyledButton onClick={() => navigate('/level')}>
+                <StyledButton {...pressable} onClick={() => navigate('/level')}>
                   <ButtonTop>
                     <StyledLevelIcon />
                   </ButtonTop>
@@ -74,7 +75,7 @@ function LandingSection3() {
                 </StyledButton>
 
                 {/* 장르 버튼 */}
-                <StyledButton onClick={() => navigate('/genre')}>
+                <StyledButton {...pressable} onClick={() => navigate('/genre')}>
                   <ButtonTop>
                     <StyledGenreIcon />
                   </ButtonTop>
@@ -92,10 +93,10 @@ function LandingSection3() {
 
           <Fade direction="up" duration={700} triggerOnce>
             <BottomButtonWrapper>
-              <BottomButton type="primary" onClick={() => navigate('/')}>
+              <BottomButton {...pressable} type="primary" onClick={() => navigate('/')}>
                 <BottomButtonText type="primary">바로 시작하기</BottomButtonText>
               </BottomButton>
-              <BottomButton type="secondary" onClick={() => window.open('mailto:roominus.official@gmail.com')}>
+              <BottomButton {...pressable} type="secondary" onClick={() => window.open('mailto:roominus.official@gmail.com')}>
                 <BottomButtonText type="secondary">비즈니스 컨택</BottomButtonText>
               </BottomButton>
             </BottomButtonWrapper>

@@ -65,7 +65,7 @@ function SurveyInfoSection() {
     <SectionWrapper>
       <ContentWrapper>
         <ArrowWrapper>
-          <StyledLeftArrow onClick={() => setSurveySection('position')} />
+          <StyledLeftArrow {...pressable} aria-label="이전 단계" onClick={() => setSurveySection('position')} />
           <PageNumber>6/6</PageNumber>
           <StyledRightArrow />
         </ArrowWrapper>

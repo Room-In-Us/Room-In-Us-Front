@@ -8,6 +8,7 @@ import { useRecoilState, useResetRecoilState, useSetRecoilState } from 'recoil';
 import { surveySectionState, surveyState, modalState } from '../model/surveyAtom';
 import { patchPreferencesAPI } from '../api/surveyAPI';
 import type { PatchMemberPreferenceRequest } from '../../../shared/types/preference';
+import { pressable } from '../../../shared/utils/pressable';
 
 function QuitModal() {
   // 상태 관리
@@ -57,7 +58,7 @@ function QuitModal() {
           <StyledCautionIcon />
           <CautionText>경고</CautionText>
         </CautionWrapper>
-        <StyeldCancelIcon onClick={() => setModal(false)} />
+        <StyeldCancelIcon {...pressable} aria-label="닫기" onClick={() => setModal(false)} />
       </HeaderWrapper>
 
       <ContentWrapper>

@@ -2,6 +2,7 @@ import { track } from '../../../shared/utils/analytics';
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import RightArrow from "../../../shared/assets/icons/common/arrow/rightArrow.svg?react";
+import { pressable } from '../../../shared/utils/pressable';
 
 function LocationSection() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ function LocationSection() {
       {/* 제목 영역 */}
       <TitleWrapper>
         <Title id="home-location-title">어디로 가시나요?</Title>
-        <LocationSearchButton onClick={() => navigate('/location')}>
+        <LocationSearchButton {...pressable} onClick={() => navigate('/location')}>
           그외 지역 검색하기
           <StyledRightArrow/>
         </LocationSearchButton>
@@ -24,19 +25,19 @@ function LocationSection() {
 
       {/* 대표지역 리스트 영역 */}
       <PopularLocatioinButtonWrapper>
-        <PopularLocationButton onClick={() => handleSelectRegion(1, '강남')}>
+        <PopularLocationButton {...pressable} onClick={() => handleSelectRegion(1, '강남')}>
           <ButtonTitle>강남</ButtonTitle>
           <ButtonSubTitle>강남, 신논현, 역삼</ButtonSubTitle>
         </PopularLocationButton>
-        <PopularLocationButton onClick={() => handleSelectRegion(1, '홍대')}>
+        <PopularLocationButton {...pressable} onClick={() => handleSelectRegion(1, '홍대')}>
           <ButtonTitle>홍대</ButtonTitle>
           <ButtonSubTitle>홍대입구, 합정, 상수</ButtonSubTitle>
         </PopularLocationButton>
-        <PopularLocationButton onClick={() => handleSelectRegion(1, '건대')}>
+        <PopularLocationButton {...pressable} onClick={() => handleSelectRegion(1, '건대')}>
           <ButtonTitle>건대</ButtonTitle>
           <ButtonSubTitle>건대입구</ButtonSubTitle>
         </PopularLocationButton>
-        <PopularLocationButton onClick={() => handleSelectRegion(2, '인천')}>
+        <PopularLocationButton {...pressable} onClick={() => handleSelectRegion(2, '인천')}>
           <ButtonTitle>인천</ButtonTitle>
           <ButtonSubTitle>부평, 인천터미널, 예술회관</ButtonSubTitle>
         </PopularLocationButton>
@@ -44,10 +45,10 @@ function LocationSection() {
 
       {/* 일반지역 리스트 영역 */}
       <LocationButtonWrapper>
-        <LocationButton onClick={() => handleSelectRegion(2, '수원')}>수원</LocationButton>
-        <LocationButton onClick={() => handleSelectRegion(1, '신촌')}>신촌</LocationButton>
-        <LocationButton onClick={() => handleSelectRegion(1, '대학로')}>대학로</LocationButton>
-        <LocationButton onClick={() => handleSelectRegion(1, '잠실')}>잠실</LocationButton>
+        <LocationButton {...pressable} onClick={() => handleSelectRegion(2, '수원')}>수원</LocationButton>
+        <LocationButton {...pressable} onClick={() => handleSelectRegion(1, '신촌')}>신촌</LocationButton>
+        <LocationButton {...pressable} onClick={() => handleSelectRegion(1, '대학로')}>대학로</LocationButton>
+        <LocationButton {...pressable} onClick={() => handleSelectRegion(1, '잠실')}>잠실</LocationButton>
       </LocationButtonWrapper>
     </SectionWrapper>
   )

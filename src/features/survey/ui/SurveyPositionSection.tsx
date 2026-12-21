@@ -28,11 +28,11 @@ function SurveyPositionSection() {
     <SectionWrapper>
       <ContentWrapper>
         <ArrowWrapper>
-          <StyledLeftArrow onClick={() => setSurveySection("preference")}/>
+          <StyledLeftArrow {...pressable} aria-label="이전 단계" onClick={() => setSurveySection("preference")}/>
           <PageNumber>
             5/6
           </PageNumber>
-          <StyledRightArrow onClick={() => setSurveySection("info")}/>
+          <StyledRightArrow {...pressable} aria-label="다음 단계" onClick={() => setSurveySection("info")}/>
         </ArrowWrapper>
         <StyeldSurveyImage src={SurveyImage}/>
         <TitleWrapper>

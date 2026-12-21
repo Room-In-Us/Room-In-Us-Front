@@ -21,6 +21,7 @@ import Share from './../../../../shared/assets/icons/themeDetail/shareIcon.svg?r
 import ReviewActionDropDown from "./ReviewActionDropDown";
 import type { MyReviewListItem } from '../../api/types';
 import type { EditableMyReview } from '../../model/reviewView';
+import { pressable } from '../../../../shared/utils/pressable';
 
 type ReviewCardProps = {
   data: MyReviewListItem;
@@ -250,7 +251,7 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
 
       {isMobile && (
         <MoreWrapper ref={moreRef}>
-          <MoreIcon onClick={() => setIsOpen((v) => !v)} />
+          <MoreIcon {...pressable} aria-label="더보기 메뉴" onClick={() => setIsOpen((v) => !v)} />
 
           <ReviewActionDropDown
             isOpen={isOpen}
@@ -314,18 +315,18 @@ export default function ReviewCard({ data, onDeleted, onEdit, onEditStart }: Rev
         { !isMobile && (
           <BtnWrapper>
             <PrimaryBtnGroup>
-              <Btn
+              <Btn {...pressable}
                 onClick={() => navigate(`/theme/${themeId}/review/${reviewId}`)}
               >
                 <BtnText>후기 상세보기</BtnText>
               </Btn>
-              <Btn onClick={handleShare}>
+              <Btn {...pressable} onClick={handleShare}>
                 <ShareIcon />
                 <BtnText>후기 공유하기</BtnText>
               </Btn>
             </PrimaryBtnGroup>
-            <ModifyBtn onClick={handleEdit}><PenIcon /></ModifyBtn>
-            <ModifyBtn onClick={() => setIsDeleteModalOpen(true)}><TrashIcon /></ModifyBtn>
+            <ModifyBtn {...pressable} aria-label="후기 수정" onClick={handleEdit}><PenIcon /></ModifyBtn>
+            <ModifyBtn {...pressable} aria-label="후기 삭제" onClick={() => setIsDeleteModalOpen(true)}><TrashIcon /></ModifyBtn>
           </BtnWrapper>
         )}
       </ItemsBox>

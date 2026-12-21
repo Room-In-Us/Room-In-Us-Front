@@ -20,6 +20,7 @@ import { sortOptions } from "../../../../shared/components/filter/OptionList";
 import PropTypes from 'prop-types';
 import type { FilterSelectionHandle } from '../../../../shared/components/filter/filterTypes';
 import type { ThemeSortOption } from '../../../../shared/types/theme';
+import { pressable } from '../../../../shared/utils/pressable';
 
 type LocationSortFilterProps = {
   onSelect: (value: ThemeSortOption) => void;
@@ -54,7 +55,7 @@ const LocationSortFilter = forwardRef<FilterSelectionHandle<ThemeSortOption>, Lo
     <Wrapper>
 
       { !isMobile && (
-        <FilterContainer ref={filterRef} onClick={toggleDropdown} >
+        <FilterContainer {...pressable} ref={filterRef} onClick={toggleDropdown} >
           <FilterTextWrapper>
             <FilterIcon src={Satisfaction} />
             <FilterText>{sortOptions.find((o) => o.value === selected)?.label}</FilterText>
@@ -67,7 +68,7 @@ const LocationSortFilter = forwardRef<FilterSelectionHandle<ThemeSortOption>, Lo
    {isMobile ? (
       <MenuWrapper>
             {sortOptions.map(({value, label, icon: Icon}) => (
-              <DropdownItem key={value} onClick={() => handleSelect(value)} $isSelected={selected === value}>
+              <DropdownItem key={value} {...pressable} onClick={() => handleSelect(value)} $isSelected={selected === value}>
                 <StyledIcon>
                   <Icon style={{ color: selected === value ? "#5B6ACC" : "#717486" }} />
                 </StyledIcon>
@@ -80,7 +81,7 @@ const LocationSortFilter = forwardRef<FilterSelectionHandle<ThemeSortOption>, Lo
       <DropdownMenu ref={dropdownRef} style={{top: position.top*0.7, left: position.left*1.2}} $isVisible={isOpen} >
         <DropdownHeader>정렬 기준</DropdownHeader>
         {sortOptions.map(({value, label, icon: Icon}) => (
-          <DropdownItem key={value} onClick={() => handleSelect(value)} $isSelected={selected === value}>
+          <DropdownItem key={value} {...pressable} onClick={() => handleSelect(value)} $isSelected={selected === value}>
             <StyledIcon>
               <Icon style={{ color: selected === value ? "#5B6ACC" : "#717486" }} />
             </StyledIcon>

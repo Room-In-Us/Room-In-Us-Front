@@ -24,6 +24,7 @@ import { mainActiveGenreState } from "../../genre/model/genreAtom";
 import { getMainGenreListAPI } from "../../genre/api/genreAPI";
 import Loading from "../../../shared/components/Loading";
 import NoDataImg from "../../../shared/assets/images/common/noData/noDataImageLarge.png";
+import { pressable } from '../../../shared/utils/pressable';
 
 type GenreOption = { icon: typeof StyledEmotional; text: string; genre: ThemeGenre };
 
@@ -81,7 +82,7 @@ function GenreSection() {
       {/* 제목 영역 */}
       <TitleWrapper>
         <Title id="home-genre-title">장르 기반 추천</Title>
-        <LocationSearchButton
+        <LocationSearchButton {...pressable}
           onClick={() =>
             navigate('/genre', {
               state: { genre: activeGenre }
@@ -105,8 +106,8 @@ function GenreSection() {
           { icon: StyledAdventure, text: "탐험/모험", genre: "ADVENTURE" },
           { icon: StyledDrama, text: "드라마", genre: "DRAMA" },
         ] satisfies GenreOption[]).map(({ icon: Icon, text, genre }) => (
-          <LevelButton 
-            key={genre} 
+          <LevelButton key={genre} 
+            {...pressable} 
             onClick={() => handleGenreClick(genre)}
             $isActive={activeGenre === genre}
           >

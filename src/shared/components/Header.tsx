@@ -20,6 +20,7 @@ import { clearTrackedUserId, navigateAfterAnalytics, track } from '../utils/anal
 import { clearAuthSession } from '../auth/authSession';
 import { clearLoginReturnPath } from '../utils/loginReturnPath';
 import { getAuthSessionGeneration, invalidateAuthSession, isAuthSessionCurrent } from '../auth/sessionState';
+import { pressable } from '../utils/pressable';
 
 type HeaderProps = Record<string, never>;
 type DeviceProps = { $isDesktop: boolean; $isTablet: boolean };
@@ -293,18 +294,18 @@ function Header() {
             <MenuBottomWrapper>
               <StyledTextLogo />
               <IconWrapper>
-                <StyledInstagramIcon
+                <StyledInstagramIcon {...pressable} aria-label="인스타그램"
                   onClick={() => window.open('https://www.instagram.com/room.in.us_official/', '_blank')}
                 />
-                <StyledEmailIcon onClick={() => window.open('mailto:roominus.official@gmail.com')} />
+                <StyledEmailIcon {...pressable} aria-label="이메일 문의" onClick={() => window.open('mailto:roominus.official@gmail.com')} />
               </IconWrapper>
-              <LegalNoticesText onClick={() => window.open('/terms', '_blank', 'width=600,height=800')}>
+              <LegalNoticesText {...pressable} onClick={() => window.open('/terms', '_blank', 'width=600,height=800')}>
                 이용약관
               </LegalNoticesText>
-              <LegalNoticesText onClick={() => window.open('/privacy', '_blank', 'width=600,height=800')}>
+              <LegalNoticesText {...pressable} onClick={() => window.open('/privacy', '_blank', 'width=600,height=800')}>
                 개인정보 처리방침
               </LegalNoticesText>
-              <InquiryButton
+              <InquiryButton {...pressable}
                 onClick={() => window.open('https://www.notion.so/2da2f8c6055280bf9b9cee64427d1468?pvs=106', '_blank')}
               >
                 <StyledInquiryIcon />

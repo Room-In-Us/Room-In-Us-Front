@@ -22,6 +22,7 @@ import Loading from '../../../shared/components/Loading';
 import type { RegionId, RegionResponse } from '../../location/api/types';
 import type { ThemeResponse, ThemeSortOption } from '../../../shared/types/theme';
 import type { FilterZone, RegionFilterValues } from '../../../shared/components/filter/filterTypes';
+import { pressable } from '../../../shared/utils/pressable';
 
 const LIST_NAME = '장르목록';
 
@@ -404,7 +405,7 @@ export default function GenreContentSection() {
         )}
 
         { isMobile && (
-          <Filter onClick={handleOpenBottomSheet}>
+          <Filter {...pressable} onClick={handleOpenBottomSheet}>
             <FilterIcon src={FilterImg} $isSelected={isFilterActive}/>
             <LocationFilterText $isSelected={isFilterActive}>{getMobileFilterText()}</LocationFilterText>
           </Filter>

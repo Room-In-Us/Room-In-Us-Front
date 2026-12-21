@@ -11,6 +11,7 @@ import InfoBox from '../../../shared/components/InfoBox';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { Location } from 'react-router-dom';
 import type { ThemeProficiency } from '../../../shared/types/theme';
+import { pressable } from '../../../shared/utils/pressable';
 
 type LevelNavigationState = { level?: ThemeProficiency };
 type ActiveStyleProps = { $isActive: boolean };
@@ -102,8 +103,8 @@ export default function LevelTabSection() {
       <ContentsWrapper>
         {/* 숙련도 버튼 영역 */}
         { !isMobile && levels.map(({ icon: Icon, text, level }) => (
-          <LevelButton 
-            key={level} 
+          <LevelButton key={level} 
+            {...pressable} 
             onClick={() => { track('select_level', { level_name: level }); setActiveLevel(level); }}
             $isActive={activeLevel === level}
           >
@@ -116,8 +117,8 @@ export default function LevelTabSection() {
         ))}
 
         { isMobile && levels.map(({ icon: Icon, text, level }) => (
-            <LevelButton
-            key={level}
+            <LevelButton key={level}
+            {...pressable}
             onClick={() => { track('select_level', { level_name: level }); setActiveLevel(level); }}
             $isActive={activeLevel === level}
             >

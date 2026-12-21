@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import DropDown from "../../../shared/assets/icons/common/arrow/downArrow.svg?react";
 import Overall from "../../../shared/assets/icons/reviewWrite/overallIcon.svg";
+import { pressable } from '../../../shared/utils/pressable';
 
 type DropdownVariant = 'default' | 'overall' | 'fail' | 'skill';
 type ReviewDropdownProps<Value extends string | boolean | null> = {
@@ -55,7 +56,7 @@ export default function ReviewDropdown<Value extends string | boolean | null>({
 
   return (
     <DropdownWrapper ref={wrapperRef} $variant={variant}>
-      <Box $disabled={disabled} $variant={variant} onClick={toggleDropdown}>
+      <Box {...pressable} $disabled={disabled} $variant={variant} onClick={toggleDropdown}>
         {variant === 'overall' ? (
           <Wrap4>
             <OverallIcon src={Overall} />
@@ -69,7 +70,7 @@ export default function ReviewDropdown<Value extends string | boolean | null>({
       {isOpen && (
         <DropdownMenu $variant={variant}>
         {options.map((option) => (
-          <DropdownItem key={String(option.value)} onClick={() => handleSelect(option.value)}>
+          <DropdownItem key={String(option.value)} {...pressable} onClick={() => handleSelect(option.value)}>
             {option.label}
           </DropdownItem>
         ))}

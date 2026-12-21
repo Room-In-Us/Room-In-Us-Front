@@ -9,6 +9,7 @@ import leftArrow from '../../../shared/assets/icons/common/arrow/leftArrow.svg?r
 import Clock from "../../../shared/assets/icons/reviewWrite/clock.svg?react";
 import DropDown from "../../../shared/assets/icons/common/arrow/downArrow.svg?react";
 import type { Dayjs } from 'dayjs';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ScheduleTimePickerProps = { onTimeChange: (time: string) => void; initialTime?: string | null };
 
@@ -55,7 +56,7 @@ export default function ScheduleTimePicker({ onTimeChange, initialTime }: Schedu
 
   return (
     <LocalizationProvider dateAdapter={AdapterDayjs}>
-      <Box onClick={handleBoxClick}>
+      <Box {...pressable} onClick={handleBoxClick}>
         <Wrap>
           <ClockIcon />
           <TimeText>{isSelected ? value.format("HH:mm") : "시간 선택"}</TimeText>
@@ -122,7 +123,7 @@ export default function ScheduleTimePicker({ onTimeChange, initialTime }: Schedu
         ) : (
           <>
             <BackWrapper>
-              <LeftArrowIcon onClick={() => setStep("hour")} />
+              <LeftArrowIcon {...pressable} aria-label="시간 선택으로" onClick={() => setStep("hour")} />
             </BackWrapper>
               
             <Title>분 선택</Title>

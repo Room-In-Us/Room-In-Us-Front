@@ -27,11 +27,11 @@ function SurveyHeadcountSection() {
     <SectionWrapper>
       <ContentWrapper>
         <ArrowWrapper>
-          <StyledLeftArrow onClick={() => setSurveySection("genre")}/>
+          <StyledLeftArrow {...pressable} aria-label="이전 단계" onClick={() => setSurveySection("genre")}/>
           <PageNumber>
             3/6
           </PageNumber>
-          <StyledRightArrow onClick={() => setSurveySection("preference")}/>
+          <StyledRightArrow {...pressable} aria-label="다음 단계" onClick={() => setSurveySection("preference")}/>
         </ArrowWrapper>
         <StyeldSurveyImage src={SurveyImage}/>
         <TitleWrapper>

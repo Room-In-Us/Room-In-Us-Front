@@ -22,6 +22,7 @@ import { getAuthSessionGeneration, hasAuthSessionExpired } from "../../../shared
 import type { ThemeDetailView } from '../model/themeDetailView';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { rememberLoginReturnPath } from '../../../shared/utils/loginReturnPath';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ThemeOverviewCardProps = { themeData: ThemeDetailView };
 type LikeSession = {
@@ -183,13 +184,13 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
             {/* 버튼 영역 */}
             <ButtonSection>
               <ButtonWrapper>
-                <StyledButton onClick={() => openTrackedReservation(themeData)}>
+                <StyledButton {...pressable} onClick={() => openTrackedReservation(themeData)}>
                   <StyeldReservationIcon/>
                   <ButtonText>
                     예약하러 가기
                   </ButtonText>
                 </StyledButton>
-                <StyledButton onClick={() => {
+                <StyledButton {...pressable} onClick={() => {
                   if (isLoggedIn === null) return;
                   if (!isLoggedIn) {
                     track('add_to_schedule', { theme_id: themeData.themeId, result: 'need_login' });
@@ -211,11 +212,11 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
 
             {/* 상호작용 영역 */}
             <InteractionWrapper>
-              <InteractionButton onClick={handleCopyLink}>
+              <InteractionButton {...pressable} aria-label="링크 복사" onClick={handleCopyLink}>
                 {showTooltip && <Tooltip>주소 복사 완료!</Tooltip>}
                 <StyledShareIcon/>
               </InteractionButton>
-              <InteractionButton
+              <InteractionButton {...pressable} aria-label="찜" aria-pressed={isHeartActive}
                 onClick={handleToggleLike}
               >
                 {isHeartActive ? (
@@ -233,13 +234,13 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
           // 모바일 버전
          <MobileBottomWrapper>
           <ButtonWrapper>
-            <StyledButton type="reservation" onClick={() => openTrackedReservation(themeData)}>
+            <StyledButton {...pressable} type="reservation" onClick={() => openTrackedReservation(themeData)}>
               <StyeldReservationIcon/>
               <ButtonText>
                 예약하러 가기
               </ButtonText>
             </StyledButton>
-            <StyledButton
+            <StyledButton {...pressable}
               type="schedule"
               onClick={() => {
                 if (isLoggedIn === null) return;
@@ -258,13 +259,13 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
           </ButtonWrapper>
 
           <InteractionWrapper>
-            <InteractionButton
+            <InteractionButton {...pressable} aria-label="링크 복사"
               onClick={handleCopyLink}
             >
               {showTooltip && <Tooltip>주소 복사 완료!</Tooltip>}
               <StyledShareIcon/>
             </InteractionButton>
-            <InteractionButton
+            <InteractionButton {...pressable} aria-label="찜" aria-pressed={isHeartActive}
               onClick={handleToggleLike}
             >
               {isHeartActive ? (
