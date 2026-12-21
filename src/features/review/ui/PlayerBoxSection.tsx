@@ -35,7 +35,8 @@ export default function PlayerBoxSection({
         <Box2Input
           placeholder="특이 사항 입력 (선택)"
           value={note ?? ''}
-          onChange={(e) => onNoteChange(e.target.value)}
+          maxLength={200} // 서버 저장 칸이 200자 (#537)
+          onChange={(e) => onNoteChange(e.target.value.slice(0, 200))}
         />
       </Box2>
       {isOwner ? (

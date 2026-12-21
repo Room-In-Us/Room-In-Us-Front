@@ -367,6 +367,9 @@ test('4-19 participant callbacks preserve raw proficiency, note, owner/delete be
   m.children('ReviewDropdown')[0].props.onSelect(null); assert.equal(skill, null);
   m.children('ReviewDropdown')[0].props.onSelect('MASTER'); assert.equal(skill, 'MASTER');
   m.nodes(n => n.type === 'styled.input')[0].props.onChange({ target: { value: '새 메모' } }); assert.equal(note, '새 메모');
+  // 특이 사항은 서버 칸이 200자라 그 이상은 잘라 낸다 (#537)
+  assert.equal(m.nodes(n => n.type === 'styled.input')[0].props.maxLength, 200);
+  m.nodes(n => n.type === 'styled.input')[0].props.onChange({ target: { value: '가'.repeat(250) } }); assert.equal(note.length, 200);
   assert.equal(m.nodes(n => n.props.src && typeof n.props.onClick === 'function').length, 0);
   m.update({ isOwner: false }); m.nodes(n => n.props.src && typeof n.props.onClick === 'function')[0].props.onClick(); assert.equal(removed, 1);
 });
@@ -694,7 +697,12 @@ test('4-21 valid payload keeps empty/space strings, zeros, nullable fields, orde
 test('4-21 immediate duplicate calls share the lock and failed requests can be retried', async () => {
   for (const isEditMode of [false, true]) {
     const m = await reviewModal({ isEditMode, reviewId: 81 });
-    const first = submitReview(m), duplicate = submitReview(m); await duplicate; m.render(); await submitReview(m);
+    const first = submitReview(m), duplicate = submitReview(m); await duplicate; m.render();
+    // 저장 중엔 「저장 중…」 표시, 닫기·이전 막힘, 완료를 또 눌러도 요청 1번 (#537)
+    const saving = m.nodes(n => typeof n.props.onClick === 'function' && m.textOf(n) === '저장 중…')[0];
+    assert.equal(saving.props['aria-disabled'], true); await saving.props.onClick();
+    assert.equal(m.nodes(n => n.type === 'styled.img' && typeof n.props.onClick === 'function').length, 0);
+    assert.equal(m.nodes(n => typeof n.props.onClick === 'function' && m.textOf(n) === '이전').length, 0);
     assert.equal(m.requests.length, 1);
     m.requests[0].reject(Error('offline')); await first; await m.settle();
     assert.equal(m.atoms[familyKey(7)].reviewComment, '체험 기록');

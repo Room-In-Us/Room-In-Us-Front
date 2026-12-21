@@ -135,7 +135,7 @@ function ReviewDetailPage() {
         <ThemeOverviewCard themeData={themeDetail} />
 
         {/* 후기 상세 영역 */}
-        <ReviewInfoSection themeId={themeId} reviewId={reviewId} reloadKey={reviewReloadKey} onEdit={handleEditReview} onNotFound={handleReviewNotFound}/>
+        <ReviewInfoSection themeId={themeId} reviewId={reviewId} reloadKey={reviewReloadKey} onEdit={themeDetail.themeId != null ? handleEditReview : undefined} onNotFound={handleReviewNotFound}/>
       </ContentWrapper>
 
       {/* 후기 작성 모달 */}
@@ -185,6 +185,7 @@ function ReviewDetailPage() {
               <InteractionButton
                 onClick={() => {
                   if (isLoggedIn === null) return;
+                  if (themeDetail.themeId == null) return; // 테마 정보 전엔 열지 않음. 늦게 오면 쓰던 후기가 지워짐 (#537)
                   if (themeDetail.themeId != null) {
                     track('review_write_start', { theme_id: themeDetail.themeId, result: isLoggedIn ? 'success' : 'need_login' });
                   }

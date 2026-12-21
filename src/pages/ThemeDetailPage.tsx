@@ -192,6 +192,7 @@ function ThemeDetailPage() {
               <InteractionButton
                 onClick={() => {
                   if (isLoggedIn === null) return;
+                  if (themeDetail.themeId == null) return; // 테마 정보 전엔 열지 않음. 늦게 오면 쓰던 후기가 지워짐 (#537)
                   if (themeDetail.themeId != null) {
                     track('review_write_start', { theme_id: themeDetail.themeId, result: isLoggedIn ? 'success' : 'need_login' });
                   }
