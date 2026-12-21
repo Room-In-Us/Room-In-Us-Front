@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { useRecoilValue, useRecoilState } from 'recoil';
 import {
@@ -16,7 +17,7 @@ import useDevice from '../../../shared/hooks/useDevice';
 import type { StoreId } from '../api/types';
 import type { LocationMapCenter } from '../model/locationAtom';
 
-function GoogleMapComponent() {
+function GoogleMapComponent({ onStoreSelect }: { onStoreSelect?: () => void }) {
   // 지도 스크립트는 지도 화면에서만 불러오고, 받기 전·실패 시에는 지도 칸만 비워 둠 (#432)
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY });
   // 중앙 좌표
@@ -44,7 +45,14 @@ function GoogleMapComponent() {
     setIsStoreCardVisible(true);
     setIsStationCardVisible(false);
     setStoreId(id);
+    onStoreSelect?.();
   };
+
+  // 손으로 줌을 바꾼 뒤 같은 줌 값(16→16, 18→18)으로 다시 골라도 맞추도록, 구역·매장을 고를 때마다(중앙 좌표가 새로 정해질 때) 직접 setZoom
+  const [map, setMap] = useState<google.maps.Map | null>(null);
+  useEffect(() => {
+    map?.setZoom(zoomLevelState);
+  }, [map, centerState, zoomLevelState]);
 
   // 지도 사이즈
   const containerStyle = {
@@ -64,7 +72,7 @@ function GoogleMapComponent() {
 
   return (
     <MapWrapper $isMobile={isMobile}>
-      {isLoaded && <GoogleMap mapContainerStyle={containerStyle} center={adjustedCenter} zoom={zoomLevelState} options={options}>
+      {isLoaded && <GoogleMap mapContainerStyle={containerStyle} center={adjustedCenter} zoom={zoomLevelState} options={options} onLoad={setMap} onUnmount={() => setMap(null)}>
         {storeList.map((store) => (
           <div key={store.storeId}>
             <MarkerF

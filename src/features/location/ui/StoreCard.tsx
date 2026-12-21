@@ -19,7 +19,7 @@ import BottomSheet from "../../../shared/components/BottomSheet";
 import { sortOptions } from '../../../shared/components/filter/OptionList';
 import useDevice from "../../../shared/hooks/useDevice";
 import type { Dispatch, SetStateAction } from "react";
-import type { LocationStoreInfoResponse } from "../api/types";
+import type { LocationStoreInfoResponse, StoreId } from "../api/types";
 import type { ThemeResponse, ThemeSortOption } from "../../../shared/types/theme";
 import type { FilterValues } from "../../../shared/components/filter/filterTypes";
 
@@ -29,13 +29,14 @@ function StoreCard() {
   // 상태 관리
   const [headCount, setHeadCount] = useRecoilState(storeThemeHeadCount); // 인원 필터 상태
   const [selectedSort, setSelectedSort] = useRecoilState(storeThemeSort); // 정렬 필터 상태
-  const [themeList, setThemeList] = useState<ThemeResponse[]>([]);
+  // 어느 매장의 목록인지 같이 둬서, 다른 매장으로 바뀌면 응답 전·실패 시에도 이전 매장 테마를 안 보임 (storeInfo와 같은 방식)
+  const [themeList, setThemeList] = useState<{ storeId: StoreId | null; contents: ThemeResponse[] }>({ storeId: null, contents: [] });
   const [, setIsStationCardVisible] = useRecoilState(stationCardVisible);
   const [, setIsStoreCardVisible] = useRecoilState(storeCardVisible);
   const [storeId,] = useRecoilState(locationStoreId);
   const [storeInfo, setStoreInfo] = useState<LocationStoreInfoResponse | []>([]);
   const currentStoreInfo = !Array.isArray(storeInfo) && storeInfo.storeId === storeId ? storeInfo : undefined;
-  const visibleThemeList = storeId === null ? [] : themeList;
+  const visibleThemeList = storeId !== null && themeList.storeId === storeId ? themeList.contents : [];
   // 테마 상세(#448)처럼 값이 없거나 공백이면 「-」로 표시하고 복사·링크는 숨긴다. 불러오는 중에는 비워 두고 복사는 비활성.
   const orDash = (value?: string | null) => (value?.trim() ? value : "-");
   const storeAddress = currentStoreInfo && orDash(currentStoreInfo.storeAddress);
@@ -105,7 +106,7 @@ function StoreCard() {
   // 테마 목록 조회
   useEffect(() => {
     if (storeId === null) {
-      setThemeList([]);
+      setThemeList({ storeId: null, contents: [] });
       return;
     }
 
@@ -115,7 +116,7 @@ function StoreCard() {
       try {
         const response = await getLocationListAPI(storeId, headCount, 1, 10000, selectedSort);
         if (!isActive) return;
-        setThemeList(response.contents);
+        setThemeList({ storeId, contents: response.contents });
       } catch (error) {
         console.error('테마 목록 데이터를 불러오는 중 오류 발생:', error);
       }
