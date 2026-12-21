@@ -20,7 +20,7 @@ const theme = themeId => ({
 const zone = (zoneId, zoneName) => ({ zoneId, zoneName, storeCount: 3, themeCount: 5 });
 
 // Real API functions run against a deferred in-memory transport. No HTTP is sent.
-function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn = false, copyFails = false, mapsLoaded = true, props = {}, initialAtoms = {} } = {}) {
+function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn = false, copyFails = false, mapsLoaded = true, navType = 'POP', props = {}, initialAtoms = {} } = {}) {
   const files = {
     store: 'src/features/location/ui/StoreCard.tsx', page: 'src/pages/LocationPage.tsx',
     card: 'src/features/location/ui/LocationContentCard.tsx',
@@ -98,7 +98,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
         useRecoilValue: key => atoms[key],
       };
       if (id === 'react-router-dom') return {
-        useLocation: () => ({ state: routeState }), useNavigate: () => (...args) => navigation.push(args),
+        useLocation: () => ({ state: routeState }), useNavigationType: () => navType, useNavigate: () => (...args) => navigation.push(args),
       };
       if (id === 'react-modal-sheet') return { Sheet };
       if (id === '@react-google-maps/api') return { useJsApiLoader: options => { mapLoaderCalls.push(options); return { isLoaded: mapsLoaded }; }, GoogleMap: 'GoogleMap', MarkerF: 'Marker', OverlayView: Object.assign(() => null, { OVERLAY_MOUSE_TARGET: 'mouse' }) };
@@ -125,7 +125,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
     vm.runInNewContext(code, {
       module, exports: module.exports, require: requireModule,
       navigator: { clipboard: { writeText: async value => { if (copyFails) throw Error('clipboard denied'); copied.push(value); } } },
-      setTimeout: (fn, ms) => { timers.push({ fn, ms }); }, console: { log() {}, error() {} },
+      setTimeout: (fn, ms) => { timers.push({ fn, ms }); }, clearTimeout() {}, console: { log() {}, error() {} },
       window: { google: { maps: { Size: function(width, height) { this.width = width; this.height = height; } } } },
     }, { filename: sourceFile });
     cache.set(filename, module.exports); return module.exports;
@@ -420,4 +420,25 @@ test('#535 map re-applies zoom on every zone/store selection even when the zoom 
   m.find(n => n.type === 'Marker')[0].props.onClick(); m.render();
   m.find(n => n.type === 'Marker')[0].props.onClick(); m.render();
   assert.deepEqual(zooms, [12, 18, 18]);
+});
+
+test('#553 new entry closes the open store/zone card and offers a resume toast; back (POP) keeps it', async () => {
+  const open = { storeCardVisible: true, locationStoreId: 5, zoneName: '홍대', storeInfoList: [{ storeId: 5, storeName: '홍대 1호점' }] };
+  const back = mount('page', { initialAtoms: open }); back.render(); await back.settle();
+  assert.equal(back.atoms.storeCardVisible, true); assert.equal(back.text().includes('보던 중이었어요'), false);
+
+  const m = mount('page', { navType: 'PUSH', initialAtoms: open }); m.render(); await m.settle();
+  assert.equal(m.atoms.storeCardVisible, false); assert.equal(m.atoms.stationCardVisible, false);
+  assert.equal(m.text().includes('홍대 1호점 보던 중이었어요'), true);
+  m.clickText('바로가기'); await m.settle();
+  assert.equal(m.atoms.storeCardVisible, true); assert.equal(m.text().includes('보던 중이었어요'), false);
+
+  const zoneOnly = mount('page', { navType: 'PUSH', initialAtoms: { stationCardVisible: true, zoneName: '강남' } }); zoneOnly.render(); await zoneOnly.settle();
+  assert.equal(zoneOnly.atoms.stationCardVisible, false); assert.equal(zoneOnly.text().includes('강남 보던 중이었어요'), true);
+  assert.ok(zoneOnly.timers.some(t => t.ms === 5000));
+  zoneOnly.timers.filter(t => t.ms === 5000).forEach(t => t.fn()); await zoneOnly.settle();
+  assert.equal(zoneOnly.text().includes('보던 중이었어요'), false);
+
+  const fromMain = mount('page', { navType: 'PUSH', routeState: { regionId: 1, zoneName: '강남' }, initialAtoms: open }); fromMain.render(); await fromMain.settle();
+  assert.equal(fromMain.text().includes('보던 중이었어요'), false);
 });
