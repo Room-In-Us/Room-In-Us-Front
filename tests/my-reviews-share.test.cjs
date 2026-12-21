@@ -93,6 +93,7 @@ function mount(relative, { props = {}, values = {}, isMobile = false, sharedAtom
       if (id.endsWith('/hooks/useAuthSession')) return { __esModule: true, default: () => currentLoggedIn };
       if (id.endsWith('/api/themeLikeAPI') && !deferLikes) return { postThemeLikeAPI: id => { mutations.push(['post', id]); return Promise.resolve(); }, deleteThemeLikeAPI: id => { mutations.push(['delete', id]); return Promise.resolve(); } };
       if (id.endsWith('/hooks/useDevice')) return { __esModule: true, default: () => ({ isMobile }) };
+      if (id.endsWith('/hooks/useUnsavedChangesGuard')) return { __esModule: true, default: () => ({ confirmOpen: false, request: action => action(), stay() {}, leave() {}, release: async () => {} }) };
       if (id.endsWith('/hooks/useBodyScrollLock')) return { __esModule: true, default: () => {} };
       if (id.includes('app/API')) return { api };
       if (id.includes('/model/') || id.endsWith('/modal/scheduleAtom') || id.includes('/api/') || id.includes('/utils/') || id.includes('/lib/')) {

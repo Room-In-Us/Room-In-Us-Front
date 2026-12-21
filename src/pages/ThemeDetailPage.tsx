@@ -22,7 +22,7 @@ import PencilIcon from "../shared/assets/icons/themeDetail/pencilIcon.svg?react"
 import useAuthSession from "../shared/hooks/useAuthSession";
 import useBackdropClose from "../shared/hooks/useBackdropClose";
 import ScheduleModal from "../features/schedule/ui/ScheduleModal";
-import { scheduleModalState } from "../features/schedule/modal/scheduleAtom";
+import { requestScheduleClose, scheduleModalState } from "../features/schedule/modal/scheduleAtom";
 import PopUpModal from "../shared/components/PopUpModal";
 import { navigateBackWithinApp } from '../shared/utils/navigation';
 import type { ThemePriceResponse } from '../features/themeDetail/api/types';
@@ -51,7 +51,7 @@ function ThemeDetailPage() {
   // 화면을 떠나거나 다른 테마로 바뀌면 일정 모달을 닫음. 안 닫으면 뒤로가기한 앞 화면에서 그대로 열림 (#501)
   useEffect(() => () => setScheduleWriteModal(prev => prev.isOpen ? { ...prev, isOpen: false } : prev), [themeId, setScheduleWriteModal]);
   const floatingBackdropClose = useBackdropClose(() => setIsFloatingButtonOpen(false));
-  const scheduleBackdropClose = useBackdropClose(() => setScheduleWriteModal(prev => ({ ...prev, isOpen: false })));
+  const scheduleBackdropClose = useBackdropClose(requestScheduleClose);
   const [resolvedThemeId, setResolvedThemeId] = useState(themeId);
   const requestGeneration = useRef(0);
   const hasTrackedView = useRef(false);

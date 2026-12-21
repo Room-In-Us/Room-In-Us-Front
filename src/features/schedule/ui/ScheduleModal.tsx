@@ -1,7 +1,9 @@
 import { track } from '../../../shared/utils/analytics';
 import styled from 'styled-components'
 import { useRecoilValue, useSetRecoilState } from 'recoil';
-import { scheduleModalState } from '../modal/scheduleAtom';
+import { SCHEDULE_CLOSE_REQUEST, scheduleModalState } from '../modal/scheduleAtom';
+import UnsavedChangesPopUp from '../../../shared/components/UnsavedChangesPopUp';
+import useUnsavedChangesGuard from '../../../shared/hooks/useUnsavedChangesGuard';
 import CloseIcon from "../../../shared/assets/icons/reviewWrite/closeicon.svg?react";
 import Pen from '../../../shared/assets/icons/myPage/pen.svg?react';
 import ScheduleItemSection from './ScheduleItemSection';
@@ -87,12 +89,28 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
 
   // 열린 동안 뒤 화면 스크롤 잠금, ESC로 닫기. 삭제 확인 창이 떠 있으면 그 창만 닫음 (#501)
   useBodyScrollLock();
+  // 저장 안 한 변경이 있으면 닫기 전에 확인 (#551). 처음 만지는 순간의 값을 기준으로 달라졌을 때만 변경으로 본다.
+  const baselineRef = useRef<string | null>(null);
+  // 날짜만 고르고 시간을 안 골라 reservedAt이 비어 있어도 변경으로 본다
+  const snapshot = JSON.stringify([submitState.selectedThemeId, submitState.visitDate, submitState.reservedAt]);
+  const markTouched = () => { if (baselineRef.current === null) baselineRef.current = snapshot; };
+  const guard = useUnsavedChangesGuard(
+    baselineRef.current !== null && !isRefreshFailed && snapshot !== baselineRef.current,
+  );
   const handleEscape = useRef(() => {});
-  handleEscape.current = () => { if (isDeleteModalOpen) setIsDeleteModalOpen(false); else handleClose(); };
+  handleEscape.current = () => { if (isDeleteModalOpen) setIsDeleteModalOpen(false); else guard.request(handleClose); };
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') handleEscape.current(); };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
+  }, []);
+  // 바깥(배경) 클릭은 부모 화면이 요청 이벤트로 알려 준다
+  const closeRequest = useRef(() => {});
+  closeRequest.current = () => { if (!isDeleteModalOpen) guard.request(handleClose); };
+  useEffect(() => {
+    const listener = () => closeRequest.current();
+    document.addEventListener(SCHEDULE_CLOSE_REQUEST, listener);
+    return () => document.removeEventListener(SCHEDULE_CLOSE_REQUEST, listener);
   }, []);
 
   const handleStateChange = useCallback((newState: ScheduleSubmitState) => {
@@ -219,13 +237,19 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
   };
 
   return (
-    <ModalWrapper $isEdit={mode === "edit"}>
+    <ModalWrapper
+      $isEdit={mode === "edit"}
+      onMouseDownCapture={markTouched}
+      onTouchStartCapture={markTouched}
+      onKeyDownCapture={markTouched}
+      onChangeCapture={markTouched}
+    >
       <ModalHeader>
         <Wrap>
           <Btn />
           <ModalTitle>일정 관리하기</ModalTitle>
         </Wrap>
-        <CloseBtn onClick={handleClose} />
+        <CloseBtn onClick={() => guard.request(handleClose)} />
       </ModalHeader>
       <IndexWrapper>
 
@@ -271,6 +295,7 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
         onConfirm={handleRetryRefresh}
         onCancel={handleClose}
       />
+      <UnsavedChangesPopUp guard={guard} />
     </ModalWrapper>
   )
 }
