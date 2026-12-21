@@ -82,8 +82,10 @@ const ListWrapper = styled.div`
   }
 `;
 
-const List = styled.div`
+// label이라 글자를 눌러도 안쪽 동그라미 버튼이 눌림 (#491, #536)
+const List = styled.label`
   display: flex;
+  cursor: pointer;
   align-items: center;
   gap: 0.625rem;
   align-self: stretch;

@@ -94,6 +94,7 @@ export default function ScheduleItemSection({ themeId, isModal, onStateChange }:
           ...theme,
           themeImg: theme.img || undefined,
           locationName: theme.storeInfo?.locationName,
+          storeName: theme.storeInfo?.storeName,
         };
         setSelectedTheme(unified);
         setSelectedThemeId(unified.themeId);

@@ -16,6 +16,8 @@ export default function ContentCardSection() {
 	const headCount = useRecoilValue(headCountState);
 
 	const [themeList, setThemeList] = useState<ThemeResponse[]>([]);
+	// themeList의 가격이 몇 인 기준 응답인지. 인원을 바꾼 직후·조회 실패 때 옛 1인 가격에 새 인원을 곱하지 않게 한다 (#536)
+	const [listHeadCount, setListHeadCount] = useState(headCount);
 
 	// 페이지네이션 상태 (숙련도·장르 목록과 같은 개수, 페이지는 서버에서 나눠 받음)
 	const { isMobile } = useDevice();
@@ -88,6 +90,7 @@ export default function ContentCardSection() {
 				const response = await getFavoriteThemesAPI(headCount, currentPage, itemsPerPage);
 				if (!isCurrent()) return;
 				setSettledKey(requestKey);
+				setListHeadCount(headCount);
 				// 아직 해제 중인 카드는 다시 받은 목록에서도 숨긴다
 				setThemeList(response.contents.map(item =>
 					pendingUnlikes.current.has(item.themeId) ? { ...item, isLiked: false } : item
@@ -117,10 +120,12 @@ export default function ContentCardSection() {
 	};
 
 	const visibleThemeList = themeList.filter((item) => item.isLiked !== false);
+	// 바꾼 인원의 응답을 기다리는 중이면 옛 인원 목록 대신 로딩. 실패하면 옛 인원 기준 그대로 보여 준다
+	const waitingHeadCount = listHeadCount !== headCount && settledKey !== requestKey;
 
 	return (
 		<Wrapper ref={sectionTopRef}>
-			{visibleThemeList.length === 0 && (settledKey !== requestKey || pendingUnlikes.current.size > 0) ? (
+			{waitingHeadCount || visibleThemeList.length === 0 && (settledKey !== requestKey || pendingUnlikes.current.size > 0) ? (
 				<Loading />
 			) : visibleThemeList.length === 0 ? (
 			<NoDataWrapper>
@@ -136,8 +141,8 @@ export default function ContentCardSection() {
 						listName="찜한테마"
 						listPosition={(currentPage - 1) * itemsPerPage + index + 1}
 						key={items.themeId}
-						data={{ ...items, price: items.price != null ? items.price * headCount : null }}
-						headCount={headCount}
+						data={{ ...items, price: items.price != null ? items.price * listHeadCount : null }}
+						headCount={listHeadCount}
 						onUnlike={handleUnlike}
 					/>
 				))}
