@@ -16,6 +16,7 @@ import AwardMarkerIcon from '../../../shared/assets/images/location/awardMarker.
 import useDevice from '../../../shared/hooks/useDevice';
 import type { StoreId } from '../api/types';
 import type { LocationMapCenter } from '../model/locationAtom';
+import { pressable } from '../../../shared/utils/pressable';
 
 function GoogleMapComponent({ onStoreSelect }: { onStoreSelect?: () => void }) {
   // 지도 스크립트는 지도 화면에서만 불러오고, 받기 전·실패 시에는 지도 칸만 비워 둠 (#432)
@@ -92,7 +93,7 @@ function GoogleMapComponent({ onStoreSelect }: { onStoreSelect?: () => void }) {
               position={{ lat: store.latitude, lng: store.longitude }}
               mapPaneName={OverlayView.OVERLAY_MOUSE_TARGET}
             >
-              <CafeNameBox
+              <CafeNameBox {...pressable}
                 onClick={() => {
                   handleStoreSelect(store.storeId);
                   setCenterLatAndLng({ lat: store.latitude, lng: store.longitude });

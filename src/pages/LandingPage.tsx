@@ -7,6 +7,7 @@ import NoiseFilter from '../shared/assets/icons/login/loginNoiseFilter.svg';
 import LandingSection1 from '../features/landing/LandingSection1';
 import LandingSection2 from '../features/landing/LandingSection2';
 import LandingSection3 from '../features/landing/LandingSection3';
+import { pressable } from '../shared/utils/pressable';
 
 function LandingPage() {
   const [darkOpacity, setDarkOpacity] = useState(0);
@@ -49,7 +50,7 @@ function LandingPage() {
             </TextRowWrapper>
           </DescriptionWrapper>
 
-          <Button onClick={() => navigate('/')}>
+          <Button {...pressable} onClick={() => navigate('/')}>
             <ButtonText>바로 시작하기</ButtonText>
           </Button>
         </HeroContentLayer>

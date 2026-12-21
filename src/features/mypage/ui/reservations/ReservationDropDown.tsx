@@ -11,6 +11,7 @@ import { format } from 'date-fns';
 import PopUpModal from '../../../../shared/components/PopUpModal';
 import { scheduleModalState } from '../../../schedule/modal/scheduleAtom';
 import type { ThemeReservationResponse } from '../../api/types';
+import { pressable } from '../../../../shared/utils/pressable';
 
 type ReservationDropDownProps = { onReviewClick: () => void; reservation: ThemeReservationResponse };
 type SavedDeletion = { year: string; month: string };
@@ -137,7 +138,7 @@ export default function ReservationDropDown({onReviewClick, reservation}: Reserv
 
   return (
     <Wrapper ref={dropdownRef}>
-      <MoreIcon
+      <MoreIcon {...pressable} aria-label="더보기 메뉴"
         onClick={(e) => {
           e.stopPropagation();
           setIsOpen(prev => !prev);
@@ -146,7 +147,7 @@ export default function ReservationDropDown({onReviewClick, reservation}: Reserv
 
        {isOpen && (
         <DropDownMenu>
-          <DropDownItem
+          <DropDownItem {...pressable}
             onClick={(e) => {
               e.stopPropagation();
               setIsOpen(false);
@@ -157,7 +158,7 @@ export default function ReservationDropDown({onReviewClick, reservation}: Reserv
             <DropDownText>후기 작성</DropDownText>
           </DropDownItem>
 
-          <DropDownItem
+          <DropDownItem {...pressable}
             onClick={(e) => {
               e.stopPropagation();
               setIsOpen(false);
@@ -168,7 +169,7 @@ export default function ReservationDropDown({onReviewClick, reservation}: Reserv
             <DropDownText>예약 일정 변경</DropDownText>
           </DropDownItem>
 
-          <DropDownItem
+          <DropDownItem {...pressable}
             onClick={(e) => {
               e.stopPropagation();
               setIsOpen(false);

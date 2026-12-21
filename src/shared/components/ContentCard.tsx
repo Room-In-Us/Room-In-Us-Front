@@ -19,6 +19,7 @@ import { scheduleModalState } from '../../features/schedule/modal/scheduleAtom';
 import { useSetRecoilState } from 'recoil';
 import type { ThemeResponse } from '../types/theme';
 import { rememberLoginReturnPath } from '../utils/loginReturnPath';
+import { pressable } from '../utils/pressable';
 
 type ContentCardProps = {
   data: ThemeResponse;
@@ -116,7 +117,7 @@ function ContentCard({ data, headCount, type, onUnlike, onLikeChange, listName, 
   };
 
   return (
-    <ContentWrapper 
+    <ContentWrapper {...pressable} 
       onClick={() => {
         setScheduleModalState({
           isOpen: false,
@@ -154,7 +155,7 @@ function ContentCard({ data, headCount, type, onUnlike, onLikeChange, listName, 
             {!isMobile && (
               <>
                 {/* 하트 아이콘 영역 */}
-                <HeartWrapper
+                <HeartWrapper {...pressable}
                   onClick={handleFavoriteClick}
                 >
                   {isHeartActive ? (
@@ -216,7 +217,7 @@ function ContentCard({ data, headCount, type, onUnlike, onLikeChange, listName, 
           {isMobile && (
               <>
                 {/* 모바일 하트 아이콘 영역 */}
-                <HeartWrapper
+                <HeartWrapper {...pressable}
                   onClick={handleFavoriteClick}
                 >
                   {isHeartActive ? (

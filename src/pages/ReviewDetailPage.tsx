@@ -27,6 +27,7 @@ import { requestScheduleClose, scheduleModalState } from "../features/schedule/m
 import PopUpModal from "../shared/components/PopUpModal";
 import type { ThemeDetailView } from '../features/themeDetail/model/themeDetailView';
 import { rememberLoginReturnPath } from '../shared/utils/loginReturnPath';
+import { pressable } from '../shared/utils/pressable';
 
 function ReviewDetailPage() {
   // 상태 관리
@@ -160,13 +161,13 @@ function ReviewDetailPage() {
         isFloatingButtonOpen ? (
           <ModalBackdrop {...floatingBackdropClose}>
             <FloatingMenuWrapper>
-              <InteractionButton onClick={() => openTrackedReservation(themeDetail)}>
+              <InteractionButton {...pressable} onClick={() => openTrackedReservation(themeDetail)}>
                 <StyledReservationIcon />
                 <ButtonText>
                   예약하기
                 </ButtonText>
               </InteractionButton>
-              <InteractionButton
+              <InteractionButton {...pressable}
                 onClick={() => {
                   if (isLoggedIn === null) return; // 로그인 확인 중엔 판단하지 않음 (#462)
                   if (!isLoggedIn) {
@@ -182,7 +183,7 @@ function ReviewDetailPage() {
                   일정 추가하기
                 </ButtonText>
               </InteractionButton>
-              <InteractionButton
+              <InteractionButton {...pressable}
                 onClick={() => {
                   if (isLoggedIn === null) return;
                   if (themeDetail.themeId == null) return; // 테마 정보 전엔 열지 않음. 늦게 오면 쓰던 후기가 지워짐 (#537)
@@ -202,12 +203,12 @@ function ReviewDetailPage() {
                 </ButtonText>
               </InteractionButton>
             </FloatingMenuWrapper>
-            <FloatingButton onClick={() => setIsFloatingButtonOpen(prev => !prev)}>
+            <FloatingButton {...pressable} aria-label="메뉴 닫기" onClick={() => setIsFloatingButtonOpen(prev => !prev)}>
               <StyledCloseIcon/>
             </FloatingButton>
           </ModalBackdrop>
           ) : (
-          <FloatingButton onClick={() => setIsFloatingButtonOpen(prev => !prev)}>
+          <FloatingButton {...pressable} aria-label="메뉴 열기" onClick={() => setIsFloatingButtonOpen(prev => !prev)}>
             <StyledMoreIcon/>
           </FloatingButton>
           )

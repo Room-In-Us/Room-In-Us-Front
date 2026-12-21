@@ -14,6 +14,7 @@ import Trash from "../../../../shared/assets/icons/reviewWrite/trashicon.svg?rea
 import type { MouseEvent } from 'react';
 import type { ThemeReservationResponse } from '../../api/types';
 import type { ScheduleReservationPreview } from '../../../schedule/model/types';
+import { pressable } from '../../../../shared/utils/pressable';
 
 type ReservedCardProps = {
   hideTrash?: boolean;
@@ -82,7 +83,7 @@ export default function ReservedCard({ data, isModal, hideTrash=false, setSelect
     <>
       {data ? (
         <Wrapper>
-      <ThemeItemBox isMyPage={isMyPage}
+      <ThemeItemBox {...pressable} isMyPage={isMyPage}
         onClick={() => {
           if (isMyPage) navigate(`/theme/${themeId}`);
         }}
@@ -138,7 +139,7 @@ export default function ReservedCard({ data, isModal, hideTrash=false, setSelect
 
         {/* 더보기 영역 */}
         {isModal ? (
-          !hideTrash && <TrashIcon onClick={handleRemoveSelection} />
+          !hideTrash && <TrashIcon {...pressable} aria-label="선택 해제" onClick={handleRemoveSelection} />
         ) : (
           <ReservationDropDown
             reservation={data}

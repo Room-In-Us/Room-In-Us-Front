@@ -12,6 +12,7 @@ import { clearTrackedUserId, navigateAfterAnalytics } from "../utils/analytics";
 import { clearAuthSession } from "../auth/authSession";
 import { clearLoginReturnPath } from "../utils/loginReturnPath";
 import { getAuthSessionGeneration, invalidateAuthSession, isAuthSessionCurrent } from "../auth/sessionState";
+import { pressable } from '../utils/pressable';
 
 type HeaderProfileModalProps = { visible: boolean };
 
@@ -64,11 +65,11 @@ function HeaderProfileModal({ visible }: HeaderProfileModalProps) {
       <StyledHr/>
       <ButtonWrapper>
         <StyledMypageIcon onClick={() => navigate('/mypage')}/>
-        <StyledButtonText onClick={() => navigate('/mypage')}>마이페이지</StyledButtonText>
+        <StyledButtonText {...pressable} onClick={() => navigate('/mypage')}>마이페이지</StyledButtonText>
       </ButtonWrapper>
       <ButtonWrapper>
         <StyledLogoutIcon onClick={handleLogout}/>
-        <StyledButtonText onClick={handleLogout}>로그아웃</StyledButtonText>
+        <StyledButtonText {...pressable} onClick={handleLogout}>로그아웃</StyledButtonText>
       </ButtonWrapper>
     </ModalWrapper>
   )

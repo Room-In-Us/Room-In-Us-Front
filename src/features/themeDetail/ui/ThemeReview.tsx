@@ -18,6 +18,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useSetRecoilState } from 'recoil';
 import { userInfoModalState, userInfoIdState, userInfoNameState } from '../../auth/model/authAtom';
 import type { ThemeReviewDto } from '../api/types';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ThemeReviewProps = { data: ThemeReviewDto };
 
@@ -45,7 +46,7 @@ function ThemeReview({ data }: ThemeReviewProps) {
         {/* 타이틀 파트 */}
         <TitleWrapper>
           <TitleLeftWrapper>
-            <NickName onClick={handleClickUserName}>{data.memberNickname}</NickName>
+            <NickName {...pressable} onClick={handleClickUserName}>{data.memberNickname}</NickName>
             <Divider>|</Divider>
             <TitleText>{proficiencyConversion(data.memberProficiency)}</TitleText>
             <Divider>|</Divider>
@@ -109,7 +110,7 @@ function ThemeReview({ data }: ThemeReviewProps) {
       </ContentWrapper>
 
       {/* 상세 버튼 */}
-      <DetailButton onClick={() => {
+      <DetailButton {...pressable} onClick={() => {
         if (themeId == null || data.reviewId == null) return;
         navigate(`/theme/${themeId}/review/${data.reviewId}`);
       }}>

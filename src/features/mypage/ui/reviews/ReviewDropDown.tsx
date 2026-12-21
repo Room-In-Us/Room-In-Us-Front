@@ -5,6 +5,7 @@ import { useRecoilState } from 'recoil';
 import { reviewSortAtom } from '../../model/reviewSortAtom';
 import { reviewSortOption } from '../../model/reviewDataList';
 import { useEffect, useRef, useState } from 'react';
+import { pressable } from '../../../../shared/utils/pressable';
 
 export default function ReviewDropDown() {
 
@@ -37,14 +38,14 @@ export default function ReviewDropDown() {
 
   return (
     <Wrapper ref={dropdownRef}>
-      <DropDownWrapper onClick={() => setIsOpen(prev => !prev)}>
+      <DropDownWrapper {...pressable} onClick={() => setIsOpen(prev => !prev)}>
         <SortText>{currentLabel}</SortText>
         <DropDown />
       </DropDownWrapper>
       {isOpen && (
         <DropDownMenu>
           {reviewSortOption.map(option => (
-          <DropDownItem key={option.value} onClick={() => handleSelect(option)}>
+          <DropDownItem key={option.value} {...pressable} onClick={() => handleSelect(option)}>
             <DropDownText>{option.label}</DropDownText>
           </DropDownItem>
           ))}

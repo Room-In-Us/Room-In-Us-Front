@@ -172,7 +172,7 @@ test('escape time shows zero as a placeholder so typed digits are not appended t
 test('4-18 hint counter retains zero floor, optional initial zero and disabled no-op', () => {
   for (const disabled of [false, true]) {
     const values = [], m = mount(ui('HintCounter.tsx'), { props: { disabled, onChange: value => values.push(value) } }); m.render();
-    m.nodes(n => n.props.alt === 'minus')[0].props.onClick(); m.nodes(n => n.props.alt === 'plus')[0].props.onClick();
+    m.nodes(n => n.props.alt === '힌트 수 줄이기')[0].props.onClick(); m.nodes(n => n.props.alt === '힌트 수 늘리기')[0].props.onClick();
     assert.deepEqual(values, disabled ? [] : [0, 1]);
   }
 });

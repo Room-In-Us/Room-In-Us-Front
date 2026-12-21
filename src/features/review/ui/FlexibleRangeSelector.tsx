@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { pressable } from '../../../shared/utils/pressable';
 
 type FlexibleRangeSelectorProps = { disabled?: boolean; value?: number[]; onChange?: (value: number[]) => void };
 type RangeStyleProps = { $inRange: boolean; $isBoundary: boolean };
@@ -36,8 +37,8 @@ export default function FlexibleRangeSelector({disabled, value = [], onChange }:
   return (
     <Container $disabled={disabled}>
       {[1, 2, 3, 4, 5, 6].map((num) => (
-        <NumberButton
-          key={num}
+        <NumberButton key={num}
+          {...pressable}
           $inRange={isInRange(num)}
           $isBoundary={
             (range.length === 1 && num === range[0]) ||

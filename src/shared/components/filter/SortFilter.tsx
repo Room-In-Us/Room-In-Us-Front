@@ -19,6 +19,7 @@ import useDropdown from "../../hooks/useDropDown";
 import { sortOptions } from "./OptionList";
 import type { ThemeSortOption } from '../../types/theme';
 import type { FilterSelectionHandle } from './filterTypes';
+import { pressable } from '../../utils/pressable';
 
 type SortFilterProps = {
   selected?: ThemeSortOption | null;
@@ -54,7 +55,7 @@ const SortFilter = forwardRef<FilterSelectionHandle<ThemeSortOption>, SortFilter
     <Wrapper>
 
       { !isMobile && (
-        <FilterContainer ref={filterRef} onClick={toggleDropdown} >
+        <FilterContainer {...pressable} ref={filterRef} onClick={toggleDropdown} >
           <FilterTextWrapper>
             <FilterIcon src={Satisfaction} />
             <FilterText>{sortOptions.find((o) => o.value === selected)?.label}</FilterText>
@@ -67,7 +68,7 @@ const SortFilter = forwardRef<FilterSelectionHandle<ThemeSortOption>, SortFilter
    {isMobile ? (
       <MenuWrapper>
             {sortOptions.map(({value, label, icon: Icon}) => (
-              <DropdownItem key={value} onClick={() => handleSelect(value)} $isSelected={selected === value}>
+              <DropdownItem key={value} {...pressable} onClick={() => handleSelect(value)} $isSelected={selected === value}>
                 <StyledIcon>
                   <Icon style={{ color: selected === value ? "#5B6ACC" : "#717486" }} />
                 </StyledIcon>
@@ -80,7 +81,7 @@ const SortFilter = forwardRef<FilterSelectionHandle<ThemeSortOption>, SortFilter
       <DropdownMenu ref={dropdownRef} style={{top: position.top, left: position.left}} $isVisible={isOpen} >
         <DropdownHeader>정렬 기준</DropdownHeader>
         {sortOptions.map(({value, label, icon: Icon}) => (
-          <DropdownItem key={value} onClick={() => handleSelect(value)} $isSelected={selected === value}>
+          <DropdownItem key={value} {...pressable} onClick={() => handleSelect(value)} $isSelected={selected === value}>
             <StyledIcon>
               <Icon style={{ color: selected === value ? "#5B6ACC" : "#717486" }} />
             </StyledIcon>

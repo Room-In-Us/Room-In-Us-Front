@@ -57,11 +57,11 @@ function SurveyPreferenceSection() {
     <SectionWrapper>
       <ContentWrapper>
         <ArrowWrapper>
-          <StyledLeftArrow onClick={() => setSurveySection("headcount")}/>
+          <StyledLeftArrow {...pressable} aria-label="이전 단계" onClick={() => setSurveySection("headcount")}/>
           <PageNumber>
             4/6
           </PageNumber>
-          <StyledRightArrow onClick={() => setSurveySection("position")}/>
+          <StyledRightArrow {...pressable} aria-label="다음 단계" onClick={() => setSurveySection("position")}/>
         </ArrowWrapper>
         <StyeldSurveyImage src={SurveyImage}/>
         <TitleWrapper>

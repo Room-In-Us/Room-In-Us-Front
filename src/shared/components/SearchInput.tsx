@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { ChangeEvent, Dispatch, KeyboardEvent, MouseEvent, SetStateAction } from 'react';
 import SearchIcon from '../assets/icons/common/searchIcon.svg?react';
 import CancelIcon from '../assets/icons/common/cancelIcon.svg?react';
+import { pressable } from '../utils/pressable';
 
 type SearchInputProps = {
   type: string;
@@ -51,7 +52,7 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
         placeholder='오늘 예약하고 싶은 테마는?'
       />
       {type === 'header' && (
-        <StyledCancelIcon
+        <StyledCancelIcon {...pressable} aria-label="검색어 지우기"
           $expanded={expanded}
           onClick={(event) => {
             event.stopPropagation();

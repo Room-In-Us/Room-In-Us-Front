@@ -16,6 +16,7 @@ import type { ThemeIdPathParam } from '../../themeDetail/api/types';
 import type { ScheduleSubmitState } from '../model/types';
 import { parseReservedAt } from '../../../shared/utils/dataUtils';
 import useBodyScrollLock from '../../../shared/hooks/useBodyScrollLock';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ScheduleModalProps = { themeId?: ThemeIdPathParam };
 type ReservationOperation = { generation: number };
@@ -249,7 +250,7 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
           <Btn />
           <ModalTitle>일정 관리하기</ModalTitle>
         </Wrap>
-        <CloseBtn onClick={() => guard.request(handleClose)} />
+        <CloseBtn {...pressable} aria-label="닫기" onClick={() => guard.request(handleClose)} />
       </ModalHeader>
       <IndexWrapper>
 
@@ -260,7 +261,7 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
         />
 
         <BtnWrapper>
-          <SubmitBtn $isEnabled={submitState.isSubmitEnabled} onClick={handleSubmit}>
+          <SubmitBtn {...pressable} $isEnabled={submitState.isSubmitEnabled} onClick={handleSubmit}>
             <SubmitBtnText $isEnabled={submitState.isSubmitEnabled}>
               {mode === "edit" ? "수정 완료하기" : "방탈출 예약 일정 추가하기"}
             </SubmitBtnText>
@@ -268,7 +269,7 @@ export default function ScheduleModal({themeId}: ScheduleModalProps) {
 
           
         {mode === "edit" ? (
-          <DeleteDiv onClick={() => setIsDeleteModalOpen(true)}>
+          <DeleteDiv {...pressable} onClick={() => setIsDeleteModalOpen(true)}>
             <DeleteText>예약 내역 삭제하기</DeleteText>
           </DeleteDiv>
         ) : ""}

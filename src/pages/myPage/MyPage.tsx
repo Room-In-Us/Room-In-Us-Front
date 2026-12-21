@@ -11,6 +11,7 @@ import CancelIcon from '../../shared/assets/icons/common/cancelIcon.svg?react';
 import CheckIcon from '../../shared/assets/icons/myPage/checkIcon.svg?react';
 import useUnsavedChangesGuard from '../../shared/hooks/useUnsavedChangesGuard';
 import UnsavedChangesPopUp from '../../shared/components/UnsavedChangesPopUp';
+import { pressable } from '../../shared/utils/pressable';
 
 type NicknameUpdate = { generation: number; viewGeneration: number; editGeneration: number; nickname: string };
 
@@ -212,11 +213,11 @@ function MyPage() {
             </Email>
             { editState ?
               <NicknameUpdateButton>
-                <StyledCancelIcon onClick={cancelNicknameEdit} />
-                <StyledCheckIcon onClick={handleNicknameUpdate} />
+                <StyledCancelIcon {...pressable} aria-label="닉네임 수정 취소" onClick={cancelNicknameEdit} />
+                <StyledCheckIcon {...pressable} aria-label="닉네임 저장" onClick={handleNicknameUpdate} />
               </NicknameUpdateButton>
               :
-              <StyledUpdateIcon
+              <StyledUpdateIcon {...pressable} aria-label="닉네임 수정"
                 onClick={beginNicknameEdit}
               />
             }
@@ -228,25 +229,25 @@ function MyPage() {
 
         {/* 네비게이션 영역 */}
         <NavigatorWrapper>
-          <NavigatorBox onClick={() => { track('click_mypage_menu', { menu_target: 'preferences' }); navigate('/mypage/preferences'); }}>
+          <NavigatorBox {...pressable} onClick={() => { track('click_mypage_menu', { menu_target: 'preferences' }); navigate('/mypage/preferences'); }}>
             <NavigatorText>
               내 성향조사 수정하기
             </NavigatorText>
             <StyledArrowIcon/>
           </NavigatorBox>
-          <NavigatorBox onClick={() => { track('click_mypage_menu', { menu_target: 'reservations' }); navigate('/mypage/reservations'); }}>
+          <NavigatorBox {...pressable} onClick={() => { track('click_mypage_menu', { menu_target: 'reservations' }); navigate('/mypage/reservations'); }}>
             <NavigatorText>
               예약한 방탈출 관리
             </NavigatorText>
             <StyledArrowIcon/>
           </NavigatorBox>
-          <NavigatorBox onClick={() => { track('click_mypage_menu', { menu_target: 'favorites' }); navigate('/mypage/favorites'); }}>
+          <NavigatorBox {...pressable} onClick={() => { track('click_mypage_menu', { menu_target: 'favorites' }); navigate('/mypage/favorites'); }}>
             <NavigatorText>
               찜해둔 방탈출
             </NavigatorText>
             <StyledArrowIcon/>
           </NavigatorBox>
-          <NavigatorBox onClick={() => { track('click_mypage_menu', { menu_target: 'reviews' }); navigate('/mypage/reviews'); }}>
+          <NavigatorBox {...pressable} onClick={() => { track('click_mypage_menu', { menu_target: 'reviews' }); navigate('/mypage/reviews'); }}>
             <NavigatorText>
               내가 작성한 후기
             </NavigatorText>

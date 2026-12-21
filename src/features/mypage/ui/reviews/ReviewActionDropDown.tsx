@@ -4,6 +4,7 @@ import Write from '../../../../shared/assets/icons/myPage/write.svg?react';
 import Trash from '../../../../shared/assets/icons/myPage/trash.svg?react';
 import Share from '../../../../shared/assets/icons/themeDetail/shareIcon.svg?react';
 import type { RefObject } from 'react';
+import { pressable } from '../../../../shared/utils/pressable';
 
 type ReviewActionDropDownProps = {
   isOpen: boolean;
@@ -44,15 +45,15 @@ export default function ReviewActionDropDown({
 
   return (
     <DropDownMenu ref={dropdownRef}>
-      <DropDownItem onClick={onShare}>
+      <DropDownItem {...pressable} onClick={onShare}>
         <ShareIcon />
         <DropDownText>후기 공유</DropDownText>
       </DropDownItem>
-      <DropDownItem onClick={onEdit}>
+      <DropDownItem {...pressable} onClick={onEdit}>
         <WriteIcon />
         <DropDownText>후기 수정</DropDownText>
       </DropDownItem>
-      <DropDownItem onClick={onDelete}>
+      <DropDownItem {...pressable} onClick={onDelete}>
         <TrashIcon />
         <DropDownText>후기 삭제</DropDownText>
       </DropDownItem>

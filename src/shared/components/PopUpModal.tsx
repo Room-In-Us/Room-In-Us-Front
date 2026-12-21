@@ -4,6 +4,7 @@ import CautionTriangle from '../assets/icons/common/cautionTriangleIcon.svg?reac
 import Cancel from '../assets/icons/common/cancelIconColor.svg?react';
 import { createPortal } from "react-dom";
 import type { MouseEventHandler, ReactNode } from "react";
+import { pressable } from '../utils/pressable';
 
 type PopUpModalProps = {
   isOpen: boolean;
@@ -49,7 +50,7 @@ export default function PopUpModal({
             )}
             <PopUpName>{title}</PopUpName>
           </PopUpNameWrapper>
-          <CancelIcon onClick={onCancel} />
+          <CancelIcon {...pressable} aria-label="닫기" onClick={onCancel} />
         </PopUpHeader>
         <PopUpBox>
           <PopUpContentBox>
@@ -66,11 +67,11 @@ export default function PopUpModal({
           </PopUpContentBox>
           <PopUpBtnWrapper>
             {showCancel && (
-              <PopUpBtn mode='cancel' onClick={onCancel}>
+              <PopUpBtn {...pressable} mode='cancel' onClick={onCancel}>
                 <BtnText mode='cancel'>{cancelText}</BtnText>
               </PopUpBtn>
             )}
-            <PopUpBtn mode='confirm' onClick={onConfirm}>
+            <PopUpBtn {...pressable} mode='confirm' onClick={onConfirm}>
               <BtnText mode='confirm'>{confirmText}</BtnText>
             </PopUpBtn>
           </PopUpBtnWrapper>
