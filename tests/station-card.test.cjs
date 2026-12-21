@@ -34,6 +34,13 @@ function mount({ region = 1, zone = 1, page = 1, mobile = false, previousStores 
   };
   const setters = new Map(), slots = [], requests = [], writes = [], errors = [];
   let cursor = 0, pending = [], changed = false, tree;
+  const listeners = {};
+  const doc = {
+    listeners,
+    addEventListener(type, fn) { (listeners[type] ||= new Set()).add(fn); },
+    removeEventListener(type, fn) { listeners[type]?.delete(fn); },
+    fire(type, event) { [...(listeners[type] || [])].forEach(fn => fn(event)); },
+  };
   const setAtom = (key, value) => {
     const next = typeof value === 'function' ? value(atoms[key]) : value;
     if (!Object.is(atoms[key], next)) changed = true;
@@ -50,6 +57,11 @@ function mount({ region = 1, zone = 1, page = 1, mobile = false, previousStores 
         slots[index] = next;
         writes.push({ state: index, value: next });
       }];
+    },
+    useRef(initial) {
+      const index = cursor++;
+      if (!(index in slots)) slots[index] = { current: initial };
+      return slots[index];
     },
     useEffect(effect, deps) {
       const index = cursor++;
@@ -98,6 +110,7 @@ function mount({ region = 1, zone = 1, page = 1, mobile = false, previousStores 
       return { __esModule: true, default: () => null };
     },
     console: { log() {}, error(...args) { errors.push(args[0]); } },
+    document: doc,
   });
   const render = () => {
     cursor = 0; pending = []; changed = false;
@@ -123,7 +136,7 @@ function mount({ region = 1, zone = 1, page = 1, mobile = false, previousStores 
   };
   const pages = () => find(node => typeof node.props.$isActive === 'boolean' && node.key !== undefined);
   return {
-    render, find, atoms, requests, writes, errors,
+    render, find, atoms, requests, writes, errors, doc,
     pageNumbers: () => pages().map(node => node.key),
     arrows: () => find(node => typeof node.props.$hasNextPage === 'boolean'),
     text: () => text(tree),
@@ -352,5 +365,35 @@ test('#463 changing zone clears the previous zone stores and page numbers before
   assert.equal(m.atoms.storeInfoList.length, 0); assert.deepEqual(m.pageNumbers(), []);
   m.listRequests().at(-1).reject(Error('Local mock failure')); await m.settle();
   assert.equal(m.atoms.storeInfoList.length, 0); assert.deepEqual(m.pageNumbers(), []);
+  m.unmount();
+});
+
+test('#535 sort menu closes on outside mousedown and Escape, but not on clicks inside it', async () => {
+  const m = mount({ zone: 1 }); m.render(); await m.settle();
+  const sortButton = () => m.find(node => Object.hasOwn(node.props, 'aria-expanded'))[0];
+  sortButton().props.onClick(); m.render();
+  assert.equal(sortButton().props['aria-expanded'], true);
+  const inside = {};
+  sortButton().props.ref.current = { contains: target => target === inside };
+  m.doc.fire('mousedown', { target: inside }); m.render();
+  assert.equal(sortButton().props['aria-expanded'], true);
+  m.doc.fire('mousedown', { target: {} }); m.render();
+  assert.equal(sortButton().props['aria-expanded'], false);
+  assert.equal(m.doc.listeners.mousedown.size, 0);
+  sortButton().props.onClick(); m.render();
+  m.doc.fire('keydown', { key: 'Enter' }); m.render();
+  assert.equal(sortButton().props['aria-expanded'], true);
+  m.doc.fire('keydown', { key: 'Escape' }); m.render();
+  assert.equal(sortButton().props['aria-expanded'], false);
+  m.unmount();
+});
+
+test('#535 changing Seoul zone clears previous station chips before (and after a failed) zone-info response', async () => {
+  const m = mount({ zone: 1 }); m.render(); replyInfo(m.infoRequests()[0], '강남입구역'); await m.settle();
+  assert.equal(m.text().includes('강남입구'), true);
+  m.updateAtoms({ zoneId: 2, zoneName: '홍대' }); await m.settle();
+  assert.equal(m.text().includes('강남입구'), false);
+  m.infoRequests().at(-1).reject(Error('Local mock failure')); await m.settle();
+  assert.equal(m.text().includes('강남입구'), false);
   m.unmount();
 });

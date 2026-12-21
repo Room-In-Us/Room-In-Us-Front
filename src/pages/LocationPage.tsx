@@ -69,11 +69,20 @@ function LocationPage() {
   // 스냅 포인트
   const snapPoints = [0, 26, 0.5, 1];
   const COLLAPSED_INDEX = 1; // 외부 클릭 시 내려가는 피크 위치
+  const HALF_INDEX = 2; // 절반
   const OPEN_INDEX = 3; // 처음 열릴 때 위치
   const [snapIndex, setSnapIndex] = useState(OPEN_INDEX);
 
   // 반응형 함수
   const { isMobile } = useDevice();
+
+  // 화면 회전 등으로 모바일↔PC가 바뀌면 한 페이지 매장 수(6↔10)가 달라져 같은 페이지 번호가 범위를 벗어날 수 있음 → 1페이지로
+  const prevIsMobile = useRef(isMobile);
+  useEffect(() => {
+    if (prevIsMobile.current === isMobile) return;
+    prevIsMobile.current = isMobile;
+    setCurrentPage(1);
+  }, [isMobile, setCurrentPage]);
 
   // 카카오맵·네이버지도식 시트 제스처
   // - 시트가 덜 올라와 있으면 본문 어디를 밀어도 시트가 따라 움직임
@@ -250,7 +259,12 @@ function LocationPage() {
   return (
     <PageWrapper $isMobile={isMobile}>
       {/* 지도 영역 */}
-      <GoogleMapComponent />
+      {/* 모바일에서 시트가 접힌 채 핀을 누르면 매장 카드가 보이도록 절반까지 펼침 */}
+      <GoogleMapComponent
+        onStoreSelect={() => {
+          if (snapIndex < HALF_INDEX) sheetRef.current?.snapTo(HALF_INDEX);
+        }}
+      />
 
       {!isMobile ? (
         <OverlayWrapper>

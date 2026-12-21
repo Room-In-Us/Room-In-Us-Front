@@ -159,6 +159,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
     copyButtons: () => find(n => Object.hasOwn(n.props, 'aria-disabled')),
     filter: () => find(n => String(n.type).endsWith('/BottomSheet'))[0],
     updateAtoms(values) { Object.entries(values).forEach(([key, value]) => setAtom(key, value)); render(); },
+    setMobile(value) { mobile = value; render(); },
     clickText(value) {
       const nodes = find(n => typeof n.props.onClick === 'function' && text(n) === value);
       assert.equal(nodes.length, 1, `Expected one clickable ${value}`); nodes[0].props.onClick(); render();
@@ -380,4 +381,43 @@ test('#489 route entry state is cleared once so back from theme detail keeps the
   for (const call of m.navigation) assert.deepEqual(plain(call), ['.', { replace: true, state: null }]);
   const plainEntry = mount('page'); plainEntry.render(); await plainEntry.settle();
   assert.deepEqual(plainEntry.navigation, []);
+});
+
+test('#535 switching store hides the previous store themes before and after a failed theme response', async () => {
+  const m = mount('store'); m.render();
+  m.info()[0].resolve(detail(1)); m.themes()[0].resolve({ contents: [theme(1), theme(2)] }); await m.settle();
+  assert.equal(m.cards().length, 2);
+  m.updateAtoms({ locationStoreId: 2 });
+  assert.equal(m.cards().length, 0); assert.equal(m.text().includes('테마 목록 (0)'), true);
+  m.themes().at(-1).reject(Error('Local mock failure')); await m.settle();
+  assert.equal(m.cards().length, 0);
+  m.updateAtoms({ locationStoreId: 3 }); m.themes().at(-1).resolve({ contents: [theme(3)] }); await m.settle();
+  assert.deepEqual(m.cards().map(n => n.props.data.themeId), [3]);
+});
+
+test('#535 mobile map pin opens a collapsed sheet to half, leaves half/full as is', () => {
+  const m = mount('page', { mobile: true }); m.render();
+  const sheet = () => m.find(n => n.type === m.Sheet)[0]; const snaps = [];
+  sheet().props.ref.current = { snapTo: index => snaps.push(index) };
+  const map = () => m.find(n => String(n.type).endsWith('/GoogleMapComponent'))[0];
+  sheet().props.onSnap(1); m.render(); map().props.onStoreSelect();
+  sheet().props.onSnap(2); m.render(); map().props.onStoreSelect();
+  sheet().props.onSnap(3); m.render(); map().props.onStoreSelect();
+  assert.deepEqual(snaps, [2]);
+});
+
+test('#535 mobile/PC switch resets the store page to 1, first render keeps the restored page', async () => {
+  const m = mount('page', { initialAtoms: { storePageNumber: 5 } }); m.render(); await m.settle();
+  assert.equal(m.atoms.storePageNumber, 5);
+  m.setMobile(true); await m.settle();
+  assert.equal(m.atoms.storePageNumber, 1);
+});
+
+test('#535 map re-applies zoom on every zone/store selection even when the zoom number is unchanged', () => {
+  const m = mount('map'); m.atoms.storeInfoList = [{ storeId: 7, storeName: '지도 매장', latitude: 37.5, longitude: 127.1, isAwarded: false }];
+  m.render(); const zooms = [];
+  m.find(n => n.type === 'GoogleMap')[0].props.onLoad({ setZoom: z => zooms.push(z) }); m.render();
+  m.find(n => n.type === 'Marker')[0].props.onClick(); m.render();
+  m.find(n => n.type === 'Marker')[0].props.onClick(); m.render();
+  assert.deepEqual(zooms, [12, 18, 18]);
 });
