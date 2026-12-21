@@ -61,5 +61,6 @@ test('메인 공포/스릴러 탭은 HORROR·THRILLER를 둘 다 불러 themeId�
   const api = read('src/features/genre/api/genreAPI.ts');
   assert.match(api, /getGenreListAPI\('HORROR'[\s\S]*getGenreListAPI\('THRILLER'/);
   assert.match(api, /merged\.has\(theme\.themeId\)/);
+  assert.match(api, /\[horror\.contents\[i\], thriller\.contents\[i\]\]/); // 공포·스릴러 번갈아
   assert.match(read('src/features/main/ui/GenreSection.tsx'), /getMainGenreListAPI\(activeGenre, headCount, 8\)/);
 });

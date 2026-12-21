@@ -41,7 +41,7 @@ export const getGenreListAPI = async (
 };
 
 // 메인 장르 탭용: 「공포/스릴러」는 두 장르를 모두 불러 합친다 (#561)
-// 백엔드는 단일 장르만 걸러 주고, 합칠 때는 공포 → 스릴러 순으로 이어 붙이고 themeId로 중복을 없앤다.
+// 백엔드는 단일 장르만 걸러 주고, 합칠 때는 공포1·스릴러1·공포2… 번갈아 놓고 themeId로 중복을 없앤다.
 // ponytail: 1페이지(size개)만 합침. 페이지네이션이 필요해지면 서버가 장르 복수 조회를 지원해야 정확함. 외부 평점 정렬은 개발팀 확인 후.
 export const getMainGenreListAPI = async (
   genre: ThemeGenre,
@@ -54,8 +54,8 @@ export const getMainGenreListAPI = async (
     getGenreListAPI('THRILLER', headcount, 1, size),
   ]);
   const merged = new Map<number, ThemeResponse>();
-  [...horror.contents, ...thriller.contents].forEach((theme) => {
-    if (!merged.has(theme.themeId)) merged.set(theme.themeId, theme);
+  Array.from({ length: size }, (_, i) => [horror.contents[i], thriller.contents[i]]).flat().forEach((theme) => {
+    if (theme && !merged.has(theme.themeId)) merged.set(theme.themeId, theme);
   });
   return { contents: [...merged.values()].slice(0, size) };
 };
