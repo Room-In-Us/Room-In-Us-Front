@@ -117,9 +117,6 @@ const RadioLabel = styled.div<{ $isSelected: boolean }>`
   font-family: ${({ $isSelected }) => ($isSelected ? "Pretendard-Bold" : "Pretendard-Medium")};
   color: ${({ $isSelected }) => ($isSelected ? "var(--RIU_Primary-300, #5B6ACC)" : "var(--RIU_Monochrome-200, #717486)")};
 
-  @media (max-width: 1024px) {
-    font-size: 0.65625em;
-  }
   @media (max-width: 768px) {
     font-size: 0.75em;
   }

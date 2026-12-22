@@ -22,7 +22,6 @@ export const FilterContainer = styled.div`
     padding: 0.46875em 0.9375em;
     align-items: center;
     gap: 0.46875em;
-    font-size: 0.65625em;
   }
   @media (max-width: 768px) {
     padding: 0.375em 0.875em;
@@ -46,10 +45,6 @@ export const FilterText = styled.div`
   color: var(--RIU_Primary-300, #5B6ACC);
   font-family: Pretendard-Bold;
   font-size: 0.875em;
-
-  @media (max-width: 1024px) {
-    font-size: 0.65625em;
-  }
 `;
 
 export const FilterIcon = styled.img`
@@ -123,7 +118,6 @@ export const DropdownHeader = styled.div`
 
   @media (max-width: 1024px) {
     height: 1.40625em;
-    font-size: 0.5625em;
     padding: 0em 0.9375em;
   }
 `;
@@ -157,7 +151,6 @@ export const DropdownItem = styled.div<{ $isSelected?: boolean }>`
 
   @media (max-width: 1024px) {
     height: 1.875em;
-    font-size: 0.65625em;
     padding: 0em 0.9375em;
     gap: 0.46875em;
   }
