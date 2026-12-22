@@ -3,6 +3,7 @@ import { lazy, type ReactElement } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import MainLayOut from '../widgets/MainLayOut';
 import MainPage from '../pages/MainPage';
+import Loading from '../shared/components/Loading';
 import DatePickerGlobalStyle from '../shared/styles/DatePickerGlobalStyle';
 import useAuthSession from '../shared/hooks/useAuthSession';
 import { isLoggingOut } from '../shared/auth/sessionState';
@@ -41,8 +42,9 @@ function LegacyHomeRedirect() {
 function App() {
   const isLoggedIn = useAuthSession();
   // 비로그인이면 404 대신 로그인 안내. 로그아웃 처리 중에는 보던 화면 유지 (#462)
+  // 확인 중엔 화면 전환 로딩과 같은 표시, 헤더 높이만큼 내림 (#610)
   const memberOnly = (page: ReactElement) => (
-    isLoggedIn === null ? <div>로딩 중…</div> : isLoggedIn || isLoggingOut() ? page : <LoginRequiredPage />
+    isLoggedIn === null ? <div style={{ marginTop: '5.625rem' }}><Loading /></div> : isLoggedIn || isLoggingOut() ? page : <LoginRequiredPage />
   );
 
   // 지도 스크립트는 GoogleMapComponent에서만 불러옴. 여기서 감싸면 스크립트가 막힐 때 전체 화면이 멈춤 (#432)
