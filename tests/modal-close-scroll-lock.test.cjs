@@ -52,3 +52,8 @@ test('heart hover styles apply only on devices that can hover (#501)', () => {
     assert.equal(source.match(/&:hover \.(default|hover)/g).length, 2, file);
   }
 });
+
+test('#585 주소가 바뀌면(뒤로가기 포함) 햄버거 메뉴도 닫혀 스크롤 잠금이 풀린다', () => {
+  const header = read('src/shared/components/Header.tsx');
+  assert.match(header, /useEffect\(\(\) => \{\s*setIsVisibleProfile\(false\);\s*setIsVisibleMenu\(false\);\s*\}, \[location\.pathname\]\);/);
+});

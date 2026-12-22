@@ -102,9 +102,10 @@ function Header() {
     };
   }, [isVisibleProfile]);
 
-  // 페이지 이동 시 프로필 모달 닫기
+  // 페이지 이동 시(뒤로가기 포함) 프로필 모달·햄버거 메뉴 닫기. 메뉴가 남으면 스크롤 잠금도 남음 (#585)
   useEffect(() => {
     setIsVisibleProfile(false);
+    setIsVisibleMenu(false);
   }, [location.pathname]);
 
   // 스크롤 이벤트 핸들러
