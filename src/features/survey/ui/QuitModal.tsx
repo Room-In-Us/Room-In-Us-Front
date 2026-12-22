@@ -1,5 +1,5 @@
 import { trackPreferences } from '../../../shared/utils/analytics';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import styled from 'styled-components';
 import CautionIcon from '../../../shared/assets/icons/survey/modalCautionIcon.svg?react';
 import CancelIcon from '../../../shared/assets/icons/survey/modalCancelIcon.svg?react';
@@ -23,10 +23,12 @@ function QuitModal() {
   // 성향조사 제출 핸들러
   // 저장 연타로 PATCH가 두 번 나가지 않게 동기적으로 잠근다 (#500)
   const isSubmitting = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const dialog = useDialogFocus();
   const handleSubmitSurvey = async () => {
     if (isSubmitting.current) return;
     isSubmitting.current = true;
+    setSubmitting(true);
     try {
       const payload: PatchMemberPreferenceRequest = {
         proficiency: survey.proficiency,
@@ -50,6 +52,7 @@ function QuitModal() {
       alert('성향조사 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       isSubmitting.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -85,7 +88,7 @@ function QuitModal() {
           >
             <ButtonText isCancel={true}>저장하지 않을래요</ButtonText>
           </StyledButton>
-          <StyledButton onClick={handleSubmitSurvey} isCancel={false}>
+          <StyledButton onClick={handleSubmitSurvey} isCancel={false} disabled={submitting}>
             <ButtonText isCancel={false}>저장할래요</ButtonText>
           </StyledButton>
         </ButtonWrapper>
@@ -211,6 +214,11 @@ const StyledButton = styled.button<{ isCancel: boolean }>`
   position: relative;
   overflow: hidden;
   transition: all 0.2s ease-in-out;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 
   &::before {
     content: '';

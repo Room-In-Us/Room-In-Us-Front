@@ -352,6 +352,10 @@ const Nickname = styled.div`
 `;
 
 const Email = styled.div`
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis; // 공백 없는 긴 이메일이 화면 밖으로 넘치지 않게
+  white-space: nowrap;
   color: var(--RIU_Monochrome-100, #818496);
   text-align: center;
   font-family: 'Pretendard-Bold';

@@ -106,7 +106,8 @@ test('protected routes show loading → member page, and the login prompt instea
   const app = appHarness({ loggedIn: null });
   for (const [url, page] of protectedRoutes) {
     app.setLoggedIn(null); const loading = app.render(url);
-    assert.match(loading, /로딩 중…/); assert.doesNotMatch(loading, /data-page=/);
+    // 서식 없는 글자 대신 공통 Loading (#610)
+    assert.match(loading, /data-page="Loading"/); assert.doesNotMatch(loading, new RegExp(`data-page="(${page}|LoginRequiredPage)"`));
     app.setLoggedIn(false); assert.match(app.render(url), /data-page="LoginRequiredPage"/); assert.doesNotMatch(app.render(url), /NotFoundPage/);
     app.setLoggedIn(true); assert.match(app.render(url), new RegExp(`data-page="${page}"`));
     // 로그아웃 응답을 기다리는 동안에는 보던 화면을 그대로 둠

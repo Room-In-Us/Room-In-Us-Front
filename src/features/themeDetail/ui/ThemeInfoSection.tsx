@@ -15,7 +15,7 @@ import ThemeReviewSection from "./ThemeReviewSection";
 import PropTypes from 'prop-types';
 import useDevice from "../../../shared/hooks/useDevice";
 import { genreListConversion, mapRecommendedHeadcount } from "../../../shared/utils/dataUtils";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { Dispatch, SetStateAction } from 'react';
 import type { ThemePriceResponse } from '../api/types';
 import type { ThemeDetailView } from '../model/themeDetailView';
@@ -30,6 +30,12 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
   const [showContactTooltip, setShowContactTooltip] = useState(false);
 
   const { isMobile } = useDevice();
+  // 안내마다 타이머를 하나씩 두고, 다시 누르면 이전 타이머를 지우고 새로 센다
+  const tooltipTimers = useRef(new Map<Dispatch<SetStateAction<boolean>>, ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const timers = tooltipTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
   // 빈 문자열·공백도 값 없음("-")으로 본다.
   const orDash = (value?: string | null) => (value?.trim() ? value : "-");
@@ -61,7 +67,8 @@ function ThemeInfoSection({ themeData, themePrice, reviewRefetchKey, onReviewCou
   // 상세 정보 복사 기능
   const showTooltipWithTimer = (setFn: Dispatch<SetStateAction<boolean>>) => {
     setFn(true);
-    setTimeout(() => setFn(false), 1500);
+    clearTimeout(tooltipTimers.current.get(setFn));
+    tooltipTimers.current.set(setFn, setTimeout(() => setFn(false), 1500));
   };
 
   const handleAddressCopy = (data: string) => {

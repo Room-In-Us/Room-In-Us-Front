@@ -1,6 +1,6 @@
 import { trackListFilter } from '../../../shared/utils/analytics';
 import { pressable } from '../../../shared/utils/pressable';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import styled from "styled-components";
 import LeftArrowIcon from "../../../shared/assets/icons/common/arrow/leftArrow.svg?react";
 import LocationIcon from "../../../shared/assets/icons/location/storeLocationIcon.svg?react";
@@ -36,7 +36,8 @@ function StoreCard() {
   const [storeId,] = useRecoilState(locationStoreId);
   const [storeInfo, setStoreInfo] = useState<LocationStoreInfoResponse | []>([]);
   const currentStoreInfo = !Array.isArray(storeInfo) && storeInfo.storeId === storeId ? storeInfo : undefined;
-  const visibleThemeList = storeId !== null && themeList.storeId === storeId ? themeList.contents : [];
+  const isThemeListLoaded = storeId !== null && themeList.storeId === storeId; // 이 매장 목록을 받기 전엔 개수를 0으로 단정하지 않음
+  const visibleThemeList = isThemeListLoaded ? themeList.contents : [];
   // 테마 상세(#448)처럼 값이 없거나 공백이면 「-」로 표시하고 복사·링크는 숨긴다. 불러오는 중에는 비워 두고 복사는 비활성.
   const orDash = (value?: string | null) => (value?.trim() ? value : "-");
   const storeAddress = currentStoreInfo && orDash(currentStoreInfo.storeAddress);
@@ -46,6 +47,12 @@ function StoreCard() {
   const [showAddressTooltip, setShowAddressTooltip] = useState(false);
   const [showUrlTooltip, setShowUrlTooltip] = useState(false);
   const [showContactTooltip, setShowContactTooltip] = useState(false);
+  const tooltipTimers = useRef(new Map<Dispatch<SetStateAction<boolean>>, ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    const timers = tooltipTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
   // 지역 필터 관련 상태
   // const [regions, setRegions] = useState([]);
@@ -131,7 +138,8 @@ function StoreCard() {
   // 상세 정보 복사 기능
   const showTooltipWithTimer = (setFn: Dispatch<SetStateAction<boolean>>) => {
     setFn(true);
-    setTimeout(() => setFn(false), 1500);
+    clearTimeout(tooltipTimers.current.get(setFn));
+    tooltipTimers.current.set(setFn, setTimeout(() => setFn(false), 1500));
   };
 
   const handleAddressCopy = (data: string) => {
@@ -366,7 +374,7 @@ function StoreCard() {
       {/* 필터 영역 */}
       <FilterTitleWrapper>
         <ThemeNumber>
-          테마 목록 &#40;{visibleThemeList.length}&#41;
+          테마 목록{isThemeListLoaded && <> &#40;{visibleThemeList.length}&#41;</>}
         </ThemeNumber>
         {isMobile ? (
           <>

@@ -21,6 +21,7 @@ function AgreeSection() {
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [agreePrivacy, setAgreePrivacy] = useState(false);
   const [agreeMarketing, setAgreeMarketing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [, setSignupSection] = useRecoilState(signupSectionState);
   const [nicknameBackup, setNicknameBackup] = useRecoilState(nicknameBackupState);
   const navigate = useNavigate();
@@ -77,6 +78,7 @@ function AgreeSection() {
     const attempt: SignupAttempt = { status: 'pending' };
     signupAttempts.set(code, attempt);
     pendingSignup.current = operation;
+    setIsSubmitting(true);
     const isCurrent = (allowExpired = false) => {
       if (!mountedSignup.current || pendingSignup.current !== operation
         || signupGeneration.current !== operation.generation) return false;
@@ -136,6 +138,7 @@ function AgreeSection() {
       }
     } finally {
       if (pendingSignup.current === operation) pendingSignup.current = null;
+      if (mountedSignup.current && pendingSignup.current === null) setIsSubmitting(false);
     }
   };
 
@@ -170,8 +173,8 @@ function AgreeSection() {
         </ListWrapper>
       </ContentWrapper>
 
-      <SignupButton onClick={onSubmit} disabled={!agreeTerms || !agreePrivacy}>
-        <SignupText disabled={!agreeTerms || !agreePrivacy}>회원가입 완료</SignupText>
+      <SignupButton onClick={onSubmit} disabled={!agreeTerms || !agreePrivacy || isSubmitting}>
+        <SignupText disabled={!agreeTerms || !agreePrivacy || isSubmitting}>회원가입 완료</SignupText>
       </SignupButton>
     </SectionWrapper>
   )

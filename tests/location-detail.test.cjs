@@ -324,14 +324,17 @@ test('#432 map loads its own script and leaves only the map area empty until the
   const ready = mount('map'); ready.render(); assert.equal(ready.find(n => n.type === 'GoogleMap').length, 1);
 });
 
-test('location theme card keeps detail navigation, mock likes and logged-out login prompt', () => {
+test('location theme card keeps detail navigation, mock likes and logged-out login prompt', async () => {
   for (const loggedIn of [false, true]) {
     const m = mount('card', { loggedIn, props: { data: theme(93), headCount: 2, type: 'location' } }); m.render();
     const clicks = () => m.find(n => typeof n.props.onClick === 'function');
     clicks()[0].props.onClick(); assert.deepEqual(m.navigation, [['/theme/93']]);
     let stopped = false; clicks()[1].props.onClick({ stopPropagation() { stopped = true; } }); m.render(); assert.equal(stopped, true);
     if (loggedIn) {
+      // 요청 중 연타는 무시하고, 끝난 뒤 누르면 해제 요청 (#613)
       assert.deepEqual(m.mutations, [['post', 93]]); clicks()[1].props.onClick({ stopPropagation() {} });
+      assert.deepEqual(m.mutations, [['post', 93]]);
+      await m.settle(); clicks()[1].props.onClick({ stopPropagation() {} });
       assert.deepEqual(m.mutations, [['post', 93], ['delete', 93]]);
     } else {
       assert.equal(m.mutations.length, 0); assert.equal(m.find(n => n.props.message?.includes('로그인 후'))[0].props.isOpen, true);
@@ -387,11 +390,11 @@ test('#489 route entry state is cleared once so back from theme detail keeps the
 test('#535 switching store hides the previous store themes before and after a failed theme response', async () => {
   const m = mount('store'); m.render();
   m.info()[0].resolve(detail(1)); m.themes()[0].resolve({ contents: [theme(1), theme(2)] }); await m.settle();
-  assert.equal(m.cards().length, 2);
+  assert.equal(m.cards().length, 2); assert.equal(m.text().includes('테마 목록 (2)'), true);
   m.updateAtoms({ locationStoreId: 2 });
-  assert.equal(m.cards().length, 0); assert.equal(m.text().includes('테마 목록 (0)'), true);
+  assert.equal(m.cards().length, 0); assert.equal(m.text().includes('테마 목록 ('), false); // #611 응답 전엔 (0)으로 단정하지 않음
   m.themes().at(-1).reject(Error('Local mock failure')); await m.settle();
-  assert.equal(m.cards().length, 0);
+  assert.equal(m.cards().length, 0); assert.equal(m.text().includes('테마 목록 ('), false);
   m.updateAtoms({ locationStoreId: 3 }); m.themes().at(-1).resolve({ contents: [theme(3)] }); await m.settle();
   assert.deepEqual(m.cards().map(n => n.props.data.themeId), [3]);
 });

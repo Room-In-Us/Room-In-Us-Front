@@ -722,6 +722,7 @@ function createAuthFlow(harness, flow) {
       return { accessToken: 'authenticated-token' };
     },
     setSignupSection: (section) => signupSections.push(section),
+    setIsSubmitting() {},
     alert: (message) => alerts.push(message),
     signupAttempts: new Map(),
     mountedSignup: { current: true },
