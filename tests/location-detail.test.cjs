@@ -387,11 +387,11 @@ test('#489 route entry state is cleared once so back from theme detail keeps the
 test('#535 switching store hides the previous store themes before and after a failed theme response', async () => {
   const m = mount('store'); m.render();
   m.info()[0].resolve(detail(1)); m.themes()[0].resolve({ contents: [theme(1), theme(2)] }); await m.settle();
-  assert.equal(m.cards().length, 2);
+  assert.equal(m.cards().length, 2); assert.equal(m.text().includes('테마 목록 (2)'), true);
   m.updateAtoms({ locationStoreId: 2 });
-  assert.equal(m.cards().length, 0); assert.equal(m.text().includes('테마 목록 (0)'), true);
+  assert.equal(m.cards().length, 0); assert.equal(m.text().includes('테마 목록 ('), false); // #611 응답 전엔 (0)으로 단정하지 않음
   m.themes().at(-1).reject(Error('Local mock failure')); await m.settle();
-  assert.equal(m.cards().length, 0);
+  assert.equal(m.cards().length, 0); assert.equal(m.text().includes('테마 목록 ('), false);
   m.updateAtoms({ locationStoreId: 3 }); m.themes().at(-1).resolve({ contents: [theme(3)] }); await m.settle();
   assert.deepEqual(m.cards().map(n => n.props.data.themeId), [3]);
 });

@@ -36,7 +36,8 @@ function StoreCard() {
   const [storeId,] = useRecoilState(locationStoreId);
   const [storeInfo, setStoreInfo] = useState<LocationStoreInfoResponse | []>([]);
   const currentStoreInfo = !Array.isArray(storeInfo) && storeInfo.storeId === storeId ? storeInfo : undefined;
-  const visibleThemeList = storeId !== null && themeList.storeId === storeId ? themeList.contents : [];
+  const isThemeListLoaded = storeId !== null && themeList.storeId === storeId; // 이 매장 목록을 받기 전엔 개수를 0으로 단정하지 않음
+  const visibleThemeList = isThemeListLoaded ? themeList.contents : [];
   // 테마 상세(#448)처럼 값이 없거나 공백이면 「-」로 표시하고 복사·링크는 숨긴다. 불러오는 중에는 비워 두고 복사는 비활성.
   const orDash = (value?: string | null) => (value?.trim() ? value : "-");
   const storeAddress = currentStoreInfo && orDash(currentStoreInfo.storeAddress);
@@ -366,7 +367,7 @@ function StoreCard() {
       {/* 필터 영역 */}
       <FilterTitleWrapper>
         <ThemeNumber>
-          테마 목록 &#40;{visibleThemeList.length}&#41;
+          테마 목록{isThemeListLoaded && <> &#40;{visibleThemeList.length}&#41;</>}
         </ThemeNumber>
         {isMobile ? (
           <>

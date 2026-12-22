@@ -59,6 +59,7 @@ function LevelSection() {
         setThemeList(response.contents);
       } catch (error) {
         console.error('숙련도 기반 방탈출 목록 데이터를 불러오는 중 오류 발생:', error);
+        if (!ignore) setThemeList([]); // 실패하면 이전 탭 카드를 남기지 않음
       } finally {
         if (!ignore) setIsLoading(false);
       }
