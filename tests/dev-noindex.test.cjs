@@ -29,3 +29,11 @@ test('#594 dev 주소 응답에만 검색 제외 헤더를 붙인다', async con
   assert.equal((await head('roominus.kr'))['x-robots-tag'], undefined);
   assert.equal((await head('www.roominus.kr'))['x-robots-tag'], undefined);
 });
+
+test('#594 브라우저에서 dev 주소면 모든 페이지 robots 메타를 noindex로 둔다', () => {
+  const src = require('node:fs').readFileSync(path.resolve(__dirname, '../src/shared/seo/SeoHead.ts'), 'utf8');
+  assert.match(src, /const devRobots = \/\^dev\\\.\/i\.test\(globalThis\.location\?\.hostname \?\? ''\) \? 'noindex, nofollow' : null;/);
+  // 서버가 메타를 미리 넣은 테마 상세에서 일찍 빠져나가기 전에 넣는다
+  assert.ok(src.indexOf("if (devRobots) upsertMeta") < src.indexOf('const serverPreview'));
+  assert.match(src, /content: devRobots \?\? seo\.robots/);
+});

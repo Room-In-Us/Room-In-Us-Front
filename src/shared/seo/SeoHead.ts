@@ -36,6 +36,10 @@ function SeoHead(): null {
   const location = useLocation();
 
   useEffect(() => {
+    // dev 사이트는 검색엔진 색인에서 뺀다. 서버는 앞단 nginx 때문에 접속 주소를 몰라서 브라우저에서 판단한다 (#594)
+    const devRobots = /^dev\./i.test(globalThis.location?.hostname ?? '') ? 'noindex, nofollow' : null;
+    if (devRobots) upsertMeta('meta[name="robots"]', { name: 'robots', content: devRobots });
+
     const serverPreview = document.head.querySelector('meta[name="room-in-us:share-preview"]');
     if (serverPreview?.getAttribute('content') === location.pathname) return;
     serverPreview?.remove();
@@ -48,7 +52,7 @@ function SeoHead(): null {
     document.title = title;
 
     upsertMeta('meta[name="description"]', { name: 'description', content: description });
-    upsertMeta('meta[name="robots"]', { name: 'robots', content: seo.robots });
+    upsertMeta('meta[name="robots"]', { name: 'robots', content: devRobots ?? seo.robots });
 
     upsertMeta('meta[property="og:type"]', { property: 'og:type', content: seo.ogType });
     upsertMeta('meta[property="og:site_name"]', { property: 'og:site_name', content: 'Room-In-Us' });
