@@ -3,7 +3,7 @@ import styled from 'styled-components';
 import Thumb from '../../../shared/assets/icons/reviewWrite/thumb.svg?react';
 import Line from '../../../shared/assets/icons/reviewWrite/line.svg';
 import BoldLine from '../../../shared/assets/icons/reviewWrite/boldline.svg';
-import type { MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, TouchEvent as ReactTouchEvent } from 'react';
 
 type RangeItemProps = { disabled?: boolean; onChange?: (value: number) => void; value: number };
 type DisabledProps = { $disabled?: boolean };
@@ -65,6 +65,14 @@ export default function RangeItem({ disabled, onChange, value }: RangeItemProps)
     isDragging.current = false;
   }, [handleMove]);
 
+  // 키보드: ←/↓ 한 칸 왼쪽, →/↑ 한 칸 오른쪽, Home·End 양 끝 (#576)
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const next = { ArrowLeft: value - 10, ArrowDown: value - 10, ArrowRight: value + 10, ArrowUp: value + 10, Home: 0, End: 100 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    onChange?.(Math.max(0, Math.min(100, next)));
+  };
+
   useEffect(() => {
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
@@ -96,7 +104,21 @@ export default function RangeItem({ disabled, onChange, value }: RangeItemProps)
           ))}
         </LineWrapper>
 
-        <Track ref={sliderRef} onMouseDown={handleMouseDown} onTouchStart={handleTouchStart} $disabled={disabled}>
+        <Track
+          ref={sliderRef}
+          role="slider"
+          tabIndex={disabled ? -1 : 0}
+          aria-label="장치/자물쇠 비율"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={value}
+          aria-valuetext={`장치 ${value / 10} : 자물쇠 ${10 - value / 10}`}
+          aria-disabled={disabled || undefined}
+          onKeyDown={disabled ? undefined : handleKeyDown}
+          onMouseDown={handleMouseDown}
+          onTouchStart={handleTouchStart}
+          $disabled={disabled}
+        >
 
           <ThumbIcon
             style={{

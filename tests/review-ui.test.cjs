@@ -992,3 +992,24 @@ test("#554 방문 일자·추천 인원은 비워도 넘어가므로 필수(*) �
   }
   assert.match(src.split("<ItemText>탈출 여부</ItemText>")[1].slice(0, 80), /Asterisk2/);
 });
+
+test('#576 장치/자물쇠 비율 막대는 키보드 슬라이더로 움직인다', () => {
+  const { m, changes, track } = slider();
+  assert.equal(track().props.role, 'slider');
+  assert.equal(track().props.tabIndex, 0);
+  assert.equal(track().props['aria-valuetext'], '장치 5 : 자물쇠 5');
+  const key = k => { let prevented = false; track().props.onKeyDown({ key: k, preventDefault: () => { prevented = true; } }); return prevented; };
+  assert.equal(key('ArrowRight'), true); key('ArrowLeft'); key('Home'); key('End');
+  assert.equal(key('a'), false);
+  assert.deepEqual(changes, [60, 40, 0, 100]);
+  const off = slider(true); assert.equal(off.track().props.tabIndex, -1); assert.equal(off.track().props.onKeyDown, undefined);
+});
+
+test('#576 별점 칸·체크박스·인원 선택은 이름과 선택 상태를 읽어 준다', () => {
+  const star = fs.readFileSync(path.join(root, ui('StarRating.tsx')), 'utf8');
+  assert.match(star, /'aria-label': `\$\{v\}점`, 'aria-pressed': value === v/);
+  assert.match(star, /<Half \{\.\.\.halfProps\(val - 0\.5\)\}/);
+  assert.match(star, /<ZeroZone onClick/);
+  assert.match(fs.readFileSync(path.join(root, ui('ToggleCheckBox.tsx')), 'utf8'), /<CheckboxWrapper \{\.\.\.pressable\} role="checkbox" aria-checked=\{checked\}/);
+  assert.match(fs.readFileSync(path.join(root, ui('FlexibleRangeSelector.tsx')), 'utf8'), /aria-pressed=\{isInRange\(num\)\}/);
+});
