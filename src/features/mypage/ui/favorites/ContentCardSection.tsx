@@ -3,6 +3,7 @@ import { getFavoriteThemesAPI } from "../../api/favoriteThemesAPI";
 import ContentCard from "../../../../shared/components/ContentCard";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRecoilValue } from "recoil";
+import { useLocation } from "react-router-dom";
 import { headCountState } from "../../model/favoriteAtom";
 import NoDataImg from "../../../../shared/assets/images/common/noData/noDataImageLarge.png";
 import type { ThemeResponse } from "../../../../shared/types/theme";
@@ -22,10 +23,13 @@ export default function ContentCardSection() {
 	// 페이지네이션 상태 (숙련도·장르 목록과 같은 개수, 페이지는 서버에서 나눠 받음)
 	const { isMobile } = useDevice();
 	const itemsPerPage = isMobile ? 4 : 16;
-	const [currentPage, setCurrentPage] = useState(1);
+	const pageKey = `${headCount}-${itemsPerPage}`;
+	// 보던 페이지는 기록 항목별 history state에 둔다. 상세에서 뒤로 오면 그 기록의 페이지로, 새로 들어오면 1페이지 (#517 방식) (#582)
+	const location = useLocation();
+	const savedPage: { key?: string; page?: number } | undefined = location.state?.favoritePage;
+	const [currentPage, setCurrentPage] = useState(() => (savedPage?.key === pageKey && savedPage.page) || 1);
 	const [totalPages, setTotalPages] = useState(1);
 	const sectionTopRef = useRef<HTMLDivElement>(null);
-	const pageKey = `${headCount}-${itemsPerPage}`;
 	const lastPageKey = useRef(pageKey);
 
 	// 응답을 받기 전에는 「찜한 방탈출이 없습니다」 대신 로딩을 보여 준다.
@@ -113,6 +117,12 @@ export default function ContentCardSection() {
 		fetchData();
 		return () => { active = false; };
 	}, [headCount, currentPage, itemsPerPage, pageKey, requestKey]);
+
+	// navigate(replace)는 화면을 다시 그리므로 라우터 기록 형태는 두고 usr만 바꾼다 (#517과 같음)
+	useEffect(() => {
+		const historyState = window.history.state;
+		window.history.replaceState({ ...historyState, usr: { ...historyState?.usr, favoritePage: { key: pageKey, page: currentPage } } }, '');
+	}, [pageKey, currentPage]);
 
 	const handlePageChange = (page: number) => {
 		if (page < 1 || page > totalPages) return;
