@@ -1,5 +1,5 @@
 import { trackFavorite, trackThemeSelection } from '../../../shared/utils/analytics';
-import { useState, useEffect, memo } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import PropTypes from 'prop-types';
@@ -49,6 +49,8 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
   const [imageUrl, setImageUrl] = useState(img);
   const [isHeartActive, setIsHeartActive] = useState(isLoggedIn ? isLiked : false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  // 찜 요청 중에는 다음 클릭을 받지 않아 POST·DELETE가 겹쳐 나가지 않게 한다 (ContentCard #540과 같게)
+  const likePending = useRef(false);
 
   // navigate
   const navigate = useNavigate();
@@ -85,13 +87,17 @@ function LocationContentCard({ data, headCount, type, listName, listPosition }: 
       return;
     }
 
+    if (likePending.current) return;
+    likePending.current = true;
+
     setIsHeartActive(adding);
     const sourcePage = typeof window === 'undefined' ? undefined : window.location?.pathname;
     const updateFavorite = adding ? postThemeLikeAPI : deleteThemeLikeAPI;
+    // 실패하면 하트를 되돌린다
     void updateFavorite(themeId).then(
       () => trackFavorite(themeId, adding, 'success', sourcePage),
-      () => trackFavorite(themeId, adding, 'fail', sourcePage),
-    );
+      () => { trackFavorite(themeId, adding, 'fail', sourcePage); setIsHeartActive(!adding); },
+    ).finally(() => { likePending.current = false; });
   };
 
   return (

@@ -1,5 +1,5 @@
 import { openTrackedReservation, track, trackFavorite } from '../../../shared/utils/analytics';
-import { useState, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { isAxiosError } from 'axios';
 import styled from "styled-components";
 import ThumbnailImg from '../../../shared/assets/images/common/thumbnailImg.png';
@@ -46,6 +46,9 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const likeGeneration = useRef(0);
   const likeSession = useRef<LikeSession | null>(null);
+  // 복사 안내를 다시 누르면 이전 타이머를 지우고 새로 센다
+  const tooltipTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(tooltipTimer.current), []);
   
   const navigate = useNavigate();
   
@@ -147,7 +150,8 @@ function ThemeOverviewCard({ themeData }: ThemeOverviewCardProps) {
     navigator.clipboard.writeText(window.location.href)
       .then(() => {
         setShowTooltip(true);
-        setTimeout(() => setShowTooltip(false), 1500);
+        clearTimeout(tooltipTimer.current);
+        tooltipTimer.current = setTimeout(() => setShowTooltip(false), 1500);
       })
       .catch((err: unknown) => {
         console.error('링크 복사 실패:', err);

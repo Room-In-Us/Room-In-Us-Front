@@ -324,14 +324,17 @@ test('#432 map loads its own script and leaves only the map area empty until the
   const ready = mount('map'); ready.render(); assert.equal(ready.find(n => n.type === 'GoogleMap').length, 1);
 });
 
-test('location theme card keeps detail navigation, mock likes and logged-out login prompt', () => {
+test('location theme card keeps detail navigation, mock likes and logged-out login prompt', async () => {
   for (const loggedIn of [false, true]) {
     const m = mount('card', { loggedIn, props: { data: theme(93), headCount: 2, type: 'location' } }); m.render();
     const clicks = () => m.find(n => typeof n.props.onClick === 'function');
     clicks()[0].props.onClick(); assert.deepEqual(m.navigation, [['/theme/93']]);
     let stopped = false; clicks()[1].props.onClick({ stopPropagation() { stopped = true; } }); m.render(); assert.equal(stopped, true);
     if (loggedIn) {
+      // 요청 중 연타는 무시하고, 끝난 뒤 누르면 해제 요청 (#613)
       assert.deepEqual(m.mutations, [['post', 93]]); clicks()[1].props.onClick({ stopPropagation() {} });
+      assert.deepEqual(m.mutations, [['post', 93]]);
+      await m.settle(); clicks()[1].props.onClick({ stopPropagation() {} });
       assert.deepEqual(m.mutations, [['post', 93], ['delete', 93]]);
     } else {
       assert.equal(m.mutations.length, 0); assert.equal(m.find(n => n.props.message?.includes('로그인 후'))[0].props.isOpen, true);
