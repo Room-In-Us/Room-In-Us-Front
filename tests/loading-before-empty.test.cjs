@@ -26,3 +26,16 @@ test('favorites price uses the headcount the list was fetched with', () => {
   assert.match(favorites, /items\.price \* listHeadCount : null \}\}\s*headCount=\{listHeadCount\}/);
   assert.doesNotMatch(favorites, /\* headCount\b/);
 });
+
+// #611 숙련도·장르 목록·지역 매장 카드는 응답 전 (0)을 보이지 않고, 메인 탭은 실패 시 이전 카드를 비운다.
+test('level/genre lists and store card hide the count until loaded, main tabs clear on failure', () => {
+  for (const file of ['src/features/level/ui/LevelContentSection.tsx', 'src/features/genre/ui/GenreContentSection.tsx']) {
+    assert.match(read(file), /\{!isLoading && <SubText>\t&#40;\{themeList\.length\}&#41;<\/SubText>\}/, file);
+  }
+  const store = read('src/features/location/ui/StoreCard.tsx');
+  assert.match(store, /const isThemeListLoaded = storeId !== null && themeList\.storeId === storeId;/);
+  assert.match(store, /테마 목록\{isThemeListLoaded && <> &#40;\{visibleThemeList\.length\}&#41;<\/>\}/);
+  for (const file of ['src/features/main/ui/LevelSection.tsx', 'src/features/main/ui/GenreSection.tsx']) {
+    assert.match(read(file), /catch \(error\) \{[^}]*if \(!ignore\) setThemeList\(\[\]\);/, file);
+  }
+});

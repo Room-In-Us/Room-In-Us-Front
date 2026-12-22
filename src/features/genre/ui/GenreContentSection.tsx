@@ -370,7 +370,7 @@ export default function GenreContentSection() {
       <TopBar>
         <TextWrapper>
           <MainText>{selectedGenre ? selectedGenre.text : "기본"} 테마</MainText>
-          <SubText>	&#40;{themeList.length}&#41;</SubText>
+          {!isLoading && <SubText>	&#40;{themeList.length}&#41;</SubText>}
         </TextWrapper>
 
         { !isMobile && (
