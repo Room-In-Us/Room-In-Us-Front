@@ -11,7 +11,7 @@ test('review share modal closes on ESC, locks background scroll, re-picks the sa
   assert.match(page, /event\.key === 'Escape'\) handleEscape\.current\(\)/);
   assert.match(page, /handleEscape\.current = handleCloseShareModal/);
   assert.match(page, /event\.target\.value = ''/);
-  assert.match(page, /if \(uploadedImage\) setBackgroundMode\('upload'\)/);
+  assert.match(page, /if \(!uploadedImage \|\| backgroundMode === 'upload'\) return;\s*event\.preventDefault\(\);[^\n]*\n\s*setBackgroundMode\('upload'\);/);
 });
 
 test('size limit applies only to remote images, not photos picked on the device (#538)', () => {

@@ -397,3 +397,9 @@ test('#535 changing Seoul zone clears previous station chips before (and after a
   assert.equal(m.text().includes('강남입구'), false);
   m.unmount();
 });
+
+test('#602 구역 매장 목록을 받으면 같은 구역 재선택 때 되돌릴 화면을 저장한다', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/features/location/ui/StationCard.tsx'), 'utf8');
+  assert.match(src, /setZoomLevel\(16\);[^\n]*\n\s*setZoneMapView\(\{ zoneId: isZoneId, regionId: selectedRegionId, lat: response\.latitudeAvg, lng: response\.longitudeAvg, zoom: 16 \}\);/);
+  assert.match(src, /setZoomLevel\(14\);[^\n]*\n\s*setZoneMapView\(\{ zoneId: isZoneId, regionId: selectedRegionId, lat: response\.latitudeAvg, lng: response\.longitudeAvg, zoom: 14 \}\);/);
+});

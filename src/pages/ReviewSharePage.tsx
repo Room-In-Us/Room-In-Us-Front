@@ -475,8 +475,15 @@ function ReviewSharePage() {
             >
               테마 사진
             </SegmentButton>
-            {/* 이미 올린 사진이 있으면 누르기만 해도 그 사진으로 돌아감 (#538) */}
-            <UploadButton $active={backgroundMode === 'upload'} onClick={() => { if (uploadedImage) setBackgroundMode('upload'); }}>
+            {/* 올린 사진이 있고 테마 사진을 보는 중이면 파일 선택창 없이 그 사진으로 돌아감(#538). 올린 사진을 보는 중이면 사진 바꾸기 (#606) */}
+            <UploadButton
+              $active={backgroundMode === 'upload'}
+              onClick={(event) => {
+                if (!uploadedImage || backgroundMode === 'upload') return;
+                event.preventDefault(); // 버튼을 덮은 파일 입력칸이 선택창을 열지 않게
+                setBackgroundMode('upload');
+              }}
+            >
               사진 업로드
               <FileInput type="file" accept="image/*" onChange={handleUpload} />
             </UploadButton>

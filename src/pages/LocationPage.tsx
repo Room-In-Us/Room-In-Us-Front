@@ -22,6 +22,7 @@ import {
   storeInfoList,
   centerLatAndLng,
   zoomLevel,
+  zoneMapView,
 } from '../features/location/model/locationAtom';
 import { getLocationZonesAPI } from '../features/location/api/locationAPI';
 import useDevice from '../shared/hooks/useDevice';
@@ -72,6 +73,7 @@ function LocationPage() {
   const [mapZoom, setMapZoom] = useRecoilState(zoomLevel);
   const resetMapCenter = useResetRecoilState(centerLatAndLng);
   const resetMapZoom = useResetRecoilState(zoomLevel);
+  const zoneView = useRecoilValue(zoneMapView);
 
   // 메뉴·메인 버튼으로 새로 들어오면 보던 카드를 닫고 지역 홈부터. 보던 곳은 토스트로 바로가기(#553). 뒤로가기(POP)는 그대로(#489)
   const [resumeCard, setResumeCard] = useState<{ name: string; isStore: boolean; center: typeof mapCenter; zoom: number } | null>(null);
@@ -244,7 +246,12 @@ function LocationPage() {
     setStoreCount(data.storeCount);
     setThemeCount(data.themeCount);
     setCurrentPage(1);
-  }, [activeRegionId, setCurrentPage, setIsStationCardVisible, setIsStoreCardVisible, setIsZoneId, setSelectedRegionId, setStoreCount, setThemeCount, setZoneName]);
+    // 같은 구역을 다시 고르면 값이 그대로라 매장 조회가 다시 돌지 않는다. 저장해 둔 구역 화면으로 직접 되돌린다 (#602)
+    if (zoneView && zoneView.zoneId === data.zoneId && zoneView.regionId === activeRegionId) {
+      setMapCenter({ lat: zoneView.lat, lng: zoneView.lng });
+      setMapZoom(zoneView.zoom);
+    }
+  }, [activeRegionId, zoneView, setMapCenter, setMapZoom, setCurrentPage, setIsStationCardVisible, setIsStoreCardVisible, setIsZoneId, setSelectedRegionId, setStoreCount, setThemeCount, setZoneName]);
 
   // 구역 목록 조회
   useEffect(() => {

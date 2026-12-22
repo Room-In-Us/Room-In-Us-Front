@@ -84,6 +84,8 @@ function ReviewDetailPage() {
         if (!isCurrent()) return;
         setThemeDetail(detailRes);
         setResolvedThemeId(themeId);
+        // 앱 안에서 들어와도 주소를 직접 열 때(sharePreview)처럼 탭 제목을 테마 이름으로 (#600)
+        if (detailRes.themeName) document.title = detailRes.themeName;
       } catch (err) {
         if (!isCurrent()) return;
         if (isAxiosError(err) && [400, 404].includes(err.response?.status ?? 0)) setNotFoundThemeId(requestedThemeId);

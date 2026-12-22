@@ -446,3 +446,18 @@ test('#553 #557 new entry closes the open store/zone card and offers a resume to
   const fromMain = mount('page', { navType: 'PUSH', routeState: { regionId: 1, zoneName: '강남' }, initialAtoms: open }); fromMain.render(); await fromMain.settle();
   assert.equal(fromMain.text().includes('보던 중이었어요'), false);
 });
+
+test('#602 같은 구역을 다시 고르면 저장해 둔 구역 화면(중심·줌)으로 되돌리고, 다른 구역엔 쓰지 않는다', async () => {
+  const storeView = { centerLatAndLng: { lat: 40, lng: 130 }, zoomLevel: 18, zoneId: 1 };
+  const same = mount('page', { initialAtoms: { ...storeView, zoneMapView: { zoneId: 1, regionId: 1, lat: 37.5, lng: 127.1, zoom: 16 } } });
+  same.render(); same.requests[0].resolve([zone(1, '강남')]); await same.settle();
+  same.clickText('강남3');
+  assert.deepEqual(plain(same.atoms.centerLatAndLng), { lat: 37.5, lng: 127.1 });
+  assert.equal(same.atoms.zoomLevel, 16);
+
+  const other = mount('page', { initialAtoms: { ...storeView, zoneMapView: { zoneId: 2, regionId: 1, lat: 37.5, lng: 127.1, zoom: 16 } } });
+  other.render(); other.requests[0].resolve([zone(1, '강남')]); await other.settle();
+  other.clickText('강남3');
+  assert.deepEqual(plain(other.atoms.centerLatAndLng), { lat: 40, lng: 130 });
+  assert.equal(other.atoms.zoomLevel, 18);
+});

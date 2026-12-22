@@ -62,7 +62,14 @@ function sendMethodNotAllowed(response, allowedMethods) {
 }
 
 function resolveDistPath(pathname) {
-  const normalizedPath = normalize(decodeURIComponent(pathname)).replace(/^(\.\.(\/|\\|$))+/, '');
+  // /theme/%C0처럼 풀 수 없는 주소는 파일이 없는 것으로 보고 일반 화면을 준다 (#604)
+  let decodedPath;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const normalizedPath = normalize(decodedPath).replace(/^(\.\.(\/|\\|$))+/, '');
   const resolvedPath = resolve(distDir, `.${normalizedPath.startsWith(sep) ? normalizedPath : `${sep}${normalizedPath}`}`);
 
   if (!resolvedPath.startsWith(`${distDir}${sep}`) && resolvedPath !== distDir) {
