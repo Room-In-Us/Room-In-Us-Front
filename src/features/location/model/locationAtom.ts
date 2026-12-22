@@ -108,3 +108,9 @@ export const zoomLevel = atom<number>({
   key: 'zoomLevel',
   default: 12,
 });
+
+// 구역을 고를 때 맞춘 지도 화면. 같은 구역을 다시 고르면 이 화면으로 되돌린다 (#602)
+export const zoneMapView = atom<(LocationMapCenter & { zoneId: ZoneId; regionId: RegionId | null; zoom: number }) | null>({
+  key: 'zoneMapView',
+  default: null,
+});
