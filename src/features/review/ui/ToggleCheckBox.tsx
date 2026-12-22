@@ -2,6 +2,7 @@ import styled from "styled-components";
 import SelectedCheckbox from '../../../shared/assets/icons/reviewWrite/selectedcheckbox.svg';
 import CheckBox from "../../../shared/assets/icons/reviewWrite/checkbox.svg";
 import type { MouseEventHandler } from 'react';
+import { pressable } from '../../../shared/utils/pressable';
 
 type ToggleCheckboxProps = {
   label: string;
@@ -13,9 +14,9 @@ type ToggleCheckboxProps = {
 
 export function ToggleCheckbox({ label, checked, onToggle, icon, special }: ToggleCheckboxProps) {
   return (
-    <CheckboxWrapper $special={special} onClick={onToggle}>
-      <CheckBoxIcon src={checked ? SelectedCheckbox : CheckBox} />
-      {icon && <SignificantIcon src={icon} />}
+    <CheckboxWrapper {...pressable} role="checkbox" aria-checked={checked} $special={special} onClick={onToggle}>
+      <CheckBoxIcon src={checked ? SelectedCheckbox : CheckBox} alt="" />
+      {icon && <SignificantIcon src={icon} alt="" />}
       <CheckboxText>{label}</CheckboxText>
     </CheckboxWrapper>
   );

@@ -39,6 +39,7 @@ export default function FlexibleRangeSelector({disabled, value = [], onChange }:
       {[1, 2, 3, 4, 5, 6].map((num) => (
         <NumberButton key={num}
           {...pressable}
+          aria-pressed={isInRange(num)}
           $inRange={isInRange(num)}
           $isBoundary={
             (range.length === 1 && num === range[0]) ||

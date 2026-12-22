@@ -60,6 +60,9 @@ export default function StarRating({ value = 0, onChange, feedbackTexts, zeroTex
     handleClick(next);
   };
 
+  // 0점 허용 별점은 별 묶음 전체가 슬라이더라 칸은 키보드에서 빼고, 그 외엔 칸마다 「n점」 버튼 (#576)
+  const halfProps = (v: number) => (edge ? {} : { ...pressable, 'aria-label': `${v}점`, 'aria-pressed': value === v });
+
   const renderStars = () => {
     return Array.from({ length: 5 }, (_, i) => {
       const val = i + 1;
@@ -71,10 +74,10 @@ export default function StarRating({ value = 0, onChange, feedbackTexts, zeroTex
       return (
         <StarWrapper key={i}>
           {/* 왼쪽 반 클릭: 0.5 단위 */}
-          <Half {...pressable} onClick={() => handleClick(val - 0.5)} onMouseEnter={() => handleMouseEnter(val - 0.5)} />
+          <Half {...halfProps(val - 0.5)} onClick={() => handleClick(val - 0.5)} onMouseEnter={() => handleMouseEnter(val - 0.5)} />
           {/* 오른쪽 반 클릭: 정수 단위 */}
-          <Half {...pressable} $right onClick={() => handleClick(val)} onMouseEnter={() => handleMouseEnter(val)} />
-          <StarImg src={icon} onMouseLeave={handleMouseLeave} />
+          <Half {...halfProps(val)} $right onClick={() => handleClick(val)} onMouseEnter={() => handleMouseEnter(val)} />
+          <StarImg src={icon} alt="" onMouseLeave={handleMouseLeave} />
         </StarWrapper>
       );
     });
@@ -106,7 +109,7 @@ export default function StarRating({ value = 0, onChange, feedbackTexts, zeroTex
         })}
       >
         {edge && (
-          <ZeroZone {...pressable} onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)} />
+          <ZeroZone onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)} />
         )}
         {zeroText && !edge && (
           <ZeroButton type="button" $selected={value === 0} onClick={() => handleClick(0)} onMouseEnter={() => handleMouseEnter(0)}>
