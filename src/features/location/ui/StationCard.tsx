@@ -20,6 +20,7 @@ import {
   storeInfoList,
   zoomLevel,
   storeSortOption,
+  zoneMapView,
 } from '../../../features/location/model/locationAtom';
 import { getSeoulZonesInfoAPI, getSeoulZoneStoreListAPI, getZoneStoreListAPI } from '../api/locationAPI';
 import { stationLineConversion } from '../../../shared/utils/stationLineUtils';
@@ -44,6 +45,7 @@ function StationCard() {
   const [, setCenterLatAndLng] = useRecoilState(centerLatAndLng); // 구역 중앙 좌표
   const [storeList, setStoreList] = useRecoilState(storeInfoList); // 매장 리스트
   const [, setZoomLevel] = useRecoilState(zoomLevel); // 줌 레벨
+  const [, setZoneMapView] = useRecoilState(zoneMapView); // 같은 구역 재선택 때 되돌릴 화면 (#602)
   const [isSortOpen, setIsSortOpen] = useState(false);
   // 매장에 들어갔다 돌아와도 페이지(storePageNumber)와 함께 유지되도록 Recoil에 둔다.
   const [sortStatus, setSortStatus] = useRecoilState(storeSortOption);
@@ -153,6 +155,7 @@ function StationCard() {
           });
           setStoreList(response.storeData.contents); // 매장 리스트
           setZoomLevel(16); // 줌 레벨
+          setZoneMapView({ zoneId: isZoneId, regionId: selectedRegionId, lat: response.latitudeAvg, lng: response.longitudeAvg, zoom: 16 });
         } else {
           // 서울 전용 경로에서는 지역 ID를 사용하지 않는다.
           if (selectedRegionId === null) {
@@ -178,6 +181,7 @@ function StationCard() {
           });
           setStoreList(response.storeData.contents); // 매장 리스트
           setZoomLevel(14); // 줌 레벨
+          setZoneMapView({ zoneId: isZoneId, regionId: selectedRegionId, lat: response.latitudeAvg, lng: response.longitudeAvg, zoom: 14 });
         }
       } catch (error) {
         if (!isActive) return;
@@ -191,7 +195,7 @@ function StationCard() {
     return () => {
       isActive = false;
     };
-  }, [isZoneId, currentPage, selectedRegionId, setCenterLatAndLng, setStoreList, setZoomLevel, setCurrentPage, sortStatus, isMobile]);
+  }, [isZoneId, currentPage, selectedRegionId, setCenterLatAndLng, setStoreList, setZoomLevel, setZoneMapView, setCurrentPage, sortStatus, isMobile]);
 
   // 빈 문자열과의 기존 숫자 비교 결과를 보존한다.
   const hasNextPage = hasRequiredIds && (totalPages === '' ? currentPage < 0 : currentPage < totalPages);
