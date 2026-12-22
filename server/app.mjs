@@ -116,6 +116,11 @@ async function serveFile(request, response, filePath) {
 async function handleRequest(request, response) {
   const requestUrl = new URL(request.url, `http://${request.headers.host}`);
 
+  // dev 사이트는 검색엔진 색인에서 뺀다. robots.txt로 막으면 이미 색인된 주소를 못 지워서 헤더로 알린다 (#594)
+  if (/^dev\./i.test(String(request.headers['x-forwarded-host'] || request.headers.host || ''))) {
+    response.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  }
+
   if (requestUrl.pathname === '/api/image-proxy') {
     await handleImageProxyRequest(request, response);
     return;
