@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { handleImageProxyRequest } from './imageProxyHandler.mjs';
 import { handleSharePreviewRequest } from './sharePreview.mjs';
+import { handleSitemapRequest } from './sitemap.mjs';
 
 const serverRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '..');
 const distDir = resolve(serverRoot, 'dist');
@@ -28,6 +29,7 @@ const contentTypes = new Map([
   ['.webp', 'image/webp'],
   ['.woff', 'font/woff'],
   ['.woff2', 'font/woff2'],
+  ['.xml', 'application/xml; charset=utf-8'],
 ]);
 
 // 글자 파일만 gzip으로 보낸다. 해시가 붙은 assets는 내용이 안 바뀌어서 압축 결과를 메모리에 둔다.
@@ -125,6 +127,16 @@ async function handleRequest(request, response) {
 
   if (!['GET', 'HEAD'].includes(request.method)) {
     sendMethodNotAllowed(response, 'GET, HEAD');
+    return;
+  }
+
+  // 정적 sitemap 뒤에 테마 상세 주소를 붙여 준다 (#591)
+  if (requestUrl.pathname === '/sitemap.xml') {
+    await handleSitemapRequest(request, response, {
+      sitemapPath: join(distDir, 'sitemap.xml'),
+      apiBaseUrl: process.env.VITE_SERVER_URL_API,
+      siteUrl: process.env.VITE_SITE_URL,
+    });
     return;
   }
 
