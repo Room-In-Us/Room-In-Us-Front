@@ -11,6 +11,7 @@ function NicknameSection() {
   const [nickname, setNickname] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [isVisible, setIsVisible] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
   const [, setSignupSection] = useRecoilState(signupSectionState);
   const [nicknameBackup, setNicknameBackup] = useRecoilState(nicknameBackupState);
   const mountedNickname = useRef(false);
@@ -45,6 +46,7 @@ function NicknameSection() {
       nickname: currentNickname.current,
     };
     pendingCheck.current = operation;
+    setIsChecking(true);
     const isCurrent = () => mountedNickname.current && pendingCheck.current === operation
       && checkGeneration.current === operation.generation && inputGeneration.current === operation.inputGeneration
       && currentNickname.current === operation.nickname;
@@ -71,6 +73,7 @@ function NicknameSection() {
       setIsVisible(true);
     } finally {
       if (pendingCheck.current === operation) pendingCheck.current = null;
+      if (mountedNickname.current && pendingCheck.current === null) setIsChecking(false);
     }
   };
 
@@ -104,6 +107,7 @@ function NicknameSection() {
                   inputGeneration.current += 1;
                   pendingCheck.current = null;
                   verifiedInput.current = null;
+                  setIsChecking(false);
                 }
                 setNickname(value);
                 // 닉네임 백업값이 존재하고, 현재 입력값이 백업값과 다르면 초기화
@@ -116,8 +120,13 @@ function NicknameSection() {
                   setIsVisible(false);
                 }
               }}
+              onKeyDown={(e) => {
+                // 한글 조합을 확정하는 Enter는 검사로 보지 않는다 (마이페이지 닉네임과 같음)
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === 'Enter') handleNicknameCheck();
+              }}
             />
-            <NicknameCheckButton onClick={handleNicknameCheck} disabled={!nickname.trim()}>닉네임 중복 검사</NicknameCheckButton>
+            <NicknameCheckButton onClick={handleNicknameCheck} disabled={!nickname.trim() || isChecking}>닉네임 중복 검사</NicknameCheckButton>
           </InputWrapper>
         </NicknameWrapper>
         <ErrorMessage isVisible={isVisible} isSuccess={nicknameBackup.trim()}>{errorMessage}</ErrorMessage>
