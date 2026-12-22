@@ -1,6 +1,6 @@
 import { trackListFilter } from '../../../shared/utils/analytics';
 import { pressable } from '../../../shared/utils/pressable';
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import styled from "styled-components";
 import LeftArrowIcon from "../../../shared/assets/icons/common/arrow/leftArrow.svg?react";
 import LocationIcon from "../../../shared/assets/icons/location/storeLocationIcon.svg?react";
@@ -47,6 +47,12 @@ function StoreCard() {
   const [showAddressTooltip, setShowAddressTooltip] = useState(false);
   const [showUrlTooltip, setShowUrlTooltip] = useState(false);
   const [showContactTooltip, setShowContactTooltip] = useState(false);
+  const tooltipTimers = useRef(new Map<Dispatch<SetStateAction<boolean>>, ReturnType<typeof setTimeout>>());
+
+  useEffect(() => {
+    const timers = tooltipTimers.current;
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
   // 지역 필터 관련 상태
   // const [regions, setRegions] = useState([]);
@@ -132,7 +138,8 @@ function StoreCard() {
   // 상세 정보 복사 기능
   const showTooltipWithTimer = (setFn: Dispatch<SetStateAction<boolean>>) => {
     setFn(true);
-    setTimeout(() => setFn(false), 1500);
+    clearTimeout(tooltipTimers.current.get(setFn));
+    tooltipTimers.current.set(setFn, setTimeout(() => setFn(false), 1500));
   };
 
   const handleAddressCopy = (data: string) => {
