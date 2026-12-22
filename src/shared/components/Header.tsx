@@ -208,7 +208,7 @@ function Header() {
                 />
               )}
             </SearchInputWrapper>
-            {/* 로그인, 프로필 */}
+            {/* 로그인, 프로필. 로그인 확인 중(null)엔 둘 다 숨김 (#610) */}
             {isLoggedIn ? (
               <ProfileWrapper ref={profileRef}>
                 <CircleButton
@@ -221,7 +221,7 @@ function Header() {
                 </CircleButton>
                 <HeaderProfileModal visible={isVisibleProfile} />
               </ProfileWrapper>
-            ) : (
+            ) : isLoggedIn === false && (
               <CircleButton type="button" aria-label="로그인" onClick={() => handleNavigation('/login')}>
                 <StyledLoginIcon />
               </CircleButton>
@@ -245,7 +245,7 @@ function Header() {
               <LogoIcon aria-hidden="true" focusable="false" />
             </LogoLink>
             <MenuButton type="button" aria-label="메뉴" aria-expanded={isVisibleMenu} onClick={() => handleMenu()}>
-              <StyledMenuIcon aria-hidden="true" focusable="false" />
+              <StyledMenuIcon aria-hidden="true" focusable="false" $isAuthPage={isAuthPage} />
             </MenuButton>
           </MobileHeaderWrapper>
 
@@ -287,7 +287,7 @@ function Header() {
                     <ProfileButton type="button" onClick={() => handleNavigation('/mypage')}>마이페이지</ProfileButton>
                     <ProfileButton type="button" onClick={handleLogout}>로그아웃</ProfileButton>
                   </>
-                ) : (
+                ) : isLoggedIn === false && (
                   <ProfileButton type="button" onClick={() => handleNavigation('/login')}>로그인</ProfileButton>
                 )}
               </ProfileButtonWrapper>
@@ -338,6 +338,11 @@ const HeaderWrapper = styled.div<{ $hasScrolled: boolean; $isLocation: boolean }
     $isLocation ? '#E7E8ED' : $hasScrolled ? 'rgba(255, 255, 255, 0.3)' : 'transparent'};
   backdrop-filter: ${({ $isLocation, $hasScrolled }) => ($isLocation ? 'none' : $hasScrolled ? 'blur(15px)' : 'none')};
   transition: all 0.3s ease-in-out;
+
+  /* 좁은 태블릿에선 여백을 줄여 검색칸 입력 폭 확보 (#610) */
+  @media (max-width: 900px) {
+    padding: 0 1.25rem;
+  }
 `;
 
 const SectionWrapper = styled.div`
@@ -471,9 +476,13 @@ const MenuButton = styled.button`
   }
 `;
 
-const StyledMenuIcon = styled(MenuIcon)`
+const StyledMenuIcon = styled(MenuIcon)<{ $isAuthPage: boolean }>`
   width: 1.5625rem;
   height: 1.5625rem;
+  /* 인증 화면(보라 배경)에선 로고와 같은 색 (#610) */
+  path {
+    fill: ${({ $isAuthPage }) => ($isAuthPage ? '#E8EAFF' : '#5B6ACC')};
+  }
 `;
 
 const MenuBackdrop = styled.div`
