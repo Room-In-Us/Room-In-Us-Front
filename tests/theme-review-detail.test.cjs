@@ -920,6 +920,23 @@ for (const item of exploreCases.filter(item => item.name !== 'favorites')) test(
   assert.equal(m.children('CustomPagination')[0].props.currentPage, 2); assert.equal(exploreIds(m)[0], 117); assert.equal(requests.length, 3);
 });
 
+test('#582 favorites restores the page from its own history entry and writes page changes back to it', async () => {
+  const item = exploreCases.find(entry => entry.name === 'favorites');
+  const history = { state: { idx: 4, key: 'k4', usr: { favoritePage: { key: '2-16', page: 2 } } }, replaceState(state) { this.state = state; } };
+  const m = mount(item.file, { routeState: history.state.usr, history }); m.render();
+  const sent = () => exploreRequests(m, item).map(({ config: { params } }) => [params.headcount, params.page, params.size]);
+  assert.deepEqual(sent(), [[2, 2, 16]]); // 뒤로 온 기록은 1페이지를 거치지 않고 바로 2페이지
+  exploreRequests(m, item)[0].resolve({ contents: [exploreTheme(17)], totalPages: 3 }); await m.settle();
+  assert.equal(m.children('CustomPagination')[0].props.currentPage, 2);
+  m.children('CustomPagination')[0].props.onPageChange(3); m.render(); await m.settle();
+  assert.deepEqual(plain(history.state), { idx: 4, key: 'k4', usr: { favoritePage: { key: '2-16', page: 3 } } });
+  // 인원·페이지 크기가 다르게 저장된 기록이나 새 진입은 1페이지
+  const other = mount(item.file, { routeState: { favoritePage: { key: '3-16', page: 2 } } }); other.render();
+  assert.equal(exploreRequests(other, item)[0].config.params.page, 1);
+  const fresh = mount(item.file); fresh.render();
+  assert.equal(exploreRequests(fresh, item)[0].config.params.page, 1);
+});
+
 test('async lists: favorites pages on the server (16 desktop / 4 mobile), resets on headcount and clamps a vanished last page', async () => {
   const item = exploreCases.find(entry => entry.name === 'favorites'), m = mount(item.file); m.render();
   const sent = () => exploreRequests(m, item).map(({ config: { params } }) => [params.headcount, params.page, params.size]);
