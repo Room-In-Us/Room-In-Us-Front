@@ -83,8 +83,8 @@ export default function GenreTabSection() {
           modules={[Pagination]}
           spaceBetween={isMobile ? 30 : 70} 
           slidesPerView={1}
-          // 뒤로가기로 돌아와도 선택한 장르가 있는 장을 보여 준다.
-          initialSlide={Math.max(0, Math.floor(genres.findIndex(({ genre }) => genre === activeGenre) / 7))}
+          // 뒤로가기로 돌아오거나 메인에서 장르를 골라 들어와도 그 장르가 있는 장을 보여 준다.
+          initialSlide={Math.max(0, Math.floor(genres.findIndex(({ genre }) => genre === (initGenreRef.current ?? activeGenre)) / 7))}
         >
           {genreChunks.map((chunk, index) => (
           <StyledSwiperSlide key={index}>
