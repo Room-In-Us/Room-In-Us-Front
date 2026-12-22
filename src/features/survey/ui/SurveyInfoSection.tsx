@@ -35,9 +35,11 @@ function SurveyInfoSection() {
   // 성향조사 제출 핸들러
   // 제출 연타로 PATCH가 두 번 나가지 않게 동기적으로 잠근다 (#500)
   const isSubmitting = useRef(false);
+  const [submitting, setSubmitting] = useState(false);
   const handleSubmitSurvey = async () => {
     if (isSubmitting.current) return;
     isSubmitting.current = true;
+    setSubmitting(true);
     try {
       const payload: PatchMemberPreferenceRequest = {
         proficiency: survey.proficiency,
@@ -58,6 +60,7 @@ function SurveyInfoSection() {
       alert('성향조사 제출에 실패했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       isSubmitting.current = false;
+      setSubmitting(false);
     }
   };
 
@@ -88,7 +91,7 @@ function SurveyInfoSection() {
       </ContentWrapper>
 
       <ButtonWrapper>
-        <StyledButton onClick={handleSubmitSurvey}>
+        <StyledButton onClick={handleSubmitSurvey} disabled={submitting}>
           <ButtonText>제출하기</ButtonText>
         </StyledButton>
         <MainButton {...pressable} onClick={() => {
@@ -262,6 +265,11 @@ const StyledButton = styled.button`
   position: relative;
   overflow: hidden;
   transition: all 0.2s ease-in-out;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 
   &::before {
     content: '';
