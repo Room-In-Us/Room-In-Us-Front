@@ -153,7 +153,7 @@ function AgreeSection() {
           <SubTitle>약관 동의</SubTitle>
           <ListWrapper>
             <StyledCheckkBox onClick={() => handleAgree("all")} isChecked={agreeTerms && agreePrivacy && agreeMarketing}>✓</StyledCheckkBox>
-            <Text>전체 동의</Text>
+            <Text style={{ cursor: 'pointer' }} onClick={() => handleAgree("all")}>전체 동의</Text>
           </ListWrapper>
         </AgreeWrapper>
         <ListWrapper>
@@ -166,7 +166,7 @@ function AgreeSection() {
         </ListWrapper>
         <ListWrapper>
           <StyledCheckkBox onClick={() => handleAgree("marketing")} isChecked={agreeMarketing}>✓</StyledCheckkBox>
-          <Text><Option>&#91;선택&#93;</Option> 마케팅 수신 동의</Text>
+          <Text style={{ cursor: 'pointer' }} onClick={() => handleAgree("marketing")}><Option>&#91;선택&#93;</Option> 마케팅 수신 동의</Text>
         </ListWrapper>
       </ContentWrapper>
 
@@ -289,8 +289,15 @@ const StyledCheckkBox = styled.button<{ isChecked: boolean }>`
   cursor: pointer;
   transition: all 0.1s ease-in-out;
 
+  /* 모바일: 보이는 크기는 그대로 두고 누르는 영역만 넓힘. 위아래는 옆 줄에 닿지 않게 (#579) */
   @media (max-width: 768px) {
     font-size: 0.65em;
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -5px -7px -5px -12px;
+    }
   }
 `;
 
