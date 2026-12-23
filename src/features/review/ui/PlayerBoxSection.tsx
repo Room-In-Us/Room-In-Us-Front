@@ -86,7 +86,7 @@ const Box2Input = styled.input`
   width: 100%;
   color: var(--RIU_Monochrome-500, #515467);
   font-family: Pretendard-Medium;
-  font-size: 0.75rem; /* 감싼 칸이 0.8em이라 rem으로 고정. 14px은 주변 글씨보다 커서 12px (#632, #634) */
+  font-size: 0.875rem; /* 칸 제목과 같은 14px (#636) */
   outline: none;
   background: none;
   border: none;
