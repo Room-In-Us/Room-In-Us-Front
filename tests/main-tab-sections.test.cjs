@@ -61,6 +61,7 @@ test('메인 공포/스릴러 탭은 HORROR·THRILLER를 둘 다 불러 themeId�
   const api = read('src/features/genre/api/genreAPI.ts');
   assert.match(api, /getGenreListAPI\('HORROR'[\s\S]*getGenreListAPI\('THRILLER'/);
   assert.match(api, /merged\.has\(theme\.themeId\)/);
-  assert.match(api, /\[horror\.contents\[i\], thriller\.contents\[i\]\]/); // 공포·스릴러 번갈아
+  assert.doesNotMatch(api, /\[horror\.contents\[i\], thriller\.contents\[i\]\]/); // 번갈아 끼우지 않음 (#648)
+  assert.match(api, /\(b\.satisfactionLevel \?\? -1\) - \(a\.satisfactionLevel \?\? -1\) \|\| a\.themeName\.localeCompare\(b\.themeName\)/); // 합친 뒤 별점순, 같으면 이름순 (#648)
   assert.match(read('src/features/main/ui/GenreSection.tsx'), /getMainGenreListAPI\(activeGenre, headCount, 8\)/);
 });
