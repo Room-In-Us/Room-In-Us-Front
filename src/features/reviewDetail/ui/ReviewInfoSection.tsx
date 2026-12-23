@@ -210,7 +210,7 @@ function ReviewInfoSection({ themeId, reviewId, reloadKey, onEdit, onNotFound }:
         </TitleWrapper>
         <Divider />
         <RangeWrapper>
-          {hasValidLockRatio && <RangeItem disabled={false} onChange={() => {}} value={lockRatio * 10} />}
+          {hasValidLockRatio && <RangeItem disabled={false} onChange={() => {}} value={(10 - lockRatio) * 10} />}
         </RangeWrapper>
       </SectionWrapper>
 
