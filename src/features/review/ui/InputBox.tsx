@@ -105,6 +105,7 @@ const ThoughtInput = styled.textarea`
   outline: none;
   font-size: 0.75em;
   font-family: Pretendard-Medium;
+  line-height: 140%; /* 후기 상세 글과 맞춤 (#629) */
   background: none;
   color: var(--RIU_Monochrome-500, #515467);
 
