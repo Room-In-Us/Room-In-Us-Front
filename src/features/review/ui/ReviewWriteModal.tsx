@@ -475,7 +475,7 @@ export default ReviewWriteModal;
 
 // CSS
 const ModalWrapper = styled.div`
-  font-size: 1rem; /* 0.8rem이면 칸 제목 11.2px·선택지 9.6px로 작아서 1rem (#636) */
+  font-size: 1rem; /* 0.8rem이면 칸 제목 11.2px·선택지 9.6px로 작아서 1rem, 모바일도 같음 (#636, #638) */
   border-radius: 0.625em;
   width: 40em;
   height: 43.75em;
@@ -491,7 +491,6 @@ const ModalWrapper = styled.div`
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
-    font-size: 0.8rem; /* 모바일은 기존 크기 유지 (#636) */
     width: 22.1875rem;
   }
 `;
