@@ -18,7 +18,7 @@ function mount(relative, { props = {}, values = {}, sharedAtoms, sharedSession, 
   const atoms = sharedAtoms || {};
   const session = sharedSession || { generation: 0, authenticated: true, listeners: new Set() };
   const defaults = new Map(), setters = new Map(), resetters = new Map(), cache = new Map();
-  const slots = [], requests = [], writes = [], navigation = [], errors = [], alerts = [];
+  const slots = [], requests = [], writes = [], navigation = [], errors = [], alerts = [], keyListeners = new Set();
   let cursor = 0, changed = false, pending = [], tree;
   const setAtom = (key, value) => {
     const next = typeof value === 'function' ? value(atoms[key]) : value;
@@ -114,7 +114,7 @@ function mount(relative, { props = {}, values = {}, sharedAtoms, sharedSession, 
     vm.runInNewContext(code, {
       module, exports: module.exports, require: requireModule,
       alert: message => alerts.push(message),
-      document: { body: 'document.body' },
+      document: { body: 'document.body', addEventListener: (type, fn) => type === 'keydown' && keyListeners.add(fn), removeEventListener: (type, fn) => keyListeners.delete(fn) },
       console: { log() {}, error(...args) { if (filename === path.join(root, relative)) errors.push(args[0]); } },
     }, { filename: sourceFile });
     cache.set(filename, module.exports); return module.exports;
@@ -139,6 +139,7 @@ function mount(relative, { props = {}, values = {}, sharedAtoms, sharedSession, 
   };
   return {
     atoms, requests, writes, errors, alerts, navigation, render, find, text: () => text(tree),
+    pressKey(key) { keyListeners.forEach(fn => fn({ key })); return render(); },
     children: name => find(n => String(n.type).endsWith('/' + name)),
     radios: () => find(n => n.type === 'styled.button' && typeof n.props.selected === 'boolean'),
     tags: () => find(n => n.props.item !== undefined),
@@ -393,6 +394,16 @@ test('4-16 normal quit-save failure does not reset state or navigate', async () 
   const m = mount(surveyUI('QuitModal'), { values: { surveyState: { ...preference }, surveySectionState: 'genre', modalState: true } }); m.render();
   const draft = m.atoms.surveyState; m.clickText('저장할래요'); m.requests[0].reject(Error('mock failure')); await m.settle();
   assert.equal(m.atoms.surveyState, draft); assert.equal(m.atoms.surveySectionState, 'genre'); assert.equal(m.atoms.modalState, true); assert.equal(m.navigation.length, 0);
+});
+
+test('#622 quit modal ESC closes and keeps the draft, but is ignored while saving', async () => {
+  const m = mount(surveyUI('QuitModal'), { values: { surveyState: { ...preference }, surveySectionState: 'genre', modalState: true } }); m.render();
+  const draft = m.atoms.surveyState;
+  m.pressKey('Enter'); assert.equal(m.atoms.modalState, true);
+  m.clickText('저장할래요'); m.pressKey('Escape'); assert.equal(m.atoms.modalState, true);
+  m.requests[0].reject(Error('mock failure')); await m.settle();
+  m.pressKey('Escape'); assert.equal(m.atoms.modalState, false);
+  assert.equal(m.atoms.surveyState, draft); assert.equal(m.atoms.surveySectionState, 'genre'); assert.equal(m.navigation.length, 0);
 });
 
 test('4-16 normal quit without save preserves existing reset behavior and close retains draft', () => {
