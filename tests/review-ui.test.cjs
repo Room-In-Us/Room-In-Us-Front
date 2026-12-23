@@ -331,9 +331,9 @@ test('4-19 third section preserves five scores/comments, 200 limit, clothing and
       assert.equal(m.atoms[familyKey(7)][fields[i]], i + 0.5); assert.equal(m.atoms[familyKey(7)][comments[i]], 'b'.repeat(200));
     }
     m.children('InputBox')[2].props.handleSelect('PANTS'); m.render(); assert.equal(m.atoms[familyKey(7)].recommendedCloth, 'PANTS');
-    m.children('InputBox')[2].props.handleSelect(null); m.children('RangeItem')[0].props.onChange(100); m.render();
+    m.children('InputBox')[2].props.handleSelect(null); m.children('RangeItem')[0].props.onChange(0); m.render();
     assert.equal(m.atoms[familyKey(7)].recommendedCloth, null); assert.equal(m.atoms[familyKey(7)].lockRatio, 0);
-    m.children('RangeItem')[0].props.onChange(40); m.render(); assert.equal(m.atoms[familyKey(7)].lockRatio, 6);
+    m.children('RangeItem')[0].props.onChange(40); m.render(); assert.equal(m.atoms[familyKey(7)].lockRatio, 4);
   }
 });
 
@@ -344,18 +344,18 @@ test('#322 titles show the current star score and lock ratio next to the label',
   for (const isMobile of [false, true]) {
     const m = mount(ui('ReviewThird.tsx'), { isMobile, props: { themeData: { themeId: 7 } } }); m.render();
     assert.equal(m.text().includes('장치/자물쇠 비율*5:5'), true);
-    m.children('RangeItem')[0].props.onChange(70); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*7:3'), true);
-    m.children('RangeItem')[0].props.onChange(0); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*0:10'), true);
+    m.children('RangeItem')[0].props.onChange(70); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*3:7'), true);
+    m.children('RangeItem')[0].props.onChange(0); m.render(); assert.equal(m.text().includes('장치/자물쇠 비율*10:0'), true);
   }
 });
 
 test('#336 lock ratio 0:10 is stored as 0, not null, and survives submit', async () => {
   for (const isMobile of [false, true]) {
     const m = mount(ui('ReviewThird.tsx'), { isMobile, props: { themeData: { themeId: 7 } } }); m.render();
-    for (const [value, ratio] of [[100, 0], [96, 0], [90, 1], [100, 0]]) {
+    for (const [value, ratio] of [[0, 0], [4, 0], [10, 1], [0, 0]]) {
       m.children('RangeItem')[0].props.onChange(value); m.render(); assert.equal(m.atoms[familyKey(7)].lockRatio, ratio);
     }
-    assert.equal(m.children('RangeItem')[0].props.value, 100); assert.equal(m.text().includes('장치/자물쇠 비율*10:0'), true);
+    assert.equal(m.children('RangeItem')[0].props.value, 0); assert.equal(m.text().includes('장치/자물쇠 비율*10:0'), true);
   }
   const modal = await reviewModal({ isEditMode: false });
   modal.setDraft(7, { lockRatio: 0 }); const pending = submitReview(modal);

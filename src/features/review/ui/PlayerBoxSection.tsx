@@ -86,7 +86,7 @@ const Box2Input = styled.input`
   width: 100%;
   color: var(--RIU_Monochrome-500, #515467);
   font-family: Pretendard-Medium;
-  font-size: 0.75em;
+  font-size: 0.875rem; /* 칸 제목과 같은 14px (#636) */
   outline: none;
   background: none;
   border: none;
@@ -102,7 +102,7 @@ const Box2Input = styled.input`
   @media (max-width: 768px) {
     font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
     &::placeholder {
-      font-size: 0.5rem;
+      font-size: 0.75rem; /* 8px은 읽기 힘들어 12px (#632) */
     }
   }
 `;

@@ -1,5 +1,5 @@
 import { trackPreferences } from '../../../shared/utils/analytics';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
 import CautionIcon from '../../../shared/assets/icons/survey/modalCautionIcon.svg?react';
 import CancelIcon from '../../../shared/assets/icons/survey/modalCancelIcon.svg?react';
@@ -25,6 +25,15 @@ function QuitModal() {
   const isSubmitting = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const dialog = useDialogFocus();
+
+  // ESC는 닫기(X)와 같이 창만 닫고 설문을 계속함. 저장 중에는 무시 (#622)
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSubmitting.current) setModal(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [setModal]);
   const handleSubmitSurvey = async () => {
     if (isSubmitting.current) return;
     isSubmitting.current = true;

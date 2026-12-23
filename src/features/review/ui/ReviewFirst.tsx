@@ -257,7 +257,8 @@ const ThoughtInput = styled.textarea`
 
   color: var(--RIU_Monochrome-500, #515467);
   font-family: Pretendard-Medium;
-  font-size: 0.75em;
+  font-size: 0.875rem; /* 칸 제목과 같은 14px (#636) */
+  line-height: 140%; /* 후기 상세 글과 맞춤 (#629) */
   background: none;
   resize: none;
 
@@ -271,7 +272,7 @@ const ThoughtInput = styled.textarea`
     font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
     padding: 0.3125rem 0.4375rem 0;
     &::placeholder {
-      font-size: 0.5rem;
+      font-size: 0.75rem; /* 8px은 읽기 힘들어 12px (#632) */
     }
   }
 `;
@@ -286,13 +287,13 @@ const CharCount = styled.div`
 `;
 
 const CountText = styled.div`
-  font-size: 0.625em;
+  font-size: 0.75em; /* 10px은 작아서 12px (#640) */
   color: var(--RIU_Monochrome-500, #515467);
   font-family: Pretendard-Regular;
 
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
-    font-size: 0.5em;
+    font-size: 0.625em; /* 8px은 작아서 10px (#640) */
   }
 `;
