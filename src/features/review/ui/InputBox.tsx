@@ -103,7 +103,7 @@ const ThoughtInput = styled.textarea`
   box-sizing: border-box;
   resize: none;
   outline: none;
-  font-size: 0.875rem; /* 감싼 칸이 0.8em이라 em이면 9.6px까지 줄어 rem으로 14px 고정 (#632) */
+  font-size: 0.75rem; /* 감싼 칸이 0.8em이라 rem으로 고정. 14px은 주변 글씨보다 커서 12px (#632, #634) */
   font-family: Pretendard-Medium;
   line-height: 140%; /* 후기 상세 글과 맞춤 (#629) */
   background: none;

@@ -87,7 +87,7 @@ const Containor = styled.div`
 `;
 
 const TimeInput = styled.input<DisabledProps>`
-  font-size: 0.875rem; /* 감싼 칸이 0.8em이라 em이면 9.6px까지 줄어 rem으로 14px 고정 (#632) */
+  font-size: 0.75rem; /* 감싼 칸이 0.8em이라 rem으로 고정. 14px은 주변 글씨보다 커서 12px (#632, #634) */
   font-family: Pretendard-Medium;
   color: ${({ $disabled }) => 
     $disabled ? 'var(--RIU_Monochrome-50, #D6D6DF)' : 
