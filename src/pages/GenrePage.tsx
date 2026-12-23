@@ -1,13 +1,16 @@
 import styled from 'styled-components';
 import GenreTabSection from '../features/genre/ui/GenreTabSection';
 import GenreContentSection from '../features/genre/ui/GenreContentSection';
+import useFreshFilterOnEntry from '../shared/components/filter/useFreshFilterOnEntry';
+import { genreFilterState } from '../features/genre/model/genreAtom';
 
 export default function GenrePage() {
+  const filterReady = useFreshFilterOnEntry(genreFilterState);
 
   return (
     <Wrapper>
       <GenreTabSection />
-      <GenreContentSection />
+      {filterReady && <GenreContentSection />}
     </Wrapper>
   );
 }
