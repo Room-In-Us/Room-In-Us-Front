@@ -103,7 +103,7 @@ const ThoughtInput = styled.textarea`
   box-sizing: border-box;
   resize: none;
   outline: none;
-  font-size: 0.75em;
+  font-size: 0.875rem; /* 감싼 칸이 0.8em이라 em이면 9.6px까지 줄어 rem으로 14px 고정 (#632) */
   font-family: Pretendard-Medium;
   line-height: 140%; /* 후기 상세 글과 맞춤 (#629) */
   background: none;
@@ -119,7 +119,7 @@ const ThoughtInput = styled.textarea`
     font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
     padding: 0.3125rem 0.4375rem 0;
     &::placeholder {
-      font-size: 0.5rem;
+      font-size: 0.75rem; /* 8px은 읽기 힘들어 12px (#632) */
     }
   }
 `;
