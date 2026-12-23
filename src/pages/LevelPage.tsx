@@ -1,13 +1,16 @@
 import styled from 'styled-components';
 import LevelTabSection from '../features/level/ui/LevelTabSection';
 import LevelContentSection from '../features/level/ui/LevelContentSection';
+import useFreshFilterOnEntry from '../shared/components/filter/useFreshFilterOnEntry';
+import { levelFilterState } from '../features/level/model/levelAtom';
 
 export default function LevelPage() {
+  const filterReady = useFreshFilterOnEntry(levelFilterState);
 
   return (
     <Wrapper>
       <LevelTabSection />
-      <LevelContentSection />
+      {filterReady && <LevelContentSection />}
     </Wrapper>
   );
 };
