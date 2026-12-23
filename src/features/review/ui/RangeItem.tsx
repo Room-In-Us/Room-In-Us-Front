@@ -112,7 +112,7 @@ export default function RangeItem({ disabled, onChange, value }: RangeItemProps)
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={value}
-          aria-valuetext={`장치 ${value / 10} : 자물쇠 ${10 - value / 10}`}
+          aria-valuetext={`장치 ${10 - value / 10} : 자물쇠 ${value / 10}`}
           aria-disabled={disabled || undefined}
           onKeyDown={disabled ? undefined : handleKeyDown}
           onMouseDown={handleMouseDown}
