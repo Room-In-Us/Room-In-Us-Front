@@ -60,10 +60,10 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                     onChange={(value: number) => {
                       setReview(prev => ({
                         ...prev,
-                        lockRatio: 10 - Math.round(value / 10),
+                        lockRatio: Math.round(value / 10),
                       }))
                     }}
-                    value={(10 - (review.lockRatio ?? 0)) * 10}
+                    value={(review.lockRatio ?? 0) * 10}
                   />
 
                 </ItemSection>
@@ -175,10 +175,10 @@ export default function ReviewThird({themeData}: ReviewThirdProps) {
                 onChange={(value: number) => {
                   setReview(prev => ({
                     ...prev,
-                    lockRatio: 10 - Math.round(value / 10),
+                    lockRatio: Math.round(value / 10),
                   }))
                 }} 
-                value={(10 - (review.lockRatio ?? 0)) * 10}
+                value={(review.lockRatio ?? 0) * 10}
               />
 
             </ItemSection>
