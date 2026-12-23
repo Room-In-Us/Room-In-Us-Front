@@ -287,13 +287,13 @@ const CharCount = styled.div`
 `;
 
 const CountText = styled.div`
-  font-size: 0.625em;
+  font-size: 0.75em; /* 10px은 작아서 12px (#640) */
   color: var(--RIU_Monochrome-500, #515467);
   font-family: Pretendard-Regular;
 
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
-    font-size: 0.5em;
+    font-size: 0.625em; /* 8px은 작아서 10px (#640) */
   }
 `;
