@@ -752,7 +752,7 @@ test('review ratio: valid zero, endpoints and intermediate numbers retain text a
       const m = mount(reviewUI('ReviewInfoSection'), { props: { themeId: 7, reviewId: 21 }, isMobile }); m.render();
       m.requests[0].resolve({ ...reviewDetail(), lockRatio: value }); await m.settle();
       assert.equal(ratioText(m), `${10 - value}:${value}`);
-      assert.equal(m.children('RangeItem')[0].props.value, value * 10);
+      assert.equal(m.children('RangeItem')[0].props.value, (10 - value) * 10);
       assert.equal(m.children('RangeItem')[0].props.disabled, false);
     }
   }
