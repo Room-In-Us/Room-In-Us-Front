@@ -50,10 +50,6 @@ function LocationPage() {
   }, [location.state, navigate]);
 
   // 상태 관리
-  const [selectedStationIndices, setSelectedStationIndices] = useState<Record<RegionId, number | null>>({
-    1: null, // 서울
-    2: null, // 경기/인천
-  });
   const [isStationListVisible, setIsStationListVisible] = useState(true);
   const [isStationCardVisible, setIsStationCardVisible] = useRecoilState(stationCardVisible);
   const [isStoreCardVisible, setIsStoreCardVisible] = useRecoilState(storeCardVisible);
@@ -62,9 +58,9 @@ function LocationPage() {
   const [selectedZoneName, setZoneName] = useRecoilState(zoneName);
   const [, setStoreCount] = useRecoilState(storeCount); // 구역별 매장 개수
   const [, setThemeCount] = useRecoilState(themeCount); // 구역별 테마 개수
-  const [, setIsZoneId] = useRecoilState(zoneId);
+  const [currentZoneId, setIsZoneId] = useRecoilState(zoneId);
   const [, setCurrentPage] = useRecoilState(storePageNumber);
-  const [, setSelectedRegionId] = useRecoilState(selectedLocationRegionId);
+  const [selectedRegionId, setSelectedRegionId] = useRecoilState(selectedLocationRegionId);
 
   const storeId = useRecoilValue(locationStoreId);
   const storeList = useRecoilValue(storeInfoList);
@@ -106,6 +102,9 @@ function LocationPage() {
 
   const activeRegionId = entryRegionId ?? regionId;
   const isSeoulCheck = activeRegionId === 1;
+  // 강조는 열린 카드의 구역(recoil)으로 정한다. 화면 안 순번으로 들고 있으면 뒤로가기로 돌아올 때 카드만 열리고 강조가 사라짐
+  const isZoneSelected = (station: ZoneResponse) =>
+    (isStationCardVisible || isStoreCardVisible) && selectedRegionId === activeRegionId && currentZoneId === station.zoneId;
 
   const sheetRef = useRef<SheetRef>(null);
 
@@ -292,14 +291,7 @@ function LocationPage() {
     const targetIndex = stationList.findIndex((s) => s.zoneName === entryZoneName);
     if (targetIndex === -1) return;
 
-    const targetStation = stationList[targetIndex];
-    handleStationSelect(targetStation);
-
-    setSelectedStationIndices((prev) => ({
-      ...prev,
-      [activeRegionId]: targetIndex,
-      [activeRegionId === 1 ? 2 : 1]: null,
-    }));
+    handleStationSelect(stationList[targetIndex]);
 
     setEntryZoneName(null);
   }, [entryZoneName, stationList, activeRegionId, handleStationSelect]);
@@ -334,13 +326,9 @@ function LocationPage() {
               <StationList
                 key={index}
                 {...pressable}
-                $isSelected={selectedStationIndices[activeRegionId] === index}
+                $isSelected={isZoneSelected(station)}
                 onClick={() => {
                   handleStationClick(station);
-                  setSelectedStationIndices({
-                    [activeRegionId]: index,
-                    [activeRegionId === 1 ? 2 : 1]: null,
-                  });
                 }}
               >
                 <StationTitle>{station.zoneName}</StationTitle>
@@ -421,13 +409,9 @@ function LocationPage() {
                         <StationList
                           key={index}
                           {...pressable}
-                          $isSelected={selectedStationIndices[activeRegionId] === index}
+                          $isSelected={isZoneSelected(station)}
                           onClick={() => {
                             handleStationClick(station);
-                            setSelectedStationIndices({
-                              [activeRegionId]: index,
-                              [activeRegionId === 1 ? 2 : 1]: null,
-                            });
                             // 필요시 선택 후 피크로 접기: sheetRef.current?.snapTo(0);
                           }}
                         >
