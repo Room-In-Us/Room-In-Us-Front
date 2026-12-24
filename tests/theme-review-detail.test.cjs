@@ -853,8 +853,10 @@ test('shared search input updates text immediately and submits on Enter or click
   // 안드로이드 키패드 「이동」은 form 제출로 들어온다
   const form = m.nodes(n => n.props.as === 'form')[0].props;
   assert.equal(form.role, 'search');
-  form.onSubmit({ preventDefault() {}, currentTarget: { querySelector: () => ({ value: '공포 테마' }) } });
+  let blurred = 0;
+  form.onSubmit({ preventDefault() {}, currentTarget: { querySelector: () => ({ value: '공포 테마', blur() { blurred += 1; } }) } });
   assert.deepEqual(submissions, ['방탈출', '공포 테마']);
+  assert.equal(blurred, 1); // 검색하면 키패드를 내린다
   assert.equal(input.enterKeyHint, 'search');
   m.nodes(n => n.props.onClick && n.props['aria-label'] === '검색')[0].props.onClick({ stopPropagation() {} });
   assert.deepEqual(submissions, ['방탈출', '공포 테마', '방탈출']);
