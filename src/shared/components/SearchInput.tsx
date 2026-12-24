@@ -59,6 +59,7 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
       <SearchButton type="button" aria-label="검색" onClick={handleSearchClick}>
         <StyledSearchIcon aria-hidden="true" focusable="false" />
       </SearchButton>
+      <InputBox $expanded={expanded}>
       <StyledInput
         value={keyword}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setKeyword(e.target.value)}
@@ -73,6 +74,7 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
         enterKeyHint="search"
         placeholder='오늘 예약하고 싶은 테마는?'
       />
+      </InputBox>
       {type === 'header' && (
         <StyledCancelIcon {...pressable} aria-label="검색어 지우기"
           $expanded={expanded}
@@ -142,6 +144,20 @@ const StyledSearchIcon = styled(SearchIcon)<{ $expanded?: boolean }>`
   cursor: pointer;
 `;
 
+// 데스크톱에선 없는 것처럼(display: contents) 두고, 모바일에서만 줄여 보이는 입력칸을 감싼다 (#661)
+const InputBox = styled.span<ExpandedProps>`
+  display: contents;
+
+  @media (max-width: 768px) {
+    display: flex;
+    align-items: center;
+    flex: ${({ $expanded }) => ($expanded ? '1 1 0' : '0 0 0')};
+    min-width: 0;
+    margin: 0 0.4375rem;
+    overflow: hidden;
+  }
+`;
+
 const StyledInput = styled.input<ExpandedProps>`
   border: none;
   margin: 0 0.4375rem;
@@ -162,8 +178,14 @@ const StyledInput = styled.input<ExpandedProps>`
 
   @media (max-width: 768px) {
     font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
+    /* 글자는 16px로 두고 화면에서만 0.75배로 줄여 입력 12px·안내 9px로 보이게 한다 (#661) */
+    flex: none;
+    margin: 0;
+    width: ${({ $expanded }) => ($expanded ? 'calc(100% / 0.75)' : '0')};
+    transform: scale(0.75);
+    transform-origin: left center;
     &::placeholder {
-      font-size: 0.5625rem;
+      font-size: 0.75rem;
     }
   }
 `;
