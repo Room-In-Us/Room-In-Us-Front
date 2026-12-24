@@ -197,7 +197,7 @@ test('4-25 review list keeps auth gating, page params, average/count, pagination
   assert.equal(m.requests[0].url, 'themes/7/reviews'); assert.deepEqual(plain(m.requests[0].config.params), { page: 1, size: 3 });
   m.click('후기 작성하기'); assert.equal(m.children('PopUpModal')[0].props.isOpen, true); assert.notEqual(m.atoms.reviewModalState, true);
   m.setLoggedIn(true); m.click('후기 작성하기'); assert.equal(m.atoms.reviewModalState, true);
-  m.requests[0].resolve(list()); await m.settle(); assert.match(m.text(), /4.5\/5/); assert.match(m.text(), /7명/); assert.deepEqual(resultIds(m), [21]);
+  m.requests[0].resolve(list()); await m.settle(); assert.match(m.text(), /4\.50\/5/); assert.match(m.text(), /7명/); assert.deepEqual(resultIds(m), [21]);
   m.click('2'); assert.equal(m.requests[1].config.params.page, 2);
   m.requests[1].resolve(list(22)); await m.settle(); assert.deepEqual(resultIds(m), [22]);
   m.update({ reviewRefetchKey: 1 }); assert.equal(m.requests[2].config.params.page, 2);
