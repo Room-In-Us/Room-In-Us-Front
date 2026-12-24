@@ -81,11 +81,11 @@ const publicRoutes = [
   ['/auth/callback', 'AuthCallback'], ['/auth/error', 'AuthError'], ['/location', 'LocationPage'],
   ['/level', 'LevelPage'], ['/genre', 'GenrePage'], ['/theme/001', 'ThemeDetailPage'],
   ['/theme/001/review/009', 'ReviewDetailPage'], ['/review/share', 'ReviewSharePage'],
-  ['/survey', 'SurveyPage'], ['/search', 'SerachPage'], ['/terms', 'TermsPage'], ['/privacy', 'PrivacyPage'],
+  ['/search', 'SerachPage'], ['/terms', 'TermsPage'], ['/privacy', 'PrivacyPage'],
 ];
 const protectedRoutes = [
   ['/mypage', 'MyPage'], ['/mypage/preferences', 'PreferencesPage'], ['/mypage/reservations', 'ReservationsPage'],
-  ['/mypage/favorites', 'FavoritesPage'], ['/mypage/reviews', 'ReviewsPage'],
+  ['/mypage/favorites', 'FavoritesPage'], ['/mypage/reviews', 'ReviewsPage'], ['/survey', 'SurveyPage'],
 ];
 
 test('all public routes preserve direct entry/refresh matching under all three auth snapshots', () => {

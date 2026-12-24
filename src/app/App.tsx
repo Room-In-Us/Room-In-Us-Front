@@ -112,8 +112,8 @@ function App() {
             element={memberOnly(<ReviewsPage />)}
           />
 
-          {/* 성향조사 페이지 */}
-          <Route path="/survey" element={<SurveyPage />} />
+          {/* 성향조사 페이지. 비로그인이면 끝까지 채워도 제출이 실패하므로 로그인 안내 (#651) */}
+          <Route path="/survey" element={memberOnly(<SurveyPage />)} />
 
           {/* 전체 검색 페이지 */}
           <Route path="/search" element={<SerachPage />} />
