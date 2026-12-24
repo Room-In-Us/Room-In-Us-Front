@@ -197,7 +197,7 @@ test('4-25 review list keeps auth gating, page params, average/count, pagination
   assert.equal(m.requests[0].url, 'themes/7/reviews'); assert.deepEqual(plain(m.requests[0].config.params), { page: 1, size: 3 });
   m.click('후기 작성하기'); assert.equal(m.children('PopUpModal')[0].props.isOpen, true); assert.notEqual(m.atoms.reviewModalState, true);
   m.setLoggedIn(true); m.click('후기 작성하기'); assert.equal(m.atoms.reviewModalState, true);
-  m.requests[0].resolve(list()); await m.settle(); assert.match(m.text(), /4.5\/5/); assert.match(m.text(), /7명/); assert.deepEqual(resultIds(m), [21]);
+  m.requests[0].resolve(list()); await m.settle(); assert.match(m.text(), /4\.50\/5/); assert.match(m.text(), /7명/); assert.deepEqual(resultIds(m), [21]);
   m.click('2'); assert.equal(m.requests[1].config.params.page, 2);
   m.requests[1].resolve(list(22)); await m.settle(); assert.deepEqual(resultIds(m), [22]);
   m.update({ reviewRefetchKey: 1 }); assert.equal(m.requests[2].config.params.page, 2);
@@ -845,11 +845,21 @@ test('shared search input updates text immediately and submits on Enter or click
   const input = m.nodes(n => n.type === 'styled.input')[0].props;
   input.onChange({ target: { value: '방탈출 테마' } }); assert.deepEqual(inputs, ['방탈출 테마']);
   const enter = { key: 'Enter', target: { value: '방탈출' }, nativeEvent: { isComposing: false }, preventDefault() {} };
-  input.onKeyDown({ ...enter, nativeEvent: { isComposing: true } });
-  input.onKeyDown({ ...enter, keyCode: 229 }); assert.deepEqual(submissions, []);
-  input.onKeyDown(enter);
+  // #659 조합 중 Enter도 검색하고, 맥 크롬처럼 바로 이어 오는 같은 Enter는 한 번만
+  let prevented = 0;
+  input.onKeyDown({ ...enter, nativeEvent: { isComposing: true }, preventDefault() { prevented += 1; } });
+  assert.deepEqual(submissions, ['방탈출']); assert.equal(prevented, 0);
+  input.onKeyDown({ ...enter, keyCode: 229 }); input.onKeyDown(enter); assert.deepEqual(submissions, ['방탈출']);
+  // 안드로이드 키패드 「이동」은 form 제출로 들어온다
+  const form = m.nodes(n => n.props.as === 'form')[0].props;
+  assert.equal(form.role, 'search');
+  let blurred = 0;
+  form.onSubmit({ preventDefault() {}, currentTarget: { querySelector: () => ({ value: '공포 테마', blur() { blurred += 1; } }) } });
+  assert.deepEqual(submissions, ['방탈출', '공포 테마']);
+  assert.equal(blurred, 1); // 검색하면 키패드를 내린다
+  assert.equal(input.enterKeyHint, 'search');
   m.nodes(n => n.props.onClick && n.props['aria-label'] === '검색')[0].props.onClick({ stopPropagation() {} });
-  assert.deepEqual(submissions, ['방탈출', '방탈출']);
+  assert.deepEqual(submissions, ['방탈출', '공포 테마', '방탈출']);
 });
 
 for (const item of exploreCases) test(`async lists: ${item.name} A-B-A keeps the newest response`, async () => {

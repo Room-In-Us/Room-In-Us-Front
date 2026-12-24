@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import styled from 'styled-components';
-import { useState } from 'react';
-import type { ChangeEvent, Dispatch, KeyboardEvent, MouseEvent, SetStateAction } from 'react';
+import { useRef, useState } from 'react';
+import type { ChangeEvent, Dispatch, FormEvent, KeyboardEvent, MouseEvent, SetStateAction } from 'react';
 import SearchIcon from '../assets/icons/common/searchIcon.svg?react';
 import CancelIcon from '../assets/icons/common/cancelIcon.svg?react';
 import { pressable } from '../utils/pressable';
@@ -19,6 +19,19 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
 
   const [expanded, setExpanded] = useState(type !== 'header');
 
+  // 키패드 「이동」·Enter로 검색 (#659). 한글 조합 중 Enter는 맥 크롬에서 두 번 오고, 안드로이드 키패드는
+  // 조합 중 229로 와서 form 제출로만 잡힌다. 같은 검색어가 짧은 사이 두 번 오면 한 번만 검색한다.
+  const lastKeySubmit = useRef({ value: '', at: 0 });
+  const submitByKey = (input: HTMLInputElement) => {
+    const { value } = input;
+    // 검색하면 포커스를 풀어 모바일 키패드를 내린다
+    input.blur?.();
+    const now = Date.now();
+    if (lastKeySubmit.current.value === value && now - lastKeySubmit.current.at < 500) return;
+    lastKeySubmit.current = { value, at: now };
+    onSearch(value);
+  };
+
   // 검색 버튼 클릭
   const handleSearchClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -31,6 +44,14 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
 
   return (
     <InputWrapper
+      as="form"
+      role="search"
+      action="."
+      onSubmit={(e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const input = e.currentTarget.querySelector('input');
+        if (input) submitByKey(input);
+      }}
       $expanded={expanded}
       $isHeader={type === 'header'}
       onClick={() => setExpanded(true)}
@@ -38,24 +59,28 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
       <SearchButton type="button" aria-label="검색" onClick={handleSearchClick}>
         <StyledSearchIcon aria-hidden="true" focusable="false" />
       </SearchButton>
+      <InputBox $expanded={expanded}>
       <StyledInput
         value={keyword}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setKeyword(e.target.value)}
         onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
-            e.preventDefault();
-            onSearch((e.target as HTMLInputElement).value);
-          }
+          if (e.key !== 'Enter') return;
+          // 조합 중 Enter는 글자 확정을 막지 않도록 기본 동작을 두고 검색만 한다.
+          if (!e.nativeEvent.isComposing && e.keyCode !== 229) e.preventDefault();
+          submitByKey(e.target as HTMLInputElement);
         }}
         $expanded={expanded}
         type="text"
+        enterKeyHint="search"
         placeholder='오늘 예약하고 싶은 테마는?'
       />
+      </InputBox>
       {type === 'header' && (
         <StyledCancelIcon {...pressable} aria-label="검색어 지우기"
           $expanded={expanded}
           onClick={(event) => {
             event.stopPropagation();
+            setKeyword('');
             setExpanded(false);
           }}
         />
@@ -119,6 +144,20 @@ const StyledSearchIcon = styled(SearchIcon)<{ $expanded?: boolean }>`
   cursor: pointer;
 `;
 
+// 데스크톱에선 없는 것처럼(display: contents) 두고, 모바일에서만 줄여 보이는 입력칸을 감싼다 (#661)
+const InputBox = styled.span<ExpandedProps>`
+  display: contents;
+
+  @media (max-width: 768px) {
+    display: flex;
+    align-items: center;
+    flex: ${({ $expanded }) => ($expanded ? '1 1 0' : '0 0 0')};
+    min-width: 0;
+    margin: 0 0.4375rem;
+    overflow: hidden;
+  }
+`;
+
 const StyledInput = styled.input<ExpandedProps>`
   border: none;
   margin: 0 0.4375rem;
@@ -139,8 +178,14 @@ const StyledInput = styled.input<ExpandedProps>`
 
   @media (max-width: 768px) {
     font-size: 16px; /* 16px보다 작으면 아이폰 사파리가 입력칸을 누를 때 화면을 확대한다 (#503) */
+    /* 글자는 16px로 두고 화면에서만 0.75배로 줄여 입력 12px·안내 9px로 보이게 한다 (#661) */
+    flex: none;
+    margin: 0;
+    width: ${({ $expanded }) => ($expanded ? 'calc(100% / 0.75)' : '0')};
+    transform: scale(0.75);
+    transform-origin: left center;
     &::placeholder {
-      font-size: 0.5625rem;
+      font-size: 0.75rem;
     }
   }
 `;
