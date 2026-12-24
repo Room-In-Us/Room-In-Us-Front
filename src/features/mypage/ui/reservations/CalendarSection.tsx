@@ -2,7 +2,7 @@ import styled from 'styled-components'
 import LeftArrow from '../../../../shared/assets/icons/common/arrow/leftArrow.svg?react'
 import RightArrow from '../../../../shared/assets/icons/common/arrow/rightArrow.svg?react'
 import Logo from '../../../../shared/assets/icons/common/logo.svg?react'
-import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths, subMonths, isSameMonth, format } from 'date-fns';
+import { startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths, subMonths, isSameMonth, isToday, format } from 'date-fns';
 import { useRecoilState, useRecoilValue } from 'recoil';
 import { calendarMonthState, reservationListState } from '../../model/reservationAtom';
 import type { ReactNode } from 'react';
@@ -64,7 +64,8 @@ export default function CalendarSection() {
             key={format(cloneDay, 'yyyy.MM.dd')}
             isCurrentMonth={isSameMonth(cloneDay, monthStart)}
           >
-            <DateNumber hasEvent={count > 0}>{format(cloneDay, 'd')}</DateNumber>
+            {/* 오늘 날짜는 파란 동그라미로 표시 (#665) */}
+            <DateNumber hasEvent={count > 0} $isToday={isToday(cloneDay)} aria-current={isToday(cloneDay) ? 'date' : undefined}>{format(cloneDay, 'd')}</DateNumber>
             {count > 0 && (
               <EventInfo>
                 <LogoIcon />
@@ -238,7 +239,15 @@ const DateCell = styled.div<{ isCurrentMonth: boolean }>`
   }
 `;
 
-const DateNumber = styled.div<{ hasEvent: boolean }>`
+const DateNumber = styled.div<{ hasEvent: boolean; $isToday: boolean }>`
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 1.75em;
+  height: 1.75em;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 1px solid ${({ $isToday }) => ($isToday ? 'var(--RIU_Primary-100, #718FF2)' : 'transparent')};
   color: ${({ hasEvent }) =>
     hasEvent ? 'var(--RIU_Primary-300, #5B6ACC)' : 'var(--RIU_Monochrome-100, #818496)'};
   font-family: ${({ hasEvent }) =>
