@@ -1,7 +1,7 @@
 import PropTypes from "prop-types";
 import styled from 'styled-components';
-import { useState } from 'react';
-import type { ChangeEvent, Dispatch, KeyboardEvent, MouseEvent, SetStateAction } from 'react';
+import { useRef, useState } from 'react';
+import type { ChangeEvent, Dispatch, FormEvent, KeyboardEvent, MouseEvent, SetStateAction } from 'react';
 import SearchIcon from '../assets/icons/common/searchIcon.svg?react';
 import CancelIcon from '../assets/icons/common/cancelIcon.svg?react';
 import { pressable } from '../utils/pressable';
@@ -19,6 +19,16 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
 
   const [expanded, setExpanded] = useState(type !== 'header');
 
+  // 키패드 「이동」·Enter로 검색 (#659). 한글 조합 중 Enter는 맥 크롬에서 두 번 오고, 안드로이드 키패드는
+  // 조합 중 229로 와서 form 제출로만 잡힌다. 같은 검색어가 짧은 사이 두 번 오면 한 번만 검색한다.
+  const lastKeySubmit = useRef({ value: '', at: 0 });
+  const submitByKey = (value: string) => {
+    const now = Date.now();
+    if (lastKeySubmit.current.value === value && now - lastKeySubmit.current.at < 500) return;
+    lastKeySubmit.current = { value, at: now };
+    onSearch(value);
+  };
+
   // 검색 버튼 클릭
   const handleSearchClick = (e: MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -31,6 +41,14 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
 
   return (
     <InputWrapper
+      as="form"
+      role="search"
+      action="."
+      onSubmit={(e: FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const input = e.currentTarget.querySelector('input');
+        if (input) submitByKey(input.value);
+      }}
       $expanded={expanded}
       $isHeader={type === 'header'}
       onClick={() => setExpanded(true)}
@@ -42,13 +60,14 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
         value={keyword}
         onChange={(e: ChangeEvent<HTMLInputElement>) => setKeyword(e.target.value)}
         onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
-          if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
-            e.preventDefault();
-            onSearch((e.target as HTMLInputElement).value);
-          }
+          if (e.key !== 'Enter') return;
+          // 조합 중 Enter는 글자 확정을 막지 않도록 기본 동작을 두고 검색만 한다.
+          if (!e.nativeEvent.isComposing && e.keyCode !== 229) e.preventDefault();
+          submitByKey((e.target as HTMLInputElement).value);
         }}
         $expanded={expanded}
         type="text"
+        enterKeyHint="search"
         placeholder='오늘 예약하고 싶은 테마는?'
       />
       {type === 'header' && (

@@ -845,11 +845,19 @@ test('shared search input updates text immediately and submits on Enter or click
   const input = m.nodes(n => n.type === 'styled.input')[0].props;
   input.onChange({ target: { value: '방탈출 테마' } }); assert.deepEqual(inputs, ['방탈출 테마']);
   const enter = { key: 'Enter', target: { value: '방탈출' }, nativeEvent: { isComposing: false }, preventDefault() {} };
-  input.onKeyDown({ ...enter, nativeEvent: { isComposing: true } });
-  input.onKeyDown({ ...enter, keyCode: 229 }); assert.deepEqual(submissions, []);
-  input.onKeyDown(enter);
+  // #659 조합 중 Enter도 검색하고, 맥 크롬처럼 바로 이어 오는 같은 Enter는 한 번만
+  let prevented = 0;
+  input.onKeyDown({ ...enter, nativeEvent: { isComposing: true }, preventDefault() { prevented += 1; } });
+  assert.deepEqual(submissions, ['방탈출']); assert.equal(prevented, 0);
+  input.onKeyDown({ ...enter, keyCode: 229 }); input.onKeyDown(enter); assert.deepEqual(submissions, ['방탈출']);
+  // 안드로이드 키패드 「이동」은 form 제출로 들어온다
+  const form = m.nodes(n => n.props.as === 'form')[0].props;
+  assert.equal(form.role, 'search');
+  form.onSubmit({ preventDefault() {}, currentTarget: { querySelector: () => ({ value: '공포 테마' }) } });
+  assert.deepEqual(submissions, ['방탈출', '공포 테마']);
+  assert.equal(input.enterKeyHint, 'search');
   m.nodes(n => n.props.onClick && n.props['aria-label'] === '검색')[0].props.onClick({ stopPropagation() {} });
-  assert.deepEqual(submissions, ['방탈출', '방탈출']);
+  assert.deepEqual(submissions, ['방탈출', '공포 테마', '방탈출']);
 });
 
 for (const item of exploreCases) test(`async lists: ${item.name} A-B-A keeps the newest response`, async () => {
