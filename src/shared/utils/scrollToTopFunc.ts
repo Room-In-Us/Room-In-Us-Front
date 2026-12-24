@@ -30,7 +30,9 @@ export default function ScrollToTop(): null {
     // 새 화면으로 이동(PUSH·REPLACE)하면 맨 위, 뒤로·앞으로 가기(POP)면 보던 위치로.
     const saved = navigationType === 'POP' ? positions.get(key) : undefined;
     if (saved === undefined) {
-      if (!samePathname) window.scrollTo(0, 0);
+      // 같은 주소라도 새로 이동(PUSH)하면 맨 위로. 모바일 메뉴에서 다시 검색할 때 등 (#653)
+      // 같은 주소 REPLACE(탭 state 정리 등)는 보던 위치 그대로 둔다.
+      if (!samePathname || navigationType === 'PUSH') window.scrollTo(0, 0);
       return;
     }
 

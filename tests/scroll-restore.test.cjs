@@ -57,8 +57,8 @@ test('PUSH starts at the top, POP returns to the remembered position once the li
 
   // 앞으로: 상세에서 보던 위치
   h.go('POP', '/theme/9', 'b'); assert.equal(h.window.scrollY, 250);
-  // 같은 주소 안 이동(쿼리만 변경)은 올리지 않음
-  h.go('PUSH', '/theme/9', 'c'); assert.equal(h.window.scrollY, 250);
+  // 같은 주소 REPLACE(탭 state 정리 등)는 올리지 않음
+  h.go('REPLACE', '/theme/9', 'c'); assert.equal(h.window.scrollY, 250);
 });
 
 test('POP gives up when the list came back shorter, and stops when the user moves first (#478)', () => {
@@ -75,4 +75,12 @@ test('POP gives up when the list came back shorter, and stops when the user move
   assert.equal(h.pendingFrames(), 1);
   h.listeners.wheel(); h.document.documentElement.scrollHeight = 2700; h.frame();
   assert.equal(h.window.scrollY, 0); assert.equal(h.pendingFrames(), 0);
+});
+
+test('#653 같은 주소라도 새로 이동(PUSH)하면 맨 위로 간다 (모바일 메뉴에서 다시 검색)', () => {
+  const h = harness();
+  h.go('PUSH', '/search', 'a');
+  h.document.documentElement.scrollHeight = 2700; h.userScroll(1500);
+  h.go('PUSH', '/search', 'b');
+  assert.equal(h.window.scrollY, 0);
 });
