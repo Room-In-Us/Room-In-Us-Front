@@ -247,7 +247,7 @@ const DateNumber = styled.div<{ hasEvent: boolean; $isToday: boolean }>`
   height: 1.75em;
   border-radius: 50%;
   box-sizing: border-box;
-  border: 1px solid ${({ $isToday }) => ($isToday ? 'var(--RIU_Primary-100, #718FF2)' : 'transparent')};
+  border: 2px solid ${({ $isToday }) => ($isToday ? 'var(--RIU_Primary-100, #718FF2)' : 'transparent')};
   color: ${({ hasEvent }) =>
     hasEvent ? 'var(--RIU_Primary-300, #5B6ACC)' : 'var(--RIU_Monochrome-100, #818496)'};
   font-family: ${({ hasEvent }) =>
