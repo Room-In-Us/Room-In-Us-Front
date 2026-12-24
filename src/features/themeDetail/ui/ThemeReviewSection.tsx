@@ -172,7 +172,8 @@ function ThemeReviewSection({ themeId, reviewRefetchKey, onReviewCount, isLoadin
             <RatingText>이 테마의 평균 별점은</RatingText>
             <RatingWrapper>
               <StyledRatingStar />
-              <Rating>{displayedSatisfactionAvg.toFixed(1)}/5</Rating>
+              {/* 테마 카드와 같이 소수 둘째 자리 (#654) */}
+              <Rating>{displayedSatisfactionAvg.toFixed(2)}/5</Rating>
               <RatingMember>({displayedReviewCnt}명)</RatingMember>
             </RatingWrapper>
           </RatingContainer>
