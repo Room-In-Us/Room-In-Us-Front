@@ -56,6 +56,7 @@ function SearchInput({ type, keyword, setKeyword, onSearch }: SearchInputProps) 
           $expanded={expanded}
           onClick={(event) => {
             event.stopPropagation();
+            setKeyword('');
             setExpanded(false);
           }}
         />
