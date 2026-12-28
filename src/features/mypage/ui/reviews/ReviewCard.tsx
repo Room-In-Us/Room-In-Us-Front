@@ -519,6 +519,8 @@ const ReviewDetail = styled.div`
   color: var(--RIU_Monochrome-400, #616277);
   font-family: Pretendard-Medium;
   font-size: 0.875em;
+  /* 테마 상세 후기 목록과 같은 줄 간격 (#673) */
+  line-height: 150%;
   white-space: pre-line;
   overflow-wrap: anywhere;
 
