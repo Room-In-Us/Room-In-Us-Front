@@ -62,6 +62,13 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
       }
       return slots[i].callback;
     },
+    useMemo(factory, deps) {
+      const i = cursor++;
+      if (!slots[i]?.deps || deps.some((value, index) => !Object.is(value, slots[i].deps[index]))) {
+        slots[i] = { value: factory(), deps };
+      }
+      return slots[i].value;
+    },
     useEffect(effect, deps) {
       const i = cursor++;
       if (!slots[i]?.deps || deps.some((value, index) => !Object.is(value, slots[i].deps[index]))) {
@@ -463,4 +470,17 @@ test('#602 같은 구역을 다시 고르면 저장해 둔 구역 화면(중심�
   other.clickText('강남3');
   assert.deepEqual(plain(other.atoms.centerLatAndLng), { lat: 40, lng: 130 });
   assert.equal(other.atoms.zoomLevel, 18);
+});
+
+test('#671 rerenders keep the same map center/options objects; only a zone/store selection passes a new center', () => {
+  const m = mount('map'); m.atoms.storeInfoList = [{ storeId: 7, storeName: '지도 매장', latitude: 37.5, longitude: 127.1, isAwarded: false }];
+  m.render(); const gmap = () => m.find(n => n.type === 'GoogleMap')[0].props;
+  const first = gmap();
+  m.render(); // 시트·구역 목록 접고 펴기처럼 선택 없이 다시 그려짐
+  assert.equal(gmap().center, first.center); assert.equal(gmap().options, first.options);
+  m.find(n => n.type === 'Marker')[0].props.onClick(); m.render();
+  const selected = gmap().center; assert.notEqual(selected, first.center); assert.deepEqual(plain(selected), { lat: 37.5, lng: 127.1 });
+  m.render(); assert.equal(gmap().center, selected);
+  m.find(n => n.type === 'Marker')[0].props.onClick(); m.render(); // 손으로 옮긴 뒤 같은 매장을 다시 골라도 다시 이동
+  assert.notEqual(gmap().center, selected);
 });

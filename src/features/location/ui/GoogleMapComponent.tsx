@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import styled from 'styled-components';
 import { useRecoilValue, useRecoilState } from 'recoil';
 import {
@@ -18,6 +18,14 @@ import type { StoreId } from '../api/types';
 import type { LocationMapCenter } from '../model/locationAtom';
 import { pressable } from '../../../shared/utils/pressable';
 
+// 매 렌더 setOptions가 다시 불리지 않도록 컴포넌트 밖에 고정 (#671)
+const options: google.maps.MapOptions = {
+  styles: googleMapStyles, // 커스텀 ui
+  zoomControl: true, // 확대 축소 버튼
+  disableDefaultUI: true, // 기본 설정 초기화
+  gestureHandling: 'greedy', // 모바일에서 한 손가락으로 지도 이동 (기본 auto는 두 손가락 필요)
+};
+
 function GoogleMapComponent({ onStoreSelect }: { onStoreSelect?: () => void }) {
   // 지도 스크립트는 지도 화면에서만 불러오고, 받기 전·실패 시에는 지도 칸만 비워 둠 (#432)
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY });
@@ -30,11 +38,13 @@ function GoogleMapComponent({ onStoreSelect }: { onStoreSelect?: () => void }) {
 
   // 지도 우측으로 이동
   // const { isMobile } = useDevice();
-  const adjustedCenter: LocationMapCenter = {
+  // 렌더마다 새 객체를 넘기면 시트·구역 목록을 접고 펼 때마다 지도가 구역 중심으로 되돌아감 (#671)
+  // → 중앙 좌표 상태가 새로 정해질 때(구역·매장 선택, 같은 좌표 재선택 포함)만 새 객체로 넘김
+  const adjustedCenter = useMemo<LocationMapCenter>(() => ({
     lat: centerState.lat,
     lng: centerState.lng,
     // lng: centerState.lng - (isMobile ? 0 : 0.005),
-  };
+  }), [centerState]);
 
   // 상태 관리 (핀 클릭 시 매장 포커싱)
   const [, setIsStoreCardVisible] = useRecoilState(storeCardVisible);
@@ -59,13 +69,6 @@ function GoogleMapComponent({ onStoreSelect }: { onStoreSelect?: () => void }) {
   const containerStyle = {
     width: '100%',
     height: '100%',
-  };
-
-  const options: google.maps.MapOptions = {
-    styles: googleMapStyles, // 커스텀 ui
-    zoomControl: true, // 확대 축소 버튼
-    disableDefaultUI: true, // 기본 설정 초기화
-    gestureHandling: 'greedy', // 모바일에서 한 손가락으로 지도 이동 (기본 auto는 두 손가락 필요)
   };
 
   // 반응형 함수
