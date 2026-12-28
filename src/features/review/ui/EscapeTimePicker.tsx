@@ -107,6 +107,11 @@ const TimeInput = styled.input<DisabledProps>`
     opacity: 1;
   }
 
+  /* 가운데 정렬이라 입력 중엔 커서가 0과 겹침 → 포커스가 있으면 0을 숨김 (#676) */
+  &:focus::placeholder {
+    color: transparent;
+  }
+
   @media (max-width: 1024px) {
   }
   @media (max-width: 768px) {
