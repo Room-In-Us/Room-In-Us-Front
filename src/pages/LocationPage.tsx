@@ -307,7 +307,7 @@ function LocationPage() {
       />
 
       {!isMobile ? (
-        <OverlayWrapper>
+        <OverlayWrapper data-map-overlay>
           {/* 지역 선택 영역 */}
           <LocationButtonWrapper>
             <LocationButton {...pressable} $isSeoulCheck={isSeoulCheck} onClick={() => handleLocationCheck(1)}>
