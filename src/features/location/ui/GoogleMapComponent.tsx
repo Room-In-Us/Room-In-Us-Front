@@ -26,6 +26,27 @@ const options: google.maps.MapOptions = {
   gestureHandling: 'greedy', // 모바일에서 한 손가락으로 지도 이동 (기본 auto는 두 손가락 필요)
 };
 
+const MAX_LIST_ZOOM = 16;
+const EDGE_PADDING = 48;
+
+// 데스크톱은 왼쪽 지역 버튼·구역 목록·매장 목록 카드, 모바일은 하단 시트가 지도를 덮으므로 그만큼 비우고 범위를 맞춘다 (#679)
+function getMapPadding(mapDiv: HTMLElement, isMobile: boolean): google.maps.Padding {
+  const rect = mapDiv.getBoundingClientRect();
+  if (isMobile) {
+    return { top: EDGE_PADDING, right: EDGE_PADDING, left: EDGE_PADDING, bottom: Math.round(rect.height * 0.5) };
+  }
+  const overlay = document.querySelector('[data-map-overlay]');
+  let coveredRight = 0;
+  overlay?.childNodes.forEach(node => {
+    if (!(node instanceof HTMLElement)) return;
+    const child = node.getBoundingClientRect();
+    if (child.width > 0 && child.height > 0) coveredRight = Math.max(coveredRight, child.right - rect.left);
+  });
+  // 덮인 폭이 지도 대부분이면 핀 볼 자리가 없으니 최대 70%까지만 비움
+  const left = Math.min(Math.max(coveredRight, 0), rect.width * 0.7);
+  return { top: EDGE_PADDING, right: EDGE_PADDING, bottom: EDGE_PADDING, left: Math.round(left) + EDGE_PADDING };
+}
+
 function GoogleMapComponent({ onStoreSelect }: { onStoreSelect?: () => void }) {
   // 지도 스크립트는 지도 화면에서만 불러오고, 받기 전·실패 시에는 지도 칸만 비워 둠 (#432)
   const { isLoaded } = useJsApiLoader({ googleMapsApiKey: import.meta.env.VITE_GOOGLE_MAPS_API_KEY });
@@ -65,14 +86,29 @@ function GoogleMapComponent({ onStoreSelect }: { onStoreSelect?: () => void }) {
     map?.setZoom(zoomLevelState);
   }, [map, centerState, zoomLevelState]);
 
+  // 반응형 함수
+  const { isMobile } = useDevice();
+
+  // 서버 중심 좌표는 페이지와 무관한 구역 전체 평균이라, 매장이 한쪽에 몰린 구역(인천 등)은 핀이 한쪽으로 쏠림 (#679)
+  // → 매장 목록(구역·페이지·정렬)이 바뀌면 그 목록의 핀이 모두 보이도록 범위를 맞춤. 위 setZoom 다음에 실행돼야 함.
+  useEffect(() => {
+    if (!map || storeList.length === 0) return;
+    const bounds = new window.google.maps.LatLngBounds();
+    storeList.forEach(store => bounds.extend({ lat: store.latitude, lng: store.longitude }));
+    map.fitBounds(bounds, getMapPadding(map.getDiv(), isMobile));
+    // 매장이 몰려 있거나 한 곳뿐이면 너무 확대되지 않게 구역 기본 줌(서울 16)까지만
+    window.google.maps.event.addListenerOnce(map, 'idle', () => {
+      if ((map.getZoom() ?? 0) > MAX_LIST_ZOOM) map.setZoom(MAX_LIST_ZOOM);
+    });
+    // 화면 크기 변화만으로는 다시 맞추지 않음 (#671: 사용자가 옮긴 위치 유지)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, storeList]);
+
   // 지도 사이즈
   const containerStyle = {
     width: '100%',
     height: '100%',
   };
-
-  // 반응형 함수
-  const { isMobile } = useDevice();
 
   return (
     <MapWrapper $isMobile={isMobile}>
