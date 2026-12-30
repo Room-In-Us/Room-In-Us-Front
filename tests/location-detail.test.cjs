@@ -20,6 +20,11 @@ const theme = themeId => ({
 const zone = (zoneId, zoneName) => ({ zoneId, zoneName, storeCount: 3, themeCount: 5 });
 
 // Real API functions run against a deferred in-memory transport. No HTTP is sent.
+class MockElement {
+  constructor({ left = 0, right = 0, top = 0, bottom = 800, width = right - left, height = bottom - top } = {}) { this.rect = { left, right, top, bottom, width, height }; }
+  getBoundingClientRect() { return this.rect; }
+}
+
 function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn = false, copyFails = false, mapsLoaded = true, navType = 'POP', props = {}, initialAtoms = {} } = {}) {
   const files = {
     store: 'src/features/location/ui/StoreCard.tsx', page: 'src/pages/LocationPage.tsx',
@@ -89,7 +94,9 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
   const jsx = (type, props, key) => ({ type, props: props || {}, key });
   const styled = new Proxy(target => () => `styled(${target})`, { get: (_, key) => () => `styled.${String(key)}` });
   const Sheet = Object.assign(() => null, { Container: 'Container', Header: 'Header', Content: 'Content', Backdrop: 'Backdrop' });
-  const cache = new Map(), mapLoaderCalls = [];
+  const cache = new Map(), mapLoaderCalls = [], mapIdleHandlers = [];
+  // 데스크톱 지도 오버레이: 지역 버튼(0~130) · 구역 목록(130~520) · 매장 목록 카드(520~1070) · 숨은 요소 (#679)
+  const mapOverlay = { childNodes: [new MockElement({ left: 0, right: 130 }), new MockElement({ left: 130, right: 520 }), new MockElement({ left: 520, right: 1070 }), new MockElement({ left: 0, right: 2000, width: 0, height: 0 })] };
   function load(filename) {
     if (cache.has(filename)) return cache.get(filename);
     const module = { exports: {} };
@@ -134,7 +141,13 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
       module, exports: module.exports, require: requireModule,
       navigator: { clipboard: { writeText: async value => { if (copyFails) throw Error('clipboard denied'); copied.push(value); } } },
       setTimeout: (fn, ms) => { timers.push({ fn, ms }); }, clearTimeout() {}, console: { log() {}, error() {} },
-      window: { google: { maps: { Size: function(width, height) { this.width = width; this.height = height; } } } },
+      window: { google: { maps: {
+        Size: function(width, height) { this.width = width; this.height = height; },
+        LatLngBounds: function() { this.points = []; this.extend = point => { this.points.push(point); }; },
+        event: { addListenerOnce: (target, name, handler) => { mapIdleHandlers.push({ name, handler }); } },
+      } } },
+      HTMLElement: MockElement,
+      document: { querySelector: selector => (selector === '[data-map-overlay]' ? mapOverlay : null) },
     }, { filename: sourceFile });
     cache.set(filename, module.exports); return module.exports;
   }
@@ -159,7 +172,7 @@ function mount(kind, { storeId = 1, mobile = false, routeState = null, loggedIn 
     return typeof node === 'object' ? text(node.props?.children) : String(node);
   };
   return {
-    atoms, requests, writes, copied, timers, navigation, mutations, render, find, Sheet, mapLoaderCalls,
+    atoms, requests, writes, copied, timers, navigation, mutations, render, find, Sheet, mapLoaderCalls, mapIdleHandlers,
     text: () => text(tree),
     info: () => requests.filter(r => r.url.startsWith('stores/')),
     themes: () => requests.filter(r => r.url === 'themes/location'),
@@ -427,7 +440,7 @@ test('#535 mobile/PC switch resets the store page to 1, first render keeps the r
 test('#535 map re-applies zoom on every zone/store selection even when the zoom number is unchanged', () => {
   const m = mount('map'); m.atoms.storeInfoList = [{ storeId: 7, storeName: '지도 매장', latitude: 37.5, longitude: 127.1, isAwarded: false }];
   m.render(); const zooms = [];
-  m.find(n => n.type === 'GoogleMap')[0].props.onLoad({ setZoom: z => zooms.push(z) }); m.render();
+  m.find(n => n.type === 'GoogleMap')[0].props.onLoad(mockMap({ setZoom: z => zooms.push(z) })); m.render();
   m.find(n => n.type === 'Marker')[0].props.onClick(); m.render();
   m.find(n => n.type === 'Marker')[0].props.onClick(); m.render();
   assert.deepEqual(zooms, [12, 18, 18]);
@@ -483,4 +496,39 @@ test('#671 rerenders keep the same map center/options objects; only a zone/store
   m.render(); assert.equal(gmap().center, selected);
   m.find(n => n.type === 'Marker')[0].props.onClick(); m.render(); // 손으로 옮긴 뒤 같은 매장을 다시 골라도 다시 이동
   assert.notEqual(gmap().center, selected);
+});
+
+
+// fitBounds 호출과 패딩을 기록하는 지도 객체 (#679)
+function mockMap(overrides = {}) {
+  const calls = { fitBounds: [], setZoom: [] };
+  return Object.assign({
+    calls, zoom: 14,
+    getDiv: () => new MockElement({ left: 0, right: 2000, top: 0, bottom: 1000 }),
+    fitBounds(bounds, padding) { calls.fitBounds.push({ points: bounds.points.map(p => ({ ...p })), padding }); },
+    getZoom() { return this.zoom; },
+    setZoom(z) { calls.setZoom.push(z); },
+  }, overrides);
+}
+
+test('#679 map frames the current page stores (not the zone-wide average), leaves the left overlay or bottom sheet clear and caps zoom at 16', () => {
+  const page1 = [{ storeId: 1, storeName: '부평', latitude: 37.4929, longitude: 126.7224 }, { storeId: 2, storeName: '송도', latitude: 37.3787, longitude: 126.6628 }];
+  const page3 = [{ storeId: 3, storeName: '구월', latitude: 37.4442, longitude: 126.7028 }, { storeId: 4, storeName: '부평2', latitude: 37.4919, longitude: 126.7228 }];
+  const m = mount('map'); m.atoms.storeInfoList = page1; m.render();
+  const map = mockMap(); m.find(n => n.type === 'GoogleMap')[0].props.onLoad(map); m.render();
+  assert.equal(map.calls.fitBounds.length, 1);
+  assert.deepEqual(map.calls.fitBounds[0].points, page1.map(({ latitude: lat, longitude: lng }) => ({ lat, lng })));
+  assert.deepEqual(plain(map.calls.fitBounds[0].padding), { top: 48, right: 48, bottom: 48, left: 1070 + 48 });
+
+  m.render(); assert.equal(map.calls.fitBounds.length, 1); // 시트·목록 접고 펴기 같은 재렌더로는 다시 맞추지 않음 (#671)
+  m.atoms.storeInfoList = page3; m.render(); // 페이지 이동
+  assert.equal(map.calls.fitBounds.length, 2); assert.deepEqual(map.calls.fitBounds[1].points.map(p => p.lat), [37.4442, 37.4919]);
+  m.atoms.storeInfoList = []; m.render(); assert.equal(map.calls.fitBounds.length, 2); // 비울 때는 그대로
+
+  map.zoom = 19; m.mapIdleHandlers.at(-1).handler(); assert.deepEqual(map.calls.setZoom.slice(-1), [16]);
+  const before = map.calls.setZoom.length; map.zoom = 15; m.mapIdleHandlers.at(-1).handler(); assert.equal(map.calls.setZoom.length, before);
+
+  const mobile = mount('map', { mobile: true }); mobile.atoms.storeInfoList = page1; mobile.render();
+  const mobileMap = mockMap(); mobile.find(n => n.type === 'GoogleMap')[0].props.onLoad(mobileMap); mobile.render();
+  assert.deepEqual(plain(mobileMap.calls.fitBounds[0].padding), { top: 48, right: 48, left: 48, bottom: 500 });
 });
