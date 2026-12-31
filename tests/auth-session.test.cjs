@@ -473,6 +473,7 @@ for (const retryStatus of [200, 401]) {
     assert.equal(harness.memberRequests().length, 2);
     assert.equal(harness.state().getAuthSessionSnapshot(), retryStatus === 200);
     assert.equal(harness.memberRequests()[1].authorization, 'Bearer fresh');
+    assert.equal(harness.window.dataLayer.length, 0, 'token refresh must not count as a login');
     harness.advance(10_000);
     await flush();
     assert.equal(harness.memberRequests().length, 2);
@@ -705,6 +706,7 @@ function createAuthFlow(harness, flow) {
   const bindings = {
     ...harness.state(),
     checkAuthSession: harness.session().checkAuthSession,
+    pushLoginSuccessUserId: harness.load('src/shared/utils/analytics.ts').pushLoginSuccessUserId,
     userCode: null,
     accessToken: 'authenticated-token',
     localStorage: harness.localStorage,
@@ -742,11 +744,34 @@ function createAuthFlow(harness, flow) {
   return { handler, redirects, cleanedUrls, alerts, signupSections, signupPayloads };
 }
 
+test('only completed login callbacks count, including a new login by the same member', async () => {
+  const harness = createHarness(() => ({ status: 200, data: member(7) }));
+  harness.localStorage.setItem('accessToken', 'existing-token');
+  await harness.session().checkAuthSession();
+  assert.equal(harness.window.dataLayer.length, 0);
+
+  for (const count of [1, 2]) {
+    harness.session().clearAuthSession();
+    await createAuthFlow(harness, 'callback').handler();
+    assert.equal(harness.window.dataLayer.length, count);
+    assert.deepEqual({ ...harness.window.dataLayer.at(-1) }, { event: 'login_success', user_id: '7' });
+  }
+});
+
+test('automatic login after signup does not count as an explicit login', async () => {
+  const harness = createHarness(() => ({ status: 200, data: member() }));
+  const ui = createAuthFlow(harness, 'signup');
+  await ui.handler();
+  assert.deepEqual(ui.signupSections, ['complete']);
+  assert.equal(harness.window.dataLayer.length, 0);
+});
+
 for (const flow of ['callback', 'signup']) {
   test(`${flow} preserves its existing failure flow when member lookup and refresh fail`, async () => {
     const harness = createHarness(() => ({ status: 401, data: {} }));
     const ui = createAuthFlow(harness, flow);
     await ui.handler();
+    assert.equal(harness.window.dataLayer.length, 0);
     assert.equal(harness.memberRequests().length, 1);
     assert.equal(harness.refreshRequests().length, 1);
     assert.equal(harness.state().getAuthSessionSnapshot(), false);
@@ -805,10 +830,6 @@ test('token writes from another tab invalidate an old member response before its
   assert.equal(harness.memberRequests().length, 2, 'the new account receives its own member lookup');
   assert.equal(harness.memberRequests()[1].authorization, 'Bearer new-account-token');
   assert.equal(harness.state().getAuthSessionSnapshot(), true);
-  assert.deepEqual(
-    Array.from(harness.window.dataLayer, ({ user_id }) => user_id),
-    ['2'],
-    'the old account must never be reported as the new login',
-  );
+  assert.equal(harness.window.dataLayer.length, 0, 'another tab changing accounts is not a login here');
   harness.unmountHooks();
 });

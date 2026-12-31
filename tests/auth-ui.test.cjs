@@ -456,6 +456,7 @@ test('auth races: callback reentry and StrictMode replay discard obsolete succes
     if (finish === 'resolve') m.authChecks[0].resolve(memberInfo()); else m.authChecks[0].reject(Error('old failure'));
     await m.settle(); assert.equal(m.navigation.length, 0); assert.equal(m.cleanedUrls.length, 0); assert.equal(componentErrors(m).length, 0);
     m.authChecks[1].resolve(memberInfo()); await m.settle(); assert.deepEqual(plain(m.navigation), [['/', { replace: true }]]); assert.equal(m.cleanedUrls.length, 1);
+    assert.deepEqual(plain(m.window.dataLayer), [{ event: 'login_success', user_id: '7' }]);
   }
 });
 

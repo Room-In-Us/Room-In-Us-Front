@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { checkAuthSession } from '../../../shared/auth/authSession';
+import { pushLoginSuccessUserId } from '../../../shared/utils/analytics';
 import { takeLoginReturnPath } from '../../../shared/utils/loginReturnPath';
 
 const AuthCallback = () => {
@@ -40,6 +41,7 @@ const AuthCallback = () => {
         try {
           const memberInfo = await checkAuthSession({ force: true });
           if (!isCurrent() || !memberInfo) return;
+          pushLoginSuccessUserId(memberInfo.memberId);
         } catch (error) {
           if (!isCurrent()) return;
           console.error('로그인 사용자 정보 조회 실패:', error);
