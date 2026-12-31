@@ -1,7 +1,6 @@
 import axios from 'axios';
 import { getMemberInfoAPI } from '../../features/auth/api/memberAPI';
 import type { MemberInfoResponse } from '../../features/auth/api/types';
-import { pushLoginSuccessUserId } from '../utils/analytics';
 import {
   completeAuthSessionCheck,
   getAuthSessionCheckedAt,
@@ -45,7 +44,6 @@ export const checkAuthSession = ({ force = false }: { force?: boolean } = {}): P
     .then((member) => {
       synchronizeAuthSessionToken();
       if (!member || !completeAuthSessionCheck(generation, true) || !isAuthSessionCurrent(generation)) return null;
-      pushLoginSuccessUserId(member.memberId);
       return member;
     })
     .catch((error: unknown) => {
