@@ -5,7 +5,7 @@ import type { GenreThemeListQuery, ZoneIdListInput } from './types';
 
 // 장르 기반 방탈출 카페 테마 목록 조회
 export const getGenreListAPI = async (
-  genre: ThemeGenre | ThemeGenre[],
+  genre: ThemeGenre,
   headcount: number,
   page: number,
   size: number,
@@ -16,7 +16,7 @@ export const getGenreListAPI = async (
 ): Promise<PageResponse<ThemeResponse>> => {
   try {
     const params: GenreThemeListQuery = {
-      genreList: [genre].flat().join(','), // 장르 목록 (서버가 복수 장르 조회로 바뀜, #669)
+      genre, // 장르
       headcount, // 가격 기준 인원
       page, // 페이지 번호
       size, // 페이지별 테마 개수
@@ -40,10 +40,22 @@ export const getGenreListAPI = async (
   }
 };
 
-// 메인 장르 탭용: 「공포/스릴러」는 공포·스릴러를 한 번에 불러 서버 별점순 그대로 쓴다 (#561, #669)
-export const getMainGenreListAPI = (
+// 메인 장르 탭용: 「공포/스릴러」는 두 장르를 모두 불러 합친다 (#561)
+// 백엔드는 단일 장르만 걸러 주고, 합칠 때는 공포1·스릴러1·공포2… 번갈아 놓고 themeId로 중복을 없앤다.
+// ponytail: 1페이지(size개)만 합침. 페이지네이션이 필요해지면 서버가 장르 복수 조회를 지원해야 정확함. 외부 평점 정렬은 개발팀 확인 후.
+export const getMainGenreListAPI = async (
   genre: ThemeGenre,
   headcount: number,
   size: number
-): Promise<Pick<PageResponse<ThemeResponse>, 'contents'>> =>
-  getGenreListAPI(genre === 'HORROR' ? ['HORROR', 'THRILLER'] : genre, headcount, 1, size);
+): Promise<Pick<PageResponse<ThemeResponse>, 'contents'>> => {
+  if (genre !== 'HORROR') return getGenreListAPI(genre, headcount, 1, size);
+  const [horror, thriller] = await Promise.all([
+    getGenreListAPI('HORROR', headcount, 1, size),
+    getGenreListAPI('THRILLER', headcount, 1, size),
+  ]);
+  const merged = new Map<number, ThemeResponse>();
+  Array.from({ length: size }, (_, i) => [horror.contents[i], thriller.contents[i]]).flat().forEach((theme) => {
+    if (theme && !merged.has(theme.themeId)) merged.set(theme.themeId, theme);
+  });
+  return { contents: [...merged.values()].slice(0, size) };
+};

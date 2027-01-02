@@ -57,11 +57,10 @@ test('좁은 모바일에서 히어로 글자 로고가 헤더 로고와 겹치�
   assert.match(src.slice(start, src.indexOf('`;', start)), /width: 17\.5rem;\s*max-width: calc\(100% - 7\.5rem\);/);
 });
 
-test('메인 공포/스릴러 탭은 genreList=HORROR,THRILLER 한 번으로 불러 서버 별점순 사용 (#561, #669)', () => {
+test('메인 공포/스릴러 탭은 HORROR·THRILLER를 둘 다 불러 themeId로 중복 제거 (#561)', () => {
   const api = read('src/features/genre/api/genreAPI.ts');
-  assert.match(api, /genreList: \[genre\]\.flat\(\)\.join\(','\)/);
-  assert.doesNotMatch(api, /^\s*genre, \/\/ 장르/m);
-  assert.match(api, /genre === 'HORROR' \? \['HORROR', 'THRILLER'\] : genre/);
-  assert.doesNotMatch(api, /merged/); // 프론트에서 합치거나 다시 정렬하지 않음
+  assert.match(api, /getGenreListAPI\('HORROR'[\s\S]*getGenreListAPI\('THRILLER'/);
+  assert.match(api, /merged\.has\(theme\.themeId\)/);
+  assert.match(api, /\[horror\.contents\[i\], thriller\.contents\[i\]\]/); // 공포·스릴러 번갈아
   assert.match(read('src/features/main/ui/GenreSection.tsx'), /getMainGenreListAPI\(activeGenre, headCount, 8\)/);
 });
