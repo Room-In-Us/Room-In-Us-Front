@@ -1059,7 +1059,7 @@ for (const item of exploreCases.filter(item => ['genre', 'level'].includes(item.
     };
     change(true); change(false); const requests = exploreRequests(m, item); assert.equal(requests.length, 3);
     requests[2].resolve({ contents: [exploreTheme(3)] }); await m.settle(); requests[0].resolve({ contents: [exploreTheme(1)] }); requests[1].resolve({ contents: [exploreTheme(2)] }); await m.settle();
-    assert.deepEqual(exploreIds(m), [3]); assert.deepEqual(plain(requests[2].config.params), { [item.name === 'genre' ? 'genreList' : 'proficiency']: item.name === 'genre' ? 'SENTIMENTAL' : 'BEGINNER', headcount: 2, page: 1, size: 1000, sortOption: 'HIGH_SATISFACTION_LEVEL' });
+    assert.deepEqual(exploreIds(m), [3]); assert.deepEqual(plain(requests[2].config.params), { [item.name === 'genre' ? 'genre' : 'proficiency']: item.name === 'genre' ? 'SENTIMENTAL' : 'BEGINNER', headcount: 2, page: 1, size: 1000, sortOption: 'HIGH_SATISFACTION_LEVEL' });
   });
 
   test(`async lists: ${item.name} region/zone filters and reset use the newest applied IDs`, async () => {
